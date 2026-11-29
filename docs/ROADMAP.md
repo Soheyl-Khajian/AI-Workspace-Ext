@@ -1,0 +1,114 @@
+# AI Workspace — Roadmap to v1.0.0
+
+Status: **active** · Last updated: 2026-11-29 · Current version: `v0.8.0`
+
+This is the shared reference for where the project is going. When a decision changes, update this file in the same PR as the change.
+
+---
+
+## The v1.0 product
+
+> **One project memory that works across ChatGPT, Claude and Gemini.**
+> One click saves any reply or code block on any of these sites. One more click loads the right project context into a chat on any of them.
+
+Native "Projects" features (ChatGPT Projects, Claude Projects) tie your context to one vendor. This extension exists so that context **moves with you**, and every phase below either builds that or removes something in its way.
+
+"Supporting different models" in v1.0 means **supporting the chat sites**. The extension stays local-only, with no API keys and no network calls. Calling models directly comes after v1.0.
+
+## Where we are (v0.8.0)
+
+What already works:
+- Projects and typed items
+- Saving a selected passage or a link through the right-click menu
+- A Markdown context pack copied to the clipboard
+- Search
+- JSON export and import
+- An automatic 5-snapshot backup ring
+- A React UI with solid architecture and tests
+
+What blocks v1.0:
+1. **Data is tied to the chatgpt.com origin** (IndexedDB on the page's origin), so any other site would get an empty workspace.
+2. **The UI is injected straight into the page with no style isolation**, so it would clash with each site's CSS.
+3. **The extension never reads the conversation and never writes into the prompt box.** Nothing in it is specific to AI chats.
+4. **The context pack is a straight join of every item onto the clipboard.** You can't choose items, there are no instructions or token count, and it can't insert into the chat.
+5. **No users and no store listing**, so there's no feedback loop.
+
+## Decisions (agreed)
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | **The orb stays as the UI**, not Chrome's native side panel | The orb runs on every supported site. Cross-site support comes from moving storage, not from changing the UI surface. |
+| D2 | **Storage moves to the extension origin** | The service worker owns IndexedDB; content scripts read and write through messages. |
+| D3 | **The orb UI is rendered inside a Shadow DOM** | Needed to isolate it from three different host stylesheets. |
+| D4 | **v1.0 sites: ChatGPT, Claude, Gemini** | Others (Perplexity and so on) come after v1.0 if there's demand. |
+| D5 | **One phase = one PR into `dev`** | Each phase is one testable block. A release (`dev` → `main`, merged by the owner) may bundle one or more phase PRs. |
+| D6 | **Local-only through v1.0** | No backend, no accounts, no API keys. |
+
+## Phases
+
+### v0.9 — Foundation: one workspace, every site
+Nothing cross-site can work until this phase is done.
+
+- **Storage on the extension origin.** The service worker owns `aiw_db`. A message-based storage client gives the content script the same facade API it uses today, so the repos move and callers barely change. Mutation events become broadcasts, so a change on one tab updates the others.
+- **One-time migration.** On first run with v0.9, the extension reads the old chatgpt.com IndexedDB, takes a safety snapshot, imports the data into the extension DB, and then marks the migration done. The old DB isn't deleted until the migration is confirmed. This reuses the existing backup and import code.
+- **The orb moves into a Shadow DOM.** It mounts into a shadow root, with CSS loaded inside it. The mount manager and remount handling stay as they are.
+- **Host-neutral bootstrap.** The manifest, content-script matches and context-menu patterns cover all three sites. Behavior on a new site that has no adapter yet is plain: the orb works, but there's no per-message saving.
+- **Done when:** the same workspace appears on chatgpt.com, claude.ai and gemini.google.com; v0.8 data migrates with nothing lost; and host CSS has no visible effect on the orb.
+
+### v0.10 — Site adapters
+- **Adapter interface per site:**
+  - Find messages (role, text, code blocks).
+  - Get the conversation title and URL.
+  - Find the prompt box, insert text into it, and focus it.
+- **A "Save" button on each message and each code block**, saving into the selected project (or the Inbox).
+- **"Save whole conversation"** as one item, including the conversation's URL.
+- **Handling fragility:**
+  - Each adapter keeps its selectors in one file.
+  - Adapter tests run against saved page HTML.
+  - When something breaks, the extension degrades quietly and shows "adapter unavailable on this page". It never breaks the host site.
+- **Done when:** saving works the same way on all three sites.
+
+### v0.11 — Context pack v2 (the core product)
+- **Choose what goes in:** per-item checkboxes, ordering, and pinned items that are always included.
+- **Per-project instructions:** a standing prompt at the top of every pack.
+- **Token estimate** shown live, with a warning when it's large. A local heuristic is enough; no tokenizer download.
+- **Insert into the current site's prompt box** through the adapter, with clipboard as a fallback.
+- **"New chat with this project"** opens a new chat on the chosen site with the pack already in the prompt box.
+- **Done when:** going from "I'm in project X" to "a new Claude/ChatGPT/Gemini chat already has project X's context" takes two clicks.
+
+### v0.12 — Daily-use polish
+- **Keyboard shortcuts** through `chrome.commands`: toggle the orb, save the selection, insert the pack.
+- **Editing items better.** Saved conversations can be trimmed or split into separate items.
+- **Search across everything**, with filters by site and item type.
+- **Onboarding:** a first-run screen and an optional sample project.
+
+### v1.0.0 — Ship
+- **Chrome Web Store listing:** screenshots, a description, and a privacy policy ("nothing leaves your browser").
+- **Permissions review:** request only the hosts and APIs we actually use.
+- **License decision** (the owner's call). "All rights reserved" doesn't fit a public listing well.
+- **Hardening:** a local error log you can export, and a per-site adapter health indicator.
+- **The goal after shipping: 10–20 outside users**, whose feedback decides v1.1.
+
+## Not in v1.0 (on purpose)
+- Cloud sync and accounts
+- Calling model APIs (for example, summarizing or compressing packs with the user's own API key)
+- The task pipeline, the companion app, Pro tiers
+- Firefox and Safari
+- Sites beyond the three
+
+Each of these is a reasonable later step. None of them should come before there's evidence people want the core product.
+
+## How work flows
+- Each phase is developed on `feat/v0.x-<name>` (with sub-branches if needed) and lands in `dev` as **one PR**.
+- The owner tests `dev` and merges `dev` → `main` for a release that may contain one or more phases. Claude never touches `main` (see `CLAUDE.md`).
+- Each phase PR bumps the version and adds a `CHANGELOG.md` entry.
+
+## Progress
+
+| Phase | Status | PR |
+|---|---|---|
+| v0.9 Foundation | not started | — |
+| v0.10 Site adapters | not started | — |
+| v0.11 Context pack v2 | not started | — |
+| v0.12 Daily-use polish | not started | — |
+| v1.0.0 Ship | not started | — |
