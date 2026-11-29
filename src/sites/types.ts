@@ -24,6 +24,12 @@ export type ChatCodeBlock = {
 
 export type ChatMessage = {
   el: Element;
+  /**
+   * The element holding the rendered text. Often the same as `el`;
+   * narrower when the site wraps messages in a full-width row
+   * (Gemini), which matters for placing UI beside the text.
+   */
+  contentEl: Element;
   role: MessageRole;
   /** True while the assistant is still writing this message. */
   isStreaming: boolean;

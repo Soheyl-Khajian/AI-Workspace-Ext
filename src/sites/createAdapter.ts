@@ -61,6 +61,7 @@ export function createAdapter(
     const content = config.contentOf?.(el, role) ?? el;
     return {
       el,
+      contentEl: content,
       role,
       isStreaming: role === "assistant" && config.isStreaming(el),
       codeBlocks: () => codeBlocksIn(content),

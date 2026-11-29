@@ -45,6 +45,23 @@ describe("insertIntoEditor", () => {
     expect(execCommand).not.toHaveBeenCalled();
   });
 
+  // Regression (found on live Gemini): Quill and ProseMirror render
+  // each pasted line as its own <p>, so textContent loses the line
+  // breaks. That must still count as inserted.
+  it("recognises text that the editor split into one paragraph per line", async () => {
+    editor.addEventListener("paste", (event) => {
+      event.preventDefault();
+      for (const line of pastedText(event).split("\n")) {
+        const p = document.createElement("p");
+        p.textContent = line;
+        editor.append(p);
+      }
+    });
+
+    expect(await insertIntoEditor(editor, "```python\ndef f():\n    pass\n```")).toBe(true);
+    expect(execCommand).not.toHaveBeenCalled();
+  });
+
   it("falls back to simulated typing when nothing handles the paste", async () => {
     execCommand.mockImplementation((_cmd: string, _ui: boolean, value: string) => {
       editor.append(document.createTextNode(value));

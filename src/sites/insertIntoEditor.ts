@@ -26,7 +26,10 @@
 const VERIFY_TIMEOUT_MS = 500;
 const VERIFY_INTERVAL_MS = 25;
 
-const normalize = (text: string) => text.replace(/\s+/g, " ").trim();
+// Compare with ALL whitespace removed: editors render each line as its
+// own <p>, so the editor's textContent has no line breaks at all
+// ("```pythondef f():"). Found on live Gemini (Quill).
+const normalize = (text: string) => text.replace(/\s+/g, "");
 
 function placeCaretAtEnd(editor: HTMLElement): void {
   editor.focus();
