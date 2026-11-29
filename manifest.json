@@ -4,13 +4,21 @@
   "version": "0.8.0",
   "description": "Your local AI Workspace",
   "permissions": ["storage", "contextMenus"],
-  "host_permissions": ["https://chatgpt.com/*"],
+  "host_permissions": [
+    "https://chatgpt.com/*",
+    "https://claude.ai/*",
+    "https://gemini.google.com/*"
+  ],
   "background": {
     "service_worker": "dist/background/serviceWorker.js"
   },
   "content_scripts": [
     {
-      "matches": ["https://chatgpt.com/*"],
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
       "js": ["dist/content/bootstrap.js"],
       "run_at": "document_end"
     }
@@ -26,7 +34,11 @@
         "dist/ui/panels/*.css",
         "dist/ui/animations.css"
       ],
-      "matches": ["https://chatgpt.com/*"]
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ]
     }
   ],
   "icons": {
