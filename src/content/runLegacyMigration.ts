@@ -28,6 +28,9 @@ import { WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
 import { showToast } from "../ui/shared/showToast";
 import { readLegacyWorkspace } from "./legacyWorkspaceReader";
 
+const plural = (count: number, noun: string) =>
+  `${count} ${noun}${count === 1 ? "" : "s"}`;
+
 export async function runLegacyMigration(): Promise<void> {
   if (location.hostname !== LEGACY_WORKSPACE_HOSTNAME) return;
 
@@ -61,7 +64,7 @@ export async function runLegacyMigration(): Promise<void> {
       notifyMutation();
       document.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT));
       showToast(
-        `Workspace moved: ${result.projectsAdded} projects, ${result.itemsAdded} items`,
+        `Workspace moved: ${plural(result.projectsAdded, "project")}, ${plural(result.itemsAdded, "item")}`,
       );
     }
   } catch (error) {
