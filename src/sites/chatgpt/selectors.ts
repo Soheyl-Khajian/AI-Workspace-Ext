@@ -28,11 +28,10 @@ const TURN_STATE = "[data-talvt-turn-state]";
 export const chatgptConfig: SiteConfig = {
   site: "chatgpt",
 
-  message: [
-    "[data-user-message-bubble]",
-    '[data-markdown-text-style="assistant-message"]',
+  messageSchemes: [
+    '[data-user-message-bubble], [data-markdown-text-style="assistant-message"]',
     "[data-message-author-role]",
-  ].join(", "),
+  ],
 
   roleOf(el) {
     if (el.matches("[data-user-message-bubble]")) return "user";

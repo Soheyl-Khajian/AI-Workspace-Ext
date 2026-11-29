@@ -68,8 +68,15 @@ export type InsertResult = "inserted" | "no-composer" | "failed";
  */
 export type SiteConfig = {
   site: SiteId;
-  /** Matches every element that is one message (user or assistant). */
-  message: string;
+  /**
+   * How messages are marked, best scheme first. Each entry is ONE
+   * marker scheme (e.g. data-testid="user-message" / "assistant-message")
+   * as a selector matching both roles. The adapter uses the first
+   * scheme that matches anything on the page and never mixes schemes,
+   * so a site that marks a message twice can't make a wrapper look like
+   * a message.
+   */
+  messageSchemes: string[];
   roleOf(messageEl: Element): MessageRole | null;
   /** The element holding the message's rendered text (default: the message). */
   contentOf?(messageEl: Element, role: MessageRole): Element | null;

@@ -8,10 +8,11 @@
 // once, so the three sites cannot drift apart in behaviour.
 //
 // Rules:
-// - a message element is the OUTERMOST element matching
-//   config.message, so a site that marks a message twice (wrapper and
-//   inner part) still yields one message covering the whole thing
-// - code blocks are likewise outermost matches of config.codeBlock
+// - messages come from ONE marker scheme (the first in
+//   config.messageSchemes that matches the page), and a match that
+//   contains another match is a container, not a message
+// - code blocks are the OUTERMOST matches of config.codeBlock inside a
+//   message (a block's inner <pre>/<code> is part of it)
 // - read-only: adapters never modify the page
 // ------------------------------------------------------------
 
@@ -73,13 +74,31 @@ export function createAdapter(
     };
   }
 
+  /** The first marker scheme with any match on the page, or null. */
+  function activeScheme(): string | null {
+    return config.messageSchemes.find((s) => doc.querySelector(s) !== null) ?? null;
+  }
+
+  /**
+   * A match that CONTAINS another match is a container (e.g. a thread
+   * wrapper that happens to carry the same marker), never a message.
+   * Treating it as one made the whole conversation a single "message".
+   */
+  const isContainer = (el: Element, scheme: string) => el.querySelector(scheme) !== null;
+
   function messageAt(target: Element): ChatMessage | null {
-    const el = outermost(target, config.message);
-    return el ? toMessage(el) : null;
+    const scheme = activeScheme();
+    if (!scheme) return null;
+    const el = target.closest(scheme);
+    if (!el || isContainer(el, scheme)) return null;
+    return toMessage(el);
   }
 
   function listMessages(): ChatMessage[] {
-    return outermostAll(doc, config.message)
+    const scheme = activeScheme();
+    if (!scheme) return [];
+    return Array.from(doc.querySelectorAll(scheme))
+      .filter((el) => !isContainer(el, scheme))
       .map(toMessage)
       .filter((m): m is ChatMessage => m !== null);
   }

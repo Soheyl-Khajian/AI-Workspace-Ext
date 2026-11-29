@@ -23,7 +23,7 @@ import { codeText, languageLabel } from "../text";
 export const geminiConfig: SiteConfig = {
   site: "gemini",
 
-  message: "user-query, model-response",
+  messageSchemes: ["user-query, model-response"],
 
   roleOf(el) {
     const tag = el.tagName.toLowerCase();
