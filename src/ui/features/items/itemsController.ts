@@ -46,6 +46,7 @@ import {
   createItem,
   deleteItem as storageDeleteItem,
   moveItemToProject as storageMoveItem,
+  setItemPinned as storageSetItemPinned,
   updateItem as storageUpdateItem,
 } from "../../../storage";
 import {
@@ -103,6 +104,8 @@ export type ItemsController = {
     title?: string,
     content?: string,
   ) => Promise<void>;
+  /** Pin (always in the context pack) or unpin an item. */
+  setPinned: (itemId: string, pinned: boolean) => Promise<void>;
   moveItem: (
     itemId: string,
     targetProjectId: string,
@@ -310,6 +313,25 @@ export function createItemsController(
   }
 
   // ----------------------------------------------------------
+  // PIN WORKFLOW (v0.11)
+  // ----------------------------------------------------------
+  async function setPinned(itemId: string, pinned: boolean): Promise<void> {
+    const selectedProjectId = getSelectedProjectId();
+    if (selectedProjectId === null) return;
+
+    try {
+      await storageSetItemPinned(itemId, pinned);
+    } catch (error) {
+      notify(toErrorMessage(error, "Couldn't change the pin."));
+      return;
+    }
+
+    notify(pinned ? "Pinned: always in this project's context pack" : "Unpinned");
+    await loadItems(selectedProjectId);
+    onStateChange();
+  }
+
+  // ----------------------------------------------------------
   // BUILD CONTEXT PACK WORKFLOW
   // ----------------------------------------------------------
   async function copyContextPack(projectName: string): Promise<void> {
@@ -377,6 +399,7 @@ export function createItemsController(
     create,
     updateItem,
     moveItem,
+    setPinned,
     copyContextPack,
     deleteItem,
   };

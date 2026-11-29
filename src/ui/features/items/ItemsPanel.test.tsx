@@ -92,6 +92,7 @@ function createItemsControllerMock() {
     create: vi.fn().mockResolvedValue(undefined),
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
+    setPinned: vi.fn().mockResolvedValue(undefined),
     copyContextPack: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;
@@ -465,6 +466,39 @@ describe("ItemsPanel", () => {
     fireEvent.change(content, { target: { value: "Edited, not saved" } });
     fireEvent.click(screen.getByText("Insert into chat"));
     expect(chat.insert).toHaveBeenCalledWith("Edited, not saved");
+  });
+
+  // ------------------------------------------------------------
+  // PINNING (v0.11)
+  // ------------------------------------------------------------
+
+  it("pins from the row menu, and shows pinned rows as always in the pack", async () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem(), { ...makeItem(), id: "i2", title: "Pinned one", pinned: true }]);
+    const { itemsController, view } = setup();
+
+    const rows = view.container.querySelectorAll(".aiw-item-row");
+    const pinnedBox = rows[1].querySelector(".aiw-item-select") as HTMLInputElement;
+    expect(pinnedBox.checked).toBe(true);
+    expect(pinnedBox.disabled).toBe(true);
+    expect(rows[1].querySelector(".aiw-item-pin")).not.toBeNull();
+    expect(rows[0].querySelector(".aiw-item-pin")).toBeNull();
+    expect(screen.getByText("Build context (1)")).toBeTruthy();
+
+    fireEvent.click(rows[0].querySelector(".aiw-row-menu-trigger")!);
+    fireEvent.click(screen.getByText("Pin to context pack"));
+    await act(async () => {});
+    expect(itemsController.setPinned).toHaveBeenCalledWith("i1", true);
+  });
+
+  it("offers Unpin for a pinned item", async () => {
+    setSelectedProjectId("p1");
+    setItems([{ ...makeItem(), pinned: true }]);
+    const { itemsController, view } = setup();
+    fireEvent.click(view.container.querySelector(".aiw-row-menu-trigger")!);
+    fireEvent.click(screen.getByText("Unpin"));
+    await act(async () => {});
+    expect(itemsController.setPinned).toHaveBeenCalledWith("i1", false);
   });
 
   it("submits the create form with Enter in the title field", async () => {

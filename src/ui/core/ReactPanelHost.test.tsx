@@ -41,6 +41,7 @@ function createItemsControllerMock() {
     create: vi.fn().mockResolvedValue(undefined),
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
+    setPinned: vi.fn().mockResolvedValue(undefined),
     copyContextPack: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;

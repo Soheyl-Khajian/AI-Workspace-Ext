@@ -131,3 +131,12 @@
 .aiw-item-type--conversation {
   color: var(--aiw-accent-strong);
 }
+
+/* Pinned mark (v0.11): the item is always in the context pack. */
+.aiw-item-pin {
+  flex-shrink: 0;
+  margin-left: var(--aiw-space-xs);
+  font-size: 12px;
+  line-height: 1;
+  user-select: none;
+}
