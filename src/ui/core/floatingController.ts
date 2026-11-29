@@ -55,6 +55,8 @@ import {
   setSelectedProjectId,
 } from "./sessionState";
 import { createOrbHandlers } from "./orbHandlers";
+import { asListener } from "./eventBindings";
+import { WORKSPACE_CHANGED_EVENT } from "./workspaceEvents";
 
 import { createProjectsController } from "../features/projects/projectsController";
 import { getProjects } from "../features/projects/projectsState";
@@ -317,6 +319,29 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     await projectsController.load();
   }
 
+  // Bound to WORKSPACE_CHANGED_EVENT: the shared workspace changed
+  // OUTSIDE this tab's UI (another tab, or the legacy migration).
+  // Unlike reloadAfterImport this keeps selection, drafts and the
+  // open panel; it only refreshes data, and drops the selection if
+  // the selected project no longer exists.
+  async function reloadAfterExternalChange(): Promise<void> {
+    await projectsController.load();
+
+    const selectedProjectId = getSelectedProjectId();
+    if (selectedProjectId === null) return;
+
+    const stillExists = getProjects().some(
+      (project) => project.id === selectedProjectId,
+    );
+    if (stillExists) {
+      await itemsController.load(selectedProjectId);
+    } else {
+      setSelectedProjectId(null);
+      itemsController.clearSelection();
+      renderUi();
+    }
+  }
+
   // ----------------------------------------------------------
   // EVENT BINDINGS (single source of truth for add + remove)
   //
@@ -325,10 +350,18 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // destroy this controller repeatedly across ChatGPT SPA navigations — any
   // asymmetry would leak a listener on every re-mount.
   //
-  // Every binding is contributed by a handler module; this file
-  // adds none of its own.
+  // Bindings are contributed by handler modules, plus the one
+  // workspace-reload binding below: its handler is cross-feature
+  // glue (projects + items), which only this file may own.
   // ----------------------------------------------------------
-  const eventBindings: EventBinding[] = [...orbBindings];
+  const eventBindings: EventBinding[] = [
+    ...orbBindings,
+    [
+      document,
+      WORKSPACE_CHANGED_EVENT,
+      asListener(() => void reloadAfterExternalChange()),
+    ],
+  ];
 
   for (const [target, type, listener, options] of eventBindings) {
     target.addEventListener(type, listener, options);

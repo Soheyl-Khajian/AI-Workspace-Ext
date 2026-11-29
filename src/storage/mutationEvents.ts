@@ -4,10 +4,12 @@
 // ------------------------------------------------------------
 //
 // Responsibility:
-// - the storage layer's announcement bus: the facade calls
-//   notifyMutation() as the LAST act of every successful
-//   mutation, and interested parties (the auto-backup
-//   controller) subscribe to hear about it
+// - the storage layer's UI-facing announcement bus: the storage
+//   client (index.ts) calls notifyMutation() after every call the
+//   service worker reports as a committed mutation, and interested
+//   parties (the auto-backup controller) subscribe to hear about it
+// - lives in the CONTENT script. The service-worker side records
+//   commits separately (commitLog.ts); see that file for why.
 // - pure dispatch: NO payloads, NO logic, NO storage imports
 //
 // Contract for subscribers:

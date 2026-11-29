@@ -19,6 +19,7 @@
 // ------------------------------------------------------------
 
 import type { BackupDocument, SnapshotReason } from "../models/backup";
+import type { StorageOp } from "../storage/storageServer";
 
 export type CaptureSelectionMessage = {
   type: "CAPTURE_SELECTION";
@@ -61,7 +62,30 @@ export type AutoBackupAck = {
   ok: boolean;
 };
 
+/**
+ * Content script -> service worker: "run this storage operation".
+ * Answered with a StorageCallResponse (see storageServer.ts). args
+ * travel through Chrome's JSON serialization, so they must be plain
+ * data.
+ */
+export type StorageCallMessage = {
+  type: "STORAGE_CALL";
+  op: StorageOp;
+  args: unknown[];
+};
+
+/**
+ * Service worker -> every OTHER supported tab: "the workspace changed
+ * somewhere else; reload what you show". Carries no data and is NOT
+ * a mutation on the receiving tab (auto-backup must not count it).
+ */
+export type WorkspaceChangedMessage = {
+  type: "WORKSPACE_CHANGED";
+};
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
-  | AutoBackupSnapshotMessage;
+  | AutoBackupSnapshotMessage
+  | StorageCallMessage
+  | WorkspaceChangedMessage;

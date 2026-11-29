@@ -21,6 +21,7 @@ import {
   handleCaptureSelection,
 } from "../capture/captureHandler";
 import { injectFloatingAssets } from "./injectFloatingUi";
+import { WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
 import { startFloatingUi } from "../ui/core/mountManager";
 
 // Dev-only: auto-seed sample data on first run. OFF by default.
@@ -53,6 +54,11 @@ function initMessageListener(): void {
           message.sourceUrl,
           message.sourceTitle,
         );
+        break;
+      case "WORKSPACE_CHANGED":
+        // Another tab changed the shared workspace: reload what we
+        // show. Deliberately NOT a mutation on this tab.
+        document.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT));
         break;
     }
   });
