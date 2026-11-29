@@ -46,12 +46,14 @@
 
   border-radius: var(--aiw-radius-panel);
 
-  /* Anchored glass: near-opaque surface guarantees contrast over
-     any host page; blur keeps the edges feeling lit. */
-  background: var(--aiw-surface-panel);
-  backdrop-filter: var(--aiw-blur);
-  -webkit-backdrop-filter: var(--aiw-blur);
-  border: 1px solid var(--aiw-border-strong);
+  /* Opaque brand-tinted surface with a brand edge and a thin brand
+     strip along the top: reads as OUR layer over any site. The strip
+     is a background layer, not a border, so the radius stays clean. */
+  background:
+    linear-gradient(var(--aiw-accent), var(--aiw-accent)) top / 100% 3px
+      no-repeat,
+    var(--aiw-surface-panel);
+  border: 1px solid var(--aiw-edge);
   box-shadow: var(--aiw-shadow-panel);
 
   display: flex;

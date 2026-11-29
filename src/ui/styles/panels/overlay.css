@@ -16,24 +16,38 @@
   /* The floating root is pointer-events: none; the button opts in. */
   pointer-events: auto;
 
-  padding: var(--aiw-space-xs) var(--aiw-space-md);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px var(--aiw-space-md) 5px var(--aiw-space-sm);
   border-radius: var(--aiw-radius-pill);
-  background: var(--aiw-surface-float);
-  backdrop-filter: var(--aiw-blur);
-  -webkit-backdrop-filter: var(--aiw-blur);
-  border: 1px solid var(--aiw-border-strong);
+
+  /*
+    v0.10.2: a SOLID BRAND pill, so it never reads as one of the
+    site's own controls (the sites use neutral greys, black or white
+    for theirs). The white-ringed dot is the orb, small.
+  */
+  background: var(--aiw-accent);
+  border: 1px solid color-mix(in srgb, white 28%, var(--aiw-accent));
   box-shadow: var(--aiw-shadow-float);
 
-  color: var(--aiw-text);
+  color: var(--aiw-on-accent);
   font: inherit;
   font-size: var(--aiw-fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 
-  transition:
-    background var(--aiw-dur-fast) var(--aiw-ease),
-    box-shadow var(--aiw-dur-fast) var(--aiw-ease);
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-save-overlay::before {
+  content: "";
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aiw-on-accent);
 }
 
 .aiw-save-overlay[hidden] {
@@ -41,8 +55,7 @@
 }
 
 .aiw-save-overlay:hover:not(:disabled) {
-  background: var(--aiw-surface-float-hover);
-  box-shadow: var(--aiw-shadow-float-hover);
+  background: var(--aiw-accent-strong);
 }
 
 .aiw-save-overlay:focus-visible {
@@ -50,9 +63,27 @@
   box-shadow: var(--aiw-focus-ring);
 }
 
+/* Still writing: same identity, clearly inactive. */
 .aiw-save-overlay:disabled {
   cursor: default;
+  background: var(--aiw-surface-float);
+  border-color: var(--aiw-edge);
   color: var(--aiw-text-muted);
+}
+
+.aiw-save-overlay:disabled::before {
+  background: var(--aiw-accent);
+}
+
+/* Just saved: a success confirmation, in full brand colour. */
+.aiw-save-overlay[data-state="saved"] {
+  background: var(--aiw-accent);
+  border-color: color-mix(in srgb, white 28%, var(--aiw-accent));
+  color: var(--aiw-on-accent);
+}
+
+.aiw-save-overlay[data-state="saved"]::before {
+  background: var(--aiw-on-accent);
 }
 
 /*

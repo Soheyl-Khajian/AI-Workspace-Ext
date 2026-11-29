@@ -41,7 +41,6 @@
 .aiw-create-item-submit:hover,
 .aiw-item-detail-save:hover {
   background: var(--aiw-accent-strong);
-  transform: translateY(-1px);
 }
 
 .aiw-create-project-submit:active,
@@ -88,7 +87,6 @@
 .aiw-item-detail-insert:hover,
 .aiw-backup-export:hover {
   background: var(--aiw-accent-soft-hover);
-  transform: translateY(-1px);
 }
 
 .aiw-build-context:active,

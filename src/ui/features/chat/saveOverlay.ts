@@ -381,10 +381,14 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
       if (target.kind === "code") await deps.onSaveCode(target.message, target.block);
       else await deps.onSaveMessage(target.message);
       button.textContent = "Saved ✓";
+      // A success state, not the greyed "unavailable" look disabled
+      // buttons get (see panels/overlay.css).
+      button.dataset.state = "saved";
     } finally {
       setTimeout(() => {
         busy = false;
         button.disabled = false;
+        delete button.dataset.state;
         hide();
       }, 900);
     }

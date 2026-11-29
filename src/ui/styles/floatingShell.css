@@ -37,3 +37,15 @@
 :host {
   all: initial;
 }
+
+/*
+  Reduced motion (v0.10.2): people who asked their OS for less motion
+  get none from us: no entrances, no fan bloom, no colour fades.
+*/
+@media (prefers-reduced-motion: reduce) {
+  #aiw-floating-root *,
+  #aiw-floating-root *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+}
