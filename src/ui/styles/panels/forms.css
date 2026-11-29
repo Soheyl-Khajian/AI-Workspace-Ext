@@ -51,6 +51,7 @@
 .aiw-create-item-content,
 .aiw-item-detail-title,
 .aiw-item-detail-content,
+.aiw-pack-instructions,
 .aiw-search-input {
   padding: var(--aiw-space-sm) var(--aiw-space-md);
   border-radius: var(--aiw-radius-control);
@@ -71,6 +72,7 @@
 .aiw-create-item-content::placeholder,
 .aiw-item-detail-title::placeholder,
 .aiw-item-detail-content::placeholder,
+.aiw-pack-instructions::placeholder,
 .aiw-search-input::placeholder {
   color: var(--aiw-text-faint);
 }
@@ -80,6 +82,7 @@
 .aiw-create-item-content:focus,
 .aiw-item-detail-title:focus,
 .aiw-item-detail-content:focus,
+.aiw-pack-instructions:focus,
 .aiw-search-input:focus {
   border-color: var(--aiw-accent-border);
 }

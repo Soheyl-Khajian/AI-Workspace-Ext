@@ -93,7 +93,6 @@ function createItemsControllerMock() {
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
     setPinned: vi.fn().mockResolvedValue(undefined),
-    copyContextPack: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;
 }
@@ -392,16 +391,14 @@ describe("ItemsPanel", () => {
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");
   });
 
-  it("shows the batch count and dispatches the context pack", async () => {
+  it("shows the pack count, and Build context opens the pack view", () => {
     setSelectedProjectId("p1");
     setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
     toggleItemSelection("i1");
     toggleItemSelection("i2");
-    const { itemsController } = setup();
-    const buildButton = screen.getByText("Build context (2)");
-    fireEvent.click(buildButton);
-    await act(async () => {});
-    expect(itemsController.copyContextPack).toHaveBeenCalledWith("Alpha");
+    setup();
+    fireEvent.click(screen.getByText("Build context (2)"));
+    expect(getActivePanel()).toBe("pack");
   });
 
   it("restores the list scroll position from state and captures scrolling", () => {

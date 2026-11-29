@@ -31,6 +31,9 @@ import { BackupPanel } from "../features/backup/BackupPanel";
 import { ItemsPanel } from "../features/items/ItemsPanel";
 import { ProjectsPanel } from "../features/projects/ProjectsPanel";
 import { SearchPanel } from "../features/search/SearchPanel";
+import { ContextPackPanel } from "../features/pack/ContextPackPanel";
+import type { PackController } from "../features/pack/packController";
+import type { Item } from "../../models/item";
 
 type Props = {
   activePanel: OrbPanelId | null;
@@ -45,6 +48,15 @@ type Props = {
   hasActiveInlineEdit: () => boolean;
   requestRender: () => void;
   chat: ChatBridge | null;
+  // v0.11 pack view inputs, assembled by renderUi (the pack feature
+  // imports no sibling state).
+  pack: {
+    project: Project | null;
+    items: Item[];
+    tickedIds: string[];
+    onUntick: (itemId: string) => void;
+    controller: PackController;
+  };
 };
 
 export function ReactPanelHost({
@@ -60,6 +72,7 @@ export function ReactPanelHost({
   hasActiveInlineEdit,
   requestRender,
   chat,
+  pack,
 }: Props) {
   return (
     <div data-aiw-react="ready">
@@ -86,6 +99,17 @@ export function ReactPanelHost({
           hasActiveInlineEdit={hasActiveInlineEdit}
           requestRender={requestRender}
           chat={chat}
+        />
+      ) : null}
+      {activePanel === "pack" ? (
+        <ContextPackPanel
+          project={pack.project}
+          items={pack.items}
+          tickedIds={pack.tickedIds}
+          onUntick={pack.onUntick}
+          packController={pack.controller}
+          canInsertHere={chat !== null}
+          requestRender={requestRender}
         />
       ) : null}
     </div>

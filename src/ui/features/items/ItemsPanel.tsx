@@ -215,11 +215,13 @@ export function ItemsPanel({
     requestRender();
   }
 
-  async function handleBuildContext(): Promise<void> {
+  // v0.11: opens the pack view (instructions, order, size, insert,
+  // copy, new chat) instead of copying straight to the clipboard.
+  function handleBuildContext(): void {
     if (selectedProjectId === null) return;
-    await itemsController.copyContextPack(
-      resolveProjectName(selectedProjectId),
-    );
+    closeItemMenu();
+    openPanel("pack");
+    requestRender();
   }
 
   // ----------------------------------------------------------

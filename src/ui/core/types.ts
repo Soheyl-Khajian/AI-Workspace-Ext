@@ -5,7 +5,7 @@
 
 export type OrbActionId = "projects" | "backup" | "search";
 
-export type OrbPanelId = "projects" | "items" | "backup" | "search";
+export type OrbPanelId = "projects" | "items" | "backup" | "search" | "pack";
 
 /**
  * What the panels may do with the chat on this page. Built by the

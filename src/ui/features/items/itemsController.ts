@@ -35,7 +35,6 @@
 
 import type { Item, ItemType } from "../../../models/item";
 import {
-  getItems,
   setItemsLoading,
   setItemsLoadingIndicatorVisible,
   setItemsListScrollTop,
@@ -57,13 +56,10 @@ import {
 import { toErrorMessage } from "../../shared/toErrorMessage";
 import {
   clearItemSelection,
-  getSelectedItemIds,
   toggleItemSelection,
 } from "./itemSelectionState";
 import { clearCreateItemDraft, clearItemDetailDraft } from "./itemsDraftState";
 
-import { buildContextPack } from "./buildContextPack";
-import { copyToClipboard } from "../../shared/copyToClipboard";
 
 // ------------------------------------------------------------
 // CONSTANTS
@@ -111,7 +107,6 @@ export type ItemsController = {
     targetProjectId: string,
     targetProjectName: string,
   ) => Promise<void>;
-  copyContextPack: (projectName: string) => Promise<void>;
   deleteItem: (itemId: string, projectId: string) => Promise<void>;
 };
 
@@ -331,38 +326,6 @@ export function createItemsController(
     onStateChange();
   }
 
-  // ----------------------------------------------------------
-  // BUILD CONTEXT PACK WORKFLOW
-  // ----------------------------------------------------------
-  async function copyContextPack(projectName: string): Promise<void> {
-    const selectedIds = getSelectedItemIds();
-    if (selectedIds.length === 0) {
-      notify("Select at least one item");
-      return;
-    }
-
-    // Resolve IDs against the loaded items; this also drops any stale
-    // selected IDs that are no longer present.
-    const selectedIdSet = new Set(selectedIds);
-    const selectedItems = getItems().filter((item) =>
-      selectedIdSet.has(item.id),
-    );
-
-    if (selectedItems.length === 0) {
-      notify("Select at least one item");
-      return;
-    }
-
-    const contextPack = buildContextPack(projectName, selectedItems);
-
-    const copied = await copyToClipboard(contextPack);
-
-    notify(
-      copied
-        ? "Context pack copied to clipboard"
-        : "Couldn't copy to clipboard",
-    );
-  }
 
   // ----------------------------------------------------------
   // DELETE ITEM WORKFLOW
@@ -400,7 +363,6 @@ export function createItemsController(
     updateItem,
     moveItem,
     setPinned,
-    copyContextPack,
     deleteItem,
   };
 }

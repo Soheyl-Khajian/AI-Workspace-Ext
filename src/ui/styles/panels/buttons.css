@@ -16,7 +16,8 @@
 
 .aiw-create-project-submit,
 .aiw-create-item-submit,
-.aiw-item-detail-save {
+.aiw-item-detail-save,
+.aiw-pack-insert {
   padding: var(--aiw-space-sm) var(--aiw-space-lg);
   border-radius: var(--aiw-radius-control);
   border: none;
@@ -39,19 +40,22 @@
 
 .aiw-create-project-submit:hover,
 .aiw-create-item-submit:hover,
-.aiw-item-detail-save:hover {
+.aiw-item-detail-save:hover,
+.aiw-pack-insert:hover {
   background: var(--aiw-accent-strong);
 }
 
 .aiw-create-project-submit:active,
 .aiw-create-item-submit:active,
-.aiw-item-detail-save:active {
+.aiw-item-detail-save:active,
+.aiw-pack-insert:active {
   transform: scale(0.97);
 }
 
 .aiw-create-project-submit:focus-visible,
 .aiw-create-item-submit:focus-visible,
-.aiw-item-detail-save:focus-visible {
+.aiw-item-detail-save:focus-visible,
+.aiw-pack-insert:focus-visible {
   outline: none;
   box-shadow: var(--aiw-focus-ring);
 }
@@ -63,6 +67,8 @@
 .aiw-build-context,
 .aiw-save-chat,
 .aiw-item-detail-insert,
+.aiw-pack-copy,
+.aiw-pack-newchat-site,
 .aiw-backup-export {
   padding: var(--aiw-space-sm) var(--aiw-space-lg);
   border-radius: var(--aiw-radius-control);
@@ -85,6 +91,8 @@
 .aiw-build-context:hover,
 .aiw-save-chat:hover,
 .aiw-item-detail-insert:hover,
+.aiw-pack-copy:hover,
+.aiw-pack-newchat-site:hover,
 .aiw-backup-export:hover {
   background: var(--aiw-accent-soft-hover);
 }
@@ -92,6 +100,8 @@
 .aiw-build-context:active,
 .aiw-save-chat:active,
 .aiw-item-detail-insert:active,
+.aiw-pack-copy:active,
+.aiw-pack-newchat-site:active,
 .aiw-backup-export:active {
   transform: scale(0.97);
 }
@@ -99,6 +109,8 @@
 .aiw-build-context:focus-visible,
 .aiw-save-chat:focus-visible,
 .aiw-item-detail-insert:focus-visible,
+.aiw-pack-copy:focus-visible,
+.aiw-pack-newchat-site:focus-visible,
 .aiw-backup-export:focus-visible {
   outline: none;
   box-shadow: var(--aiw-focus-ring);

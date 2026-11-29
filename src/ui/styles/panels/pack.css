@@ -1,0 +1,221 @@
+/* src/ui/styles/panels/pack.css */
+/*
+  Context pack panel (v0.11; ui/features/pack/ContextPackPanel.tsx).
+  Inputs and buttons share the grouped rules in forms.css and
+  buttons.css (DEDUPE RULE); this file holds only the pack's own
+  layout. Performance rules apply (styles.test.ts): no blur, small
+  shadows, no movement.
+*/
+
+.aiw-pack-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-sm);
+}
+
+.aiw-pack-section-label {
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.aiw-pack-instructions {
+  flex-shrink: 0;
+  min-height: 84px;
+  resize: vertical;
+  line-height: 1.45;
+}
+
+/* ---------- token estimate (header) ---------- */
+
+.aiw-pack-tokens {
+  flex-shrink: 0;
+  padding: 4px var(--aiw-space-sm);
+  border-radius: var(--aiw-radius-pill);
+  border: 1px solid var(--aiw-edge);
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.aiw-pack-tokens--large {
+  border-color: #c98a1a;
+  color: #f0b44c;
+}
+
+.aiw-pack-tokens--very-large {
+  border-color: var(--aiw-danger-border);
+  color: var(--aiw-danger-text);
+}
+
+/* ---------- what's in the pack ---------- */
+
+.aiw-pack-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.aiw-pack-row {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-xs);
+  min-height: 40px;
+  padding: 0 var(--aiw-space-xs) 0 var(--aiw-space-md);
+  border-radius: var(--aiw-radius-row);
+  background: var(--aiw-surface-row);
+  color: var(--aiw-text);
+  font-size: var(--aiw-fs-md);
+}
+
+.aiw-pack-row-mark {
+  flex-shrink: 0;
+  width: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--aiw-accent);
+}
+
+.aiw-pack-row-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aiw-pack-row-type {
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-pack-row-tokens {
+  flex-shrink: 0;
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.aiw-pack-row-move,
+.aiw-pack-row-remove,
+.aiw-pack-preview-toggle {
+  flex-shrink: 0;
+  border: 1px solid transparent;
+  border-radius: var(--aiw-radius-sm);
+  background: transparent;
+  color: var(--aiw-text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-pack-row-move,
+.aiw-pack-row-remove {
+  width: 30px;
+  height: 30px;
+}
+
+.aiw-pack-row-remove-spacer {
+  flex-shrink: 0;
+  width: 30px;
+}
+
+.aiw-pack-row-move:hover:not(:disabled),
+.aiw-pack-row-remove:hover,
+.aiw-pack-preview-toggle:hover {
+  background: var(--aiw-surface-hover);
+  color: var(--aiw-text);
+}
+
+.aiw-pack-row-move:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.aiw-pack-row-move:focus-visible,
+.aiw-pack-row-remove:focus-visible,
+.aiw-pack-preview-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}
+
+/* ---------- size warning ---------- */
+
+.aiw-pack-warning {
+  padding: var(--aiw-space-xs) var(--aiw-space-md);
+  border-radius: var(--aiw-radius-control);
+  font-size: var(--aiw-fs-sm);
+  line-height: 1.4;
+}
+
+.aiw-pack-warning--large {
+  border: 1px solid #c98a1a;
+  color: #f0b44c;
+}
+
+.aiw-pack-warning--very-large {
+  border: 1px solid var(--aiw-danger-border);
+  background: var(--aiw-danger-soft);
+  color: var(--aiw-danger-text);
+}
+
+/* ---------- preview ---------- */
+
+.aiw-pack-preview-toggle {
+  align-self: flex-start;
+  padding: 6px var(--aiw-space-sm);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-pack-preview {
+  margin: 0;
+  padding: var(--aiw-space-md);
+  border-radius: var(--aiw-radius-control);
+  border: 1px solid var(--aiw-border);
+  background: var(--aiw-surface-control);
+  color: var(--aiw-text-muted);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- actions (footer) ---------- */
+
+.aiw-pack-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-xs);
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  border-top: 1px solid var(--aiw-separator);
+}
+
+.aiw-pack-actions-row {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-xs);
+}
+
+.aiw-pack-actions-row > .aiw-pack-insert {
+  flex: 1;
+  min-height: 44px;
+}
+
+.aiw-pack-actions-row > .aiw-pack-copy {
+  min-height: 44px;
+}
+
+.aiw-pack-newchat-label {
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+  margin-right: var(--aiw-space-xs);
+}
+
+.aiw-pack-newchat-site {
+  min-height: 36px;
+}

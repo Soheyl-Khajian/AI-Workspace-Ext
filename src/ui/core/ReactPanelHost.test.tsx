@@ -42,7 +42,6 @@ function createItemsControllerMock() {
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
     setPinned: vi.fn().mockResolvedValue(undefined),
-    copyContextPack: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;
 }
@@ -61,6 +60,18 @@ function createHostProps() {
     hasActiveInlineEdit: () => false,
     requestRender: vi.fn(),
     chat: null,
+    pack: {
+      project: null,
+      items: [],
+      tickedIds: [],
+      onUntick: vi.fn(),
+      controller: {
+        saveInstructions: vi.fn().mockResolvedValue(undefined),
+        copy: vi.fn().mockResolvedValue(undefined),
+        insertHere: vi.fn().mockResolvedValue(undefined),
+        newChat: vi.fn().mockResolvedValue(undefined),
+      },
+    },
   };
 }
 
