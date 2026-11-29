@@ -1,13 +1,14 @@
 # AI Workspace
 
-> A local-first Chrome extension that adds a persistent workspace layer on top
-> of ChatGPT — organize captured information into projects and items without
-> leaving the chat.
+> A local-first Chrome extension that adds one persistent workspace on top of
+> ChatGPT, Claude and Gemini — organize captured information into projects and
+> items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.8.0` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.9.0` · source-available (all rights reserved — see [License](#license))
 
-AI Workspace injects a lightweight floating UI onto `chatgpt.com` where you can
-keep project notes and snippets right next to your conversations. Everything is
+AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
+and `gemini.google.com` where you can keep project notes and snippets right next
+to your conversations. All three sites share the same workspace. Everything is
 stored locally in your browser — no account, no backend, no data leaving your
 machine.
 
@@ -16,8 +17,11 @@ machine.
 
 ## Features
 
-- **Floating orb UI** — an unobtrusive orb on `chatgpt.com` that expands into
-  action buttons and panels, and collapses when you click away.
+- **Floating orb UI** — an unobtrusive orb on every supported site that expands
+  into action buttons and panels, and collapses when you click away. It renders
+  in its own shadow root, so the site's styles can't change it.
+- **One workspace, three assistants** — ChatGPT, Claude and Gemini show the same
+  projects and items, and a change in one tab appears in the others live.
 - **Projects** — create, rename (inline — Enter commits, Escape cancels),
   select, and delete projects. Deleting a project cascades to its items so
   nothing is left orphaned.
@@ -27,7 +31,7 @@ machine.
   page starts with a clean slate.
 - **Items** — typed items (notes and more) with a title and content. Create them,
   select them, and delete them. inside detail region, edit and save them.
-- **Capture from the page** — select text on `chatgpt.com`, right-click, and save
+- **Capture from the page** — select text on any supported site, right-click, and save
   it as an item. It goes into your selected project, or into an auto-created
   **Inbox** project if none is selected.
 - **Build context** — assemble a project's items into a single context pack and
@@ -40,21 +44,24 @@ machine.
   first.
 - **Local-first** — all data lives in IndexedDB in your browser; runtime UI state
   is rebuilt from storage on every load.
-- **Resilient** — the UI survives ChatGPT's in-app navigation (auto-remounts if
+- **Resilient** — the UI survives each site's in-app navigation (auto-remounts if
   the page detaches it), guards against double-injection and duplicate-project
   races, and never loses your half-typed text to a background refresh. Loading
   indicators appear only when loading is actually slow — no flashing.
 
 ## Data & privacy
 
-All data is stored locally via **IndexedDB**, scoped to the `chatgpt.com` origin.
-There is no backend, no telemetry, and no external network calls — nothing ever
-leaves your browser. Since your only copy is local, use **Export** to keep
-backups.
+All data is stored locally in the **extension's own IndexedDB** (since v0.9),
+shared by every supported site. There is no backend, no telemetry, and no
+external network calls — nothing ever leaves your browser. Since your only copy
+is local, use **Export** to keep backups.
 
-> Because the data is tied to the `chatgpt.com` origin (not to the extension),
-> uninstalling the extension does **not** erase your workspace, and captured data
-> persists across reinstalls.
+> **Uninstalling the extension erases your workspace** (and its automatic
+> snapshots), because the data belongs to the extension. Export a backup first.
+>
+> Upgrading from v0.8: your old workspace lived in `chatgpt.com`'s site storage.
+> It is copied over automatically the first time you open chatgpt.com with v0.9,
+> and the old copy is left untouched as a fallback.
 
 ## Product model
 
@@ -105,7 +112,8 @@ Not on the Chrome Web Store yet. To run it:
 3. Enable **Developer mode** (top-right).
 4. Click **Load unpacked** and select the unzipped folder (the one containing
    `manifest.json`).
-5. Open or reload `https://chatgpt.com` — the orb appears in the corner.
+5. Open or reload `https://chatgpt.com`, `https://claude.ai` or
+   `https://gemini.google.com` — the orb appears in the corner.
 
 **Option B — build from source** (see below), then load the project folder the
 same way.
@@ -143,16 +151,21 @@ Anything that must survive a re-render is state: which panel is open, which
 project is selected, which row is being renamed, even half-typed form text.
 The DOM is treated as a disposable projection of that state.
 
-Storage itself is further layered **facade → repo → IndexedDB**: the facade owns
-validation and domain rules, while the repo layer stays a thin, predictable
-adapter over IndexedDB with no business logic.
+Storage itself is further layered **client → service worker → facade → repo →
+IndexedDB**. The database lives on the extension origin and is owned by the
+service worker; content scripts on every site reach it through a thin storage
+client with the same API, over Chrome messaging. The facade owns validation and
+domain rules, while the repo layer stays a thin, predictable adapter over
+IndexedDB with no business logic.
 
 ### Project structure
 
 ```
 src/
-  background/   Service worker: context menu + capture messaging
-  content/      Content-script entry: bootstrap + asset injection
+  background/   Service worker: context menus, storage RPC, cross-tab
+                broadcast, auto-backup writer, legacy migration
+  content/      Content-script entry: bootstrap, shadow-DOM injection,
+                legacy workspace reader
   capture/      Capture handler (selection -> item, Inbox resolution)
   ui/
     core/       Mount lifecycle, floating controller, DOM, UI state
@@ -160,7 +173,9 @@ src/
     shared/     Small shared helpers (e.g. toasts)
     styles/     Floating UI CSS
   storage/
-    index.ts    Public storage API (validation + domain rules)
+    index.ts    Storage client (public API, forwards to the service worker)
+    facade.ts   Validation + domain rules (runs in the service worker)
+    storageServer.ts  Whitelisted, serialized operation table
     repo/       Thin IndexedDB adapters (projects, items, backup)
     idb/        DB open / migrations / schema / promise helpers
   models/       Domain types (Project, Item)
@@ -171,24 +186,18 @@ manifest.json   MV3 manifest
 ## Tech stack
 
 - **TypeScript** (strict), targeting Chrome 120+
-- **React** for the floating panel UI (migration in progress)
+- **React** for the floating panel UI, rendered inside a shadow root
 - **esbuild** for bundling
 - **Chrome Extensions Manifest V3** (service worker + content script)
 - **IndexedDB** for local persistence
 
 ## Roadmap
 
-Shipped so far: projects and items with capture from the page, context
-packs, backup export/import, automatic snapshots with in-panel restore,
-and the start of the React migration.
-
-Planned next:
-
-- Complete the React panel migration (projects, items, search)
-- Task pipeline
-- Adaptive UI discipline across all panels
-- Pro features and a companion app (longer term)
-- Chrome Web Store release
+The plan to v1.0, its agreed decisions and progress are in
+[docs/ROADMAP.md](docs/ROADMAP.md). In short: one project memory across
+ChatGPT, Claude and Gemini — per-message saving (v0.10), a context pack you
+can insert straight into any of them (v0.11), daily-use polish (v0.12), then
+a Chrome Web Store release (v1.0).
 
 ## License
 
