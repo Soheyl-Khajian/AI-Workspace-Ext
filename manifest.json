@@ -51,7 +51,7 @@
       "description": "Save the selected text to your workspace"
     },
     "insert-pack": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": { "default": "Alt+Shift+L" },
       "description": "Put your last project's context pack in this chat's prompt box"
     }
   },

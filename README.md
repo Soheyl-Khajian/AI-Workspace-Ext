@@ -47,7 +47,7 @@ machine.
   **new chat on ChatGPT, Claude or Gemini** with the pack already in the prompt
   box. Nothing is ever sent for you.
 - **Keyboard shortcuts** — **Alt+Shift+O** opens the orb, **Alt+Shift+S** saves the
-  selected text, **Alt+Shift+P** puts your last project's pack in the chat.
+  selected text, **Alt+Shift+L** puts your last project's pack in the chat.
   Change them at `chrome://extensions/shortcuts`. Escape closes menus, panels,
   then the orb.
 - **Search with filters** — by site (or "not from a chat") and by item type;

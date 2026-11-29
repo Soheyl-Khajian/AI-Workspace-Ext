@@ -47,10 +47,10 @@ export type PackController = {
   copy: (text: string) => Promise<void>;
   insertHere: (text: string) => Promise<void>;
   newChat: (site: SiteId, text: string) => Promise<void>;
-  /** The pack view was shown for this project (remembered for Alt+Shift+P). */
+  /** The pack view was shown for this project (remembered for Alt+Shift+L). */
   remember: (projectId: string) => void;
   /**
-   * Alt+Shift+P (v0.12): put the last-built project's STANDING context
+   * Alt+Shift+L (v0.12): put the last-built project's STANDING context
    * (instructions + pinned items; ticks belong to the open panel) in
    * this chat's prompt box. Nothing is sent.
    */
@@ -114,7 +114,7 @@ export function createPackController(deps: PackControllerDependencies): PackCont
       if (!project) {
         deps.openProjects();
         deps.notify(
-          "Build a project's pack once (Build context); then Alt+Shift+P puts it in any chat",
+          "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
         );
         return;
       }

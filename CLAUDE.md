@@ -115,7 +115,7 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
   - `bootstrap` handles save-selection itself, through the right-click capture path.
   - The other two become the `aiw:shortcut` document event, handled in `ui/core/keyboardHandlers.ts`. That module also owns Escape: it acts only when the event comes from inside our UI, and never during an inline edit. Panels that use Escape themselves call `stopPropagation`.
   - `commands.test.ts` keeps the manifest and the code in step.
-- **Alt+Shift+P** reads `aiw_last_pack_project` from `chrome.storage.local`, set when a pack view is shown. It inserts the standing context: instructions plus pinned items.
+- **Alt+Shift+L** reads `aiw_last_pack_project` from `chrome.storage.local`, set when a pack view is shown. It inserts the standing context: instructions plus pinned items.
 - **Search:** `filterWorkspace(query, projects, items, filters)`. With a filter set, an empty query browses. The source title is searchable because result rows show it.
 - **Transcripts:** the format is defined once in `ui/shared/transcript.ts` (`formatTranscript` / `parseTranscript`, which round-trip exactly). Chat saves write it; Split and Trim read it. Trim state lives in `items/itemsTrimState.ts`.
 - **Welcome:** `features/welcome/`. It appears only when there are no projects and `aiw_welcome_shown` is unset, and it's marked as shown when it appears. The sample project reloads projects before opening.

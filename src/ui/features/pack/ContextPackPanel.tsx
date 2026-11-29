@@ -91,7 +91,7 @@ function PackView({
   );
 
   // v0.12: this is now "the project whose pack you last built", the
-  // one Alt+Shift+P inserts.
+  // one Alt+Shift+L inserts.
   useEffect(() => {
     packController.remember(project.id);
   }, [packController, project.id]);
