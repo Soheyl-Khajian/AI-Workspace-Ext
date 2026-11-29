@@ -74,6 +74,10 @@ fs.copyFileSync(
   path.resolve(uiDestDir, "floatingShell.html"),
 );
 
+// CSS only: the styles folder also holds its guard test
+// (styles.test.ts), which must never ship in the extension.
 fs.cpSync(path.resolve("src/ui/styles"), path.resolve(uiDestDir), {
   recursive: true,
+  filter: (source) =>
+    fs.statSync(source).isDirectory() || source.endsWith(".css"),
 });
