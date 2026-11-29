@@ -71,6 +71,8 @@ function createHostProps() {
         copy: vi.fn().mockResolvedValue(undefined),
         insertHere: vi.fn().mockResolvedValue(undefined),
         newChat: vi.fn().mockResolvedValue(undefined),
+        remember: vi.fn(),
+        insertLastPack: vi.fn().mockResolvedValue(undefined),
       },
     },
   };

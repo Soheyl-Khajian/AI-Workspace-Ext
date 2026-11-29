@@ -6,7 +6,16 @@ import { getInstructionsDraft, resetPackState, setInstructionsDraft } from "./pa
 import { setProjectInstructions } from "../../../storage";
 import { copyToClipboard } from "../../shared/copyToClipboard";
 
-vi.mock("../../../storage", () => ({ setProjectInstructions: vi.fn() }));
+vi.mock("../../../storage", () => ({
+  setProjectInstructions: vi.fn(),
+  listProjects: vi.fn(async () => [
+    { id: "p1", name: "Website", createdAt: 1, instructions: "Be brief." },
+  ]),
+  listItemsByProject: vi.fn(async () => [
+    { id: "a", projectId: "p1", type: "note", title: "Pinned", content: "Keep", createdAt: 1, meta: { createdFrom: "manual" }, pinned: true },
+    { id: "b", projectId: "p1", type: "note", title: "Not pinned", content: "Skip", createdAt: 2, meta: { createdFrom: "manual" } },
+  ]),
+}));
 vi.mock("../../shared/copyToClipboard", () => ({ copyToClipboard: vi.fn(async () => true) }));
 
 function setup(chat: { insert: ReturnType<typeof vi.fn> } | null = null) {
@@ -16,6 +25,9 @@ function setup(chat: { insert: ReturnType<typeof vi.fn> } | null = null) {
     reloadProjects: vi.fn(async () => {}),
     chat: chat as never,
     openNewChat: vi.fn(async () => {}),
+    setLastProjectId: vi.fn(async () => {}),
+    getLastProjectId: vi.fn(async (): Promise<string | null> => null),
+    openProjects: vi.fn(),
   };
   return { deps, controller: createPackController(deps) };
 }
@@ -72,5 +84,31 @@ describe("packController", () => {
     await controller.newChat("gemini", "PACK");
     expect(deps.openNewChat).toHaveBeenCalledWith("gemini", "PACK");
     expect(deps.notify).toHaveBeenCalledWith("Couldn't open a new tab");
+  });
+
+  it("remembers the project whose pack was shown", () => {
+    const { deps, controller } = setup();
+    controller.remember("p1");
+    expect(deps.setLastProjectId).toHaveBeenCalledWith("p1");
+  });
+
+  it("Alt+Shift+P inserts the last project's standing context: instructions + pinned only", async () => {
+    const insert = vi.fn(async (_text: string) => "inserted");
+    const { deps, controller } = setup({ insert });
+    deps.getLastProjectId.mockResolvedValue("p1");
+    await controller.insertLastPack();
+    const text = insert.mock.calls[0][0];
+    expect(text).toContain("## Instructions\n\nBe brief.");
+    expect(text).toContain("### Pinned (note)");
+    expect(text).not.toContain("Not pinned");
+  });
+
+  it("Alt+Shift+P with no remembered project opens Projects and explains", async () => {
+    const { deps, controller } = setup();
+    await controller.insertLastPack();
+    expect(deps.openProjects).toHaveBeenCalled();
+    expect(deps.notify).toHaveBeenCalledWith(
+      "Build a project's pack once (Build context); then Alt+Shift+P puts it in any chat",
+    );
   });
 });

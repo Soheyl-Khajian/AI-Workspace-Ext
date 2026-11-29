@@ -41,6 +41,20 @@
       ]
     }
   ],
+  "commands": {
+    "toggle-orb": {
+      "suggested_key": { "default": "Alt+Shift+O" },
+      "description": "Open or close the AI Workspace orb"
+    },
+    "save-selection": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Save the selected text to your workspace"
+    },
+    "insert-pack": {
+      "suggested_key": { "default": "Alt+Shift+P" },
+      "description": "Put your last project's context pack in this chat's prompt box"
+    }
+  },
   "icons": {
     "128": "icons/icon.png"
   }

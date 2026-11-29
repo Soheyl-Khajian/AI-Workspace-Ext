@@ -57,6 +57,12 @@ import {
 import { createOrbHandlers } from "./orbHandlers";
 import { asListener } from "./eventBindings";
 import { WORKSPACE_CHANGED_EVENT } from "./workspaceEvents";
+import { createKeyboardHandlers } from "./keyboardHandlers";
+
+/** Chrome storage key: the project whose pack was last built (v0.12). */
+const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
+/** The orb's tooltip names its shortcut (v0.12). */
+export const ORB_TITLE = "AI Workspace (Alt+Shift+O)";
 
 import { createProjectsController } from "../features/projects/projectsController";
 import { getProjects } from "../features/projects/projectsState";
@@ -186,7 +192,12 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
       })
     : null;
   const stopHealthMonitor = adapter
-    ? startHealthMonitor({ adapter, rootEl: dom.rootEl, orbButtonEl: dom.orbButtonEl })
+    ? startHealthMonitor({
+        adapter,
+        rootEl: dom.rootEl,
+        orbButtonEl: dom.orbButtonEl,
+        defaultTitle: ORB_TITLE,
+      })
     : null;
   // Development builds only: release builds define __AIW_DEV__ as
   // false and esbuild drops this branch (and the module) entirely.
@@ -215,7 +226,29 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     reloadProjects: () => projectsController.load(),
     chat,
     openNewChat: openNewChatWithPack,
+    setLastProjectId: (projectId) =>
+      chrome.storage.local.set({ [LAST_PACK_PROJECT_KEY]: projectId }),
+    getLastProjectId: async () =>
+      ((await chrome.storage.local.get(LAST_PACK_PROJECT_KEY))[LAST_PACK_PROJECT_KEY] as
+        | string
+        | undefined) ?? null,
+    openProjects: () => {
+      openPanel("projects");
+      renderUi();
+    },
   });
+
+  // Keyboard (v0.12): shortcuts and Escape; see keyboardHandlers.ts.
+  const keyboardBindings = createKeyboardHandlers({
+    rootEl: dom.rootEl,
+    requestRender: renderUi,
+    hasActiveInlineEdit,
+    hasOpenRowMenu,
+    closeAllRowMenus,
+    insertLastPack: () => void packController.insertLastPack(),
+  });
+
+  dom.orbButtonEl.title = ORB_TITLE;
 
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
@@ -434,6 +467,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   const eventBindings: EventBinding[] = [
     ...orbBindings,
+    ...keyboardBindings,
     ...(saveOverlay?.bindings ?? []),
     ...(devAdapterCheck?.bindings ?? []),
     [

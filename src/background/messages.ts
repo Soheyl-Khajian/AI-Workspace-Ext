@@ -123,6 +123,18 @@ export type TakePendingPackMessage = {
   type: "TAKE_PENDING_PACK";
 };
 
+/** The keyboard shortcuts (manifest "commands"), v0.12. */
+export type ShortcutCommand = "toggle-orb" | "save-selection" | "insert-pack";
+
+/**
+ * Service worker -> the tab a shortcut was pressed in (v0.12): "do
+ * what this shortcut's button does".
+ */
+export type RunCommandMessage = {
+  type: "RUN_COMMAND";
+  command: ShortcutCommand;
+};
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
@@ -131,4 +143,5 @@ export type AiwMessage =
   | WorkspaceChangedMessage
   | LegacyMigrateMessage
   | OpenChatWithPackMessage
-  | TakePendingPackMessage;
+  | TakePendingPackMessage
+  | RunCommandMessage;

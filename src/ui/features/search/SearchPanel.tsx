@@ -235,6 +235,8 @@ export function SearchPanel({ openProject }: Props) {
             }}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query !== "") {
+                // First Escape clears; it must not also close the panel.
+                event.stopPropagation();
                 setQuery("");
                 setSearchQueryDraft("");
               }

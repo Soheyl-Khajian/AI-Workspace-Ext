@@ -15,3 +15,10 @@
 // ------------------------------------------------------------
 
 export const WORKSPACE_CHANGED_EVENT = "aiw:workspace-changed";
+
+/**
+ * Document event carrying a keyboard shortcut for the floating UI
+ * (v0.12): detail is "toggle-orb" or "insert-pack". Dispatched by
+ * bootstrap when the service worker forwards a shortcut.
+ */
+export const SHORTCUT_EVENT = "aiw:shortcut";
