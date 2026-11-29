@@ -19,6 +19,7 @@
 // ------------------------------------------------------------
 
 import type { BackupDocument, SnapshotReason } from "../models/backup";
+import type { WorkspaceSnapshot } from "../storage/facade";
 import type { StorageOp } from "../storage/storageServer";
 
 export type CaptureSelectionMessage = {
@@ -83,9 +84,26 @@ export type WorkspaceChangedMessage = {
   type: "WORKSPACE_CHANGED";
 };
 
+/**
+ * Content script (on chatgpt.com) -> service worker: "here is the
+ * pre-v0.9 workspace read from this page's origin; migrate it".
+ * Answered with a LegacyMigrationResult.
+ */
+export type LegacyMigrateMessage = {
+  type: "LEGACY_MIGRATE";
+  snapshot: WorkspaceSnapshot;
+};
+
+export type LegacyMigrationResult =
+  | { status: "already-done" }
+  | { status: "nothing-to-migrate" }
+  | { status: "migrated"; projectsAdded: number; itemsAdded: number }
+  | { status: "failed"; error: string };
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
   | AutoBackupSnapshotMessage
   | StorageCallMessage
-  | WorkspaceChangedMessage;
+  | WorkspaceChangedMessage
+  | LegacyMigrateMessage;
