@@ -18,10 +18,12 @@
 import type {
   ChatCodeBlock,
   ChatMessage,
+  InsertResult,
   SiteAdapter,
   SiteConfig,
 } from "./types";
 import { htmlToMarkdown } from "./htmlToMarkdown";
+import { insertIntoEditor } from "./insertIntoEditor";
 import { SITE_LABELS } from "../models/site";
 import { titleFrom } from "./text";
 
@@ -111,6 +113,12 @@ export function createAdapter(
     return null;
   }
 
+  async function insertIntoComposer(text: string): Promise<InsertResult> {
+    const editor = composer();
+    if (!editor) return "no-composer";
+    return (await insertIntoEditor(editor, text)) ? "inserted" : "failed";
+  }
+
   return {
     site: config.site,
     messageAt,
@@ -120,5 +128,6 @@ export function createAdapter(
       config.conversationPath.test(doc.location?.pathname ?? ""),
     conversation,
     composer,
+    insertIntoComposer,
   };
 }

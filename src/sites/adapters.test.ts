@@ -176,6 +176,19 @@ describe.each(CASES)("$name adapter", (site) => {
       expect(composer?.getAttribute("contenteditable")).toBe("true");
     });
 
+    it("inserts into the prompt box it found", async () => {
+      const adapter = createAdapter(site.config);
+      const composer = adapter.composer()!;
+      // Stand in for the site's editor: accept pasted text.
+      composer.addEventListener("paste", (event) => {
+        event.preventDefault();
+        const text = (event as ClipboardEvent).clipboardData?.getData("text/plain");
+        composer.append(document.createTextNode(text ?? ""));
+      });
+      expect(await adapter.insertIntoComposer("Context pack")).toBe("inserted");
+      expect(composer.textContent).toContain("Context pack");
+    });
+
     it("knows the conversation title and URL", () => {
       const { title, url } = createAdapter(site.config).conversation();
       expect(title).toBe(site.title);

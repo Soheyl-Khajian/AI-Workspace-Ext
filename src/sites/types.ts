@@ -46,7 +46,15 @@ export type SiteAdapter = {
   conversation(): { title: string; url: string };
   /** The prompt box, or null if it can't be found. */
   composer(): HTMLElement | null;
+  /**
+   * Put `text` into the prompt box at the caret's end, without
+   * sending it. "failed" means the editor didn't take it (callers
+   * fall back to the clipboard).
+   */
+  insertIntoComposer(text: string): Promise<InsertResult>;
 };
+
+export type InsertResult = "inserted" | "no-composer" | "failed";
 
 /**
  * Everything site-specific. Selectors are CSS selector strings; when a
