@@ -21,8 +21,7 @@
 // ------------------------------------------------------------
 
 import { initFloatingController } from "./floatingController";
-
-const FLOATING_ROOT_ID = "aiw-floating-root";
+import { getFloatingHost } from "../shared/floatingHost";
 
 // Injects the floating assets and returns the mounted root element. Supplied
 // by the caller (bootstrap) so this UI-layer module doesn't reach back into
@@ -48,7 +47,7 @@ let rootObserver: MutationObserver | null = null;
  */
 async function mountFloatingUi(): Promise<void> {
   if (isMounting) return;
-  if (document.getElementById(FLOATING_ROOT_ID)) return;
+  if (getFloatingHost()) return;
   if (!injectAssets) return;
 
   isMounting = true;
@@ -78,13 +77,14 @@ export async function startFloatingUi(inject: InjectAssets): Promise<void> {
 
   await mountFloatingUi();
 
-  // Watch body's DIRECT children only. ChatGPT can detach our root during a
+  // Watch body's DIRECT children only (our shadow host is one of them).
+  // The host site can detach our host during a
   // soft navigation without reloading the document; when our root goes
   // missing, re-mount. This is cheap: body's direct children change rarely
   // (portals/modals), and each mutation only triggers a getElementById check.
   if (!rootObserver) {
     rootObserver = new MutationObserver(() => {
-      if (!document.getElementById(FLOATING_ROOT_ID)) {
+      if (!getFloatingHost()) {
         void mountFloatingUi();
       }
     });

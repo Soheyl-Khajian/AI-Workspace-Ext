@@ -24,3 +24,15 @@
 @import "./panels/search.css";
 @import "./panels/backup.css";
 @import "./panels/toast.css";
+
+/*
+  Shadow host reset. The UI renders inside a shadow root (see
+  ui/shared/floatingHost.ts), but INHERITED properties (font,
+  color, line-height, letter-spacing...) still flow in from the host
+  page through the host element. `all: initial` cuts that off, so the
+  orb looks the same on every site. Must follow the @imports: CSS
+  requires @import rules first.
+*/
+:host {
+  all: initial;
+}

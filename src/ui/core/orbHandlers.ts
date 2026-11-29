@@ -69,12 +69,12 @@ export function createOrbHandlers(
   // OUTSIDE CLICK HANDLING (collapse behavior)
   // ----------------------------------------------------------
   function handleDocumentPointerDown(event: PointerEvent): void {
-    const target = event.target;
-    if (!(target instanceof Node)) {
-      return;
-    }
-
-    const clickedInsideFloatingUi = deps.rootEl.contains(target);
+    // composedPath, not event.target: this listener is on the page's
+    // document, OUTSIDE our shadow root, where event.target is
+    // retargeted to the shadow host for every click inside the UI.
+    // target-based containment would read every inside click as
+    // outside and collapse the orb.
+    const clickedInsideFloatingUi = event.composedPath().includes(deps.rootEl);
 
     if (clickedInsideFloatingUi) {
       return;
