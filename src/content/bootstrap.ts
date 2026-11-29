@@ -7,7 +7,8 @@
 //      injectFloatingUi.ts)
 //   2. Hand control to the floating UI controller
 //   3. Register the cross-context message listener
-//   4. Optionally seed development data
+//   4. Run the one-time pre-v0.9 workspace migration (chatgpt.com only)
+//   5. Optionally seed development data
 //
 // IMPORTANT ARCHITECTURAL RULE:
 //   This file MUST NOT contain UI state, rendering logic, or asset-injection
@@ -21,6 +22,8 @@ import {
   handleCaptureSelection,
 } from "../capture/captureHandler";
 import { injectFloatingAssets } from "./injectFloatingUi";
+import { runLegacyMigration } from "./runLegacyMigration";
+import { WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
 import { startFloatingUi } from "../ui/core/mountManager";
 
 // Dev-only: auto-seed sample data on first run. OFF by default.
@@ -53,6 +56,11 @@ function initMessageListener(): void {
           message.sourceUrl,
           message.sourceTitle,
         );
+        break;
+      case "WORKSPACE_CHANGED":
+        // Another tab changed the shared workspace: reload what we
+        // show. Deliberately NOT a mutation on this tab.
+        document.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT));
         break;
     }
   });
@@ -127,7 +135,11 @@ async function bootstrap(): Promise<void> {
   // Step 2: register cross-context message listener
   initMessageListener();
 
-  // Step 3: optional dev initialization (disabled by default — see flag)
+  // Step 3: move a pre-v0.9 workspace into the extension database.
+  // Never throws; retries on the next load if it fails.
+  await runLegacyMigration();
+
+  // Step 4: optional dev initialization (disabled by default — see flag)
   if (ENABLE_DEV_SEED) {
     await seedDevDataOnce();
   }

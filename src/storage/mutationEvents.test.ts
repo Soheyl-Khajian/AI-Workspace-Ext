@@ -10,10 +10,13 @@
 //    failure isolation -- a throwing listener neither propagates
 //    into the notifier nor starves the listeners after it.
 //
-// 2. The facade's announcement discipline (index.ts): every
-//    successful mutating door notifies exactly once, as its last
-//    act; reads, rejected calls, same-target moves, and
-//    getOrCreateProjectByName never notify.
+// 2. The announcement discipline, end to end: every successful
+//    mutating door notifies exactly once; reads, rejected calls,
+//    same-target moves, and getOrCreateProjectByName never notify.
+//    Since v0.9 the facade only records commits (commitLog.ts) in
+//    the service worker; the storage CLIENT (index.ts) announces on
+//    this bus when the server reports `mutated`. Importing the client
+//    here tests that whole chain.
 //
 // Environment mirrors index.test.ts: fake-indexeddb provides the
 // IndexedDB global and every test gets a brand-new IDBFactory.

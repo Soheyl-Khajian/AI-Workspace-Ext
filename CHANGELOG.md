@@ -8,6 +8,42 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-11-29
+
+### Added
+
+- **Claude and Gemini**: the orb now runs on `claude.ai` and
+  `gemini.google.com` as well as `chatgpt.com`, and all three show
+  the **same workspace**. Right-click capture works on all three.
+- **Live sync between tabs**: a change made in one tab appears in
+  every other open tab of a supported site without a reload.
+- **One-time workspace move**: the first time you open chatgpt.com
+  with v0.9, your existing workspace is copied into the extension's
+  own storage, after a "pre-migration" safety snapshot is saved to the
+  backup ring. A toast confirms what was moved. Nothing is moved
+  unless that snapshot succeeds, and a failed move retries on the
+  next load. If you had already used the extension on Claude or
+  Gemini, both workspaces are merged and their Inboxes combined.
+
+### Changed
+
+- **Storage moved to the extension**: the workspace now lives in the
+  extension's own IndexedDB, reached from every site through the
+  service worker, instead of in chatgpt.com's site storage.
+  **Consequence: uninstalling the extension now erases the workspace**
+  (and its automatic snapshots). Export a backup before uninstalling.
+- **Style isolation**: the floating UI renders inside a shadow root,
+  so a site's CSS can no longer change how it looks and its styles
+  can no longer leak into the site.
+- The test suite grows from 193 to 229 tests; the existing storage
+  tests now run through the real client/server message path.
+
+### Kept on purpose
+
+- The old chatgpt.com database is **left untouched** (never written or
+  deleted) so downgrading to v0.8 still finds your data as it was
+  before the move. It will be removed in a later release.
+
 ## [0.8.0] - 2026-08-21
 
 ### Added

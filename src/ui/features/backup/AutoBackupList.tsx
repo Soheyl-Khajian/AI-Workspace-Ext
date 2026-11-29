@@ -34,6 +34,7 @@ const reasonLabels: Record<SnapshotReason, string> = {
   debounce: "Shortly after your last change",
   pagehide: "When you left the page",
   "pre-import": "Safety copy before a restore or import",
+  "pre-migration": "Your workspace as it was before moving to v0.9",
 };
 
 export function AutoBackupList({ backupController }: Props) {

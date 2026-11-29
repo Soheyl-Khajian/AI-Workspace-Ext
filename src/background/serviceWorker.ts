@@ -9,10 +9,16 @@
 // - forward capture data to content script via messaging
 // - receive AUTO_BACKUP_SNAPSHOT messages and delegate them to
 //   the ring-buffer writer, acking only after the write settles
+// - answer STORAGE_CALL messages (storageServer owns the database
+//   on the extension origin since v0.9) and tell every OTHER open
+//   supported tab when a call changed the workspace
+// - answer LEGACY_MIGRATE (the one-time move of a pre-v0.9
+//   chatgpt.com workspace; see legacyMigration.ts)
 //
 // IMPORTANT:
 // - NO DOM access
-// - NO IndexedDB access
+// - NO direct IndexedDB access: the database is reached only
+//   through storageServer -> facade -> repo
 // - NO UI logic
 // - NO runtime state in this file (the write queue lives in
 //   autoBackupWriter.ts, whose banner argues why that is safe)
@@ -33,7 +39,22 @@ import type {
   CaptureLinkMessage,
   CaptureSelectionMessage,
 } from "./messages";
+import type {
+  LegacyMigrateMessage,
+  LegacyMigrationResult,
+  StorageCallMessage,
+  WorkspaceChangedMessage,
+} from "./messages";
 import { enqueueAutoBackupWrite } from "./autoBackupWriter";
+import {
+  LEGACY_MIGRATION_FLAG_KEY,
+  migrateLegacyWorkspace,
+  type LegacyMigrationFlag,
+} from "./legacyMigration";
+import { SUPPORTED_SITE_PATTERNS } from "./sites";
+import { handleStorageCall, runExclusive } from "../storage/storageServer";
+import { mergeWorkspace } from "../storage/facade";
+import { buildBackup } from "../ui/features/backup/buildBackup";
 
 const CONTEXT_MENU_SAVE_TO_WORKSPACE_ID = "aiw-save-to-workspace";
 const CONTEXT_MENU_SAVE_LINK_TO_WORKSPACE_ID = "aiw-save-link-to-workspace";
@@ -48,14 +69,14 @@ chrome.runtime.onInstalled.addListener(() => {
       id: CONTEXT_MENU_SAVE_TO_WORKSPACE_ID,
       title: "Save to Workspace",
       contexts: ["selection"],
-      documentUrlPatterns: ["https://chatgpt.com/*"],
+      documentUrlPatterns: SUPPORTED_SITE_PATTERNS,
     });
 
     chrome.contextMenus.create({
       id: CONTEXT_MENU_SAVE_LINK_TO_WORKSPACE_ID,
       title: "Save link to Workspace",
       contexts: ["link"],
-      documentUrlPatterns: ["https://chatgpt.com/*"],
+      documentUrlPatterns: SUPPORTED_SITE_PATTERNS,
     });
   });
 });
@@ -116,6 +137,83 @@ chrome.runtime.onMessage.addListener(
       });
 
     // keeps the message channel open while the async write is happening.
+    return true;
+  },
+);
+
+// ------------------------------------------------------------
+// WORKSPACE BROADCAST
+//
+// After a change committed by one tab, every OTHER open supported
+// tab is told to reload what it shows. The sender already knows
+// (its storage client announced the mutation locally). Tabs without
+// our content script reject sendMessage; that is expected.
+// ------------------------------------------------------------
+async function broadcastWorkspaceChanged(exceptTabId?: number): Promise<void> {
+  const tabs = await chrome.tabs.query({ url: SUPPORTED_SITE_PATTERNS });
+  const message: WorkspaceChangedMessage = { type: "WORKSPACE_CHANGED" };
+  for (const tab of tabs) {
+    if (tab.id === undefined || tab.id === exceptTabId) continue;
+    chrome.tabs.sendMessage(tab.id, message).catch(() => {});
+  }
+}
+
+// ------------------------------------------------------------
+// STORAGE RPC
+// ------------------------------------------------------------
+chrome.runtime.onMessage.addListener(
+  (message: AiwMessage, sender, sendResponse) => {
+    if (message.type !== "STORAGE_CALL") return;
+    const call = message as StorageCallMessage;
+
+    void handleStorageCall(call.op, call.args).then((response) => {
+      sendResponse(response);
+      if (response.ok && response.mutated) {
+        void broadcastWorkspaceChanged(sender.tab?.id);
+      }
+    });
+
+    return true;
+  },
+);
+
+// ------------------------------------------------------------
+// LEGACY MIGRATION
+// ------------------------------------------------------------
+chrome.runtime.onMessage.addListener(
+  (message: AiwMessage, sender, sendResponse) => {
+    if (message.type !== "LEGACY_MIGRATE") return;
+    const { snapshot } = message as LegacyMigrateMessage;
+
+    void runExclusive(() =>
+      migrateLegacyWorkspace(snapshot, {
+        readFlag: async () => {
+          const result = await chrome.storage.local.get(
+            LEGACY_MIGRATION_FLAG_KEY,
+          );
+          return result[LEGACY_MIGRATION_FLAG_KEY] as
+            | LegacyMigrationFlag
+            | undefined;
+        },
+        writeFlag: (flag) =>
+          chrome.storage.local.set({ [LEGACY_MIGRATION_FLAG_KEY]: flag }),
+        saveSafetySnapshot: async (backup) => {
+          await enqueueAutoBackupWrite("pre-migration", backup);
+        },
+        buildBackup: (legacy) => buildBackup(legacy, new Date().toISOString()),
+        merge: mergeWorkspace,
+        now: Date.now,
+      }),
+    ).then((result: LegacyMigrationResult) => {
+      sendResponse(result);
+      if (
+        result.status === "migrated" &&
+        result.projectsAdded + result.itemsAdded > 0
+      ) {
+        void broadcastWorkspaceChanged(sender.tab?.id);
+      }
+    });
+
     return true;
   },
 );

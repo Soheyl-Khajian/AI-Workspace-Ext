@@ -13,6 +13,8 @@
 // - ONE active toast at a time
 // ------------------------------------------------------------
 
+import { getFloatingRoot } from "./floatingHost";
+
 const TOAST_DURATION_MS = 2000;
 
 // ------------------------------------------------------------
@@ -31,7 +33,9 @@ let activeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 // ------------------------------------------------------------
 
 export function showToast(message: string): void {
-  const rootEl = document.getElementById("aiw-floating-root");
+  // Looked up through the shadow host: document.getElementById
+  // cannot see inside the shadow root.
+  const rootEl = getFloatingRoot();
   if (!rootEl) return;
 
   // Remove existing toast immediately if one is still showing.

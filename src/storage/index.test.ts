@@ -3,8 +3,12 @@
 // STORAGE FACADE CONTRACT TESTS
 // ------------------------------------------------------------
 //
-// Contract under test (see index.ts):
+// Contract under test (see facade.ts):
 //
+// - since v0.9 these tests import the storage CLIENT (index.ts), so
+//   every call also crosses the RPC layer: client -> JSON round trip
+//   -> storageServer -> facade (src/test/storageTransport.setup.ts).
+//   Passing here means the rules hold end to end, not just in-process.
 // - the facade is the only door: tests arrange AND assert through
 //   exported functions, never through repos or raw IndexedDB
 // - projects: create/list round-trip, get-or-create idempotence,

@@ -1,6 +1,6 @@
 # AI Workspace — Roadmap to v1.0.0
 
-Status: **active** · Last updated: 2026-11-29 · Current version: `v0.8.0`
+Status: **active** · Last updated: 2026-11-29 · Current version: `v0.9.0`
 
 This is the shared reference for where the project is going. When a decision changes, update this file in the same PR as the change.
 
@@ -107,7 +107,7 @@ Each of these is a reasonable later step. None of them should come before there'
 
 | Phase | Status | PR |
 |---|---|---|
-| v0.9 Foundation | not started | — |
+| v0.9 Foundation | in review (PR into `dev`) | see PR |
 | v0.10 Site adapters | not started | — |
 | v0.11 Context pack v2 | not started | — |
 | v0.12 Daily-use polish | not started | — |

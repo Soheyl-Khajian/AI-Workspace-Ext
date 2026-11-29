@@ -41,7 +41,8 @@ export type SnapshotReason =
   | "count-cap"
   | "debounce"
   | "pagehide"
-  | "pre-import";
+  | "pre-import"
+  | "pre-migration";
 
 /**
  * One stored auto-backup: a slot in the service worker's ring

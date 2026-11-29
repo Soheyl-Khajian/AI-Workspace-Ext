@@ -9,11 +9,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - When you open a PR with `gh pr create`, always pass `--base dev`, because the GitHub default base is `main`.
 - **One roadmap phase = one PR into `dev`.** A release (`dev` → `main`) may bundle several phase PRs, and only the owner does it.
 - `docs/ROADMAP.md` is the agreed plan to v1.0 and the record of its decisions. Read it before starting phase work, and update its Progress table and Decisions in the same PR when they change.
+- **Design before important changes.** Before a roadmap phase, a storage or data change, a migration, an architecture move or a new permission, present a short technical design (what changes, data flow, risks and rollback, how the owner will test it) and wait for the owner's OK before writing code. Small local changes don't need this.
 - `dev` is allowed to move faster than `main`. The owner's thorough testing happens before `dev` reaches `main`, not on every sub-branch. CI (typecheck, tests, build) should still pass on every PR into `dev`.
 
 ## What this is
 
-A Chrome MV3 extension (TypeScript + React, bundled with esbuild) that injects a floating "orb" UI onto `chatgpt.com`. The UI holds local Projects → Items (notes, snippets, tasks, links). It can capture page selections and links through the context menu, and builds Markdown "context packs" that are copied to the clipboard. It has no backend and makes no network calls.
+A Chrome MV3 extension (TypeScript + React, bundled with esbuild) that injects a floating "orb" UI onto `chatgpt.com`, `claude.ai` and `gemini.google.com`, all sharing one workspace. The UI holds local Projects → Items (notes, snippets, tasks, links). It can capture page selections and links through the context menu, and builds Markdown "context packs" that are copied to the clipboard. It has no backend and makes no network calls.
 
 ## Commands
 
@@ -36,26 +37,40 @@ CI (`.github/workflows/ci.yml`) runs typecheck, then test, then build. To try th
 
 ### Two execution contexts, one message vocabulary
 
-- **Service worker** (`src/background/serviceWorker.ts`): registers the context menus. On a click it forwards `CAPTURE_SELECTION` / `CAPTURE_LINK` to the tab. It also receives `AUTO_BACKUP_SNAPSHOT` messages and writes them to a 5-slot ring buffer in `chrome.storage.local` (`autoBackupWriter.ts`). It has no DOM access and no IndexedDB access.
-- **Content script** (`src/content/bootstrap.ts`, the only content entry point): injects `floatingShell.html` and the CSS, which are web-accessible resources. It starts the mount manager and routes capture messages to `src/capture/captureHandler.ts`.
+- **Service worker** (`src/background/serviceWorker.ts`) does the following:
+  - Registers the context menus and forwards `CAPTURE_SELECTION` / `CAPTURE_LINK` to the tab.
+  - Answers `STORAGE_CALL` (it owns the database), then sends `WORKSPACE_CHANGED` to every *other* open supported tab after a call that committed a mutation.
+  - Writes `AUTO_BACKUP_SNAPSHOT` messages to a 5-slot ring in `chrome.storage.local` (`autoBackupWriter.ts`).
+  - Runs the one-time `LEGACY_MIGRATE` (`legacyMigration.ts`).
+  - Has no DOM access.
+- **Content script** (`src/content/bootstrap.ts`, the only content entry point) runs on every site in `src/background/sites.ts`:
+  - Mounts the UI inside a shadow root (`injectFloatingUi.ts`).
+  - Routes capture messages to `src/capture/captureHandler.ts`.
+  - Turns `WORKSPACE_CHANGED` into the `aiw:workspace-changed` document event.
+  - On chatgpt.com only, runs the legacy migration (`runLegacyMigration.ts`).
 - All message types live in `src/background/messages.ts`.
+- Supported sites are listed in `src/background/sites.ts` **and** repeated in `manifest.json`. `sites.test.ts` fails if the two drift.
 
-### Storage lives on the chatgpt.com origin
+### Storage: one database on the extension origin
 
-The workspace data is IndexedDB `aiw_db` on the **chatgpt.com page origin**, not the extension origin. Auto-backups are the exception: they live in the extension's `chrome.storage.local`, so they survive the site's data being cleared. Supporting another host site would give that site a separate, empty database. Keep this in mind for any multi-site work.
+Since v0.9 the workspace is IndexedDB `aiw_db` on the **extension origin**, owned by the service worker and shared by every site. As a consequence, uninstalling the extension erases it.
 
-Storage is layered **facade → repo → idb**:
-- `src/storage/index.ts` is the public API. It owns validation and domain rules, such as cascading deletes and `getOrCreateProjectByName` for the Inbox. As its last step, every successful mutation calls `notifyMutation()` (`mutationEvents.ts`).
+Storage is layered **client → message → server → facade → repo → idb**:
+- `src/storage/index.ts` is the **client** and the only storage module UI code imports. It has the same API as the facade, sends one `STORAGE_CALL` per function, and rethrows the facade's error message word for word. When the server reports `mutated: true`, it calls `notifyMutation()` on the UI-facing bus (`mutationEvents.ts`), which auto-backup subscribes to. Its imports from the server side are type-only, so DB code is never bundled into the content script.
+- `src/storage/storageServer.ts` holds `STORAGE_OPS`, the whitelist of reachable facade functions. It runs calls **one at a time** (`runExclusive`), and that serialization is what makes `mutated` exact. A new facade function is unreachable until it's added to `STORAGE_OPS`, and the client needs a matching wrapper.
+- `src/storage/facade.ts` holds validation and domain rules: cascading deletes, `getOrCreateProjectByName` for the Inbox, and `mergeWorkspace`. Every successful mutation calls `recordCommit()` (`commitLog.ts`, the service-worker-side counter), **not** `notifyMutation()`. Keeping the two signals separate stops in-process tests from announcing a mutation twice.
 - `src/storage/repo/*` are thin IndexedDB adapters with no business logic.
-- `src/storage/idb/` holds the DB open logic, a declarative `IDB_SCHEMA` with `DB_VERSION`, and `applyMigrations`. Migrations do a reconcile pass that creates missing stores and indexes, plus a data migration per version step. Schema changes mean bumping `DB_VERSION` and adding tests in `migrations.test.ts`.
+- `src/storage/idb/` holds the DB open logic, a declarative `IDB_SCHEMA` with `DB_VERSION`, and `applyMigrations`. Today migrations are only an additive reconcile pass. Any transforming migration must go in a stepwise `if (oldVersion < N)` block, with tests in `migrations.test.ts`.
+- In tests, `src/test/storageTransport.setup.ts` (a vitest `setupFiles` entry) answers the client in-process through a JSON round trip, so storage tests exercise the real RPC path. Message payloads must survive JSON serialization.
 
-UI code imports only the facade (`src/storage`), never the repos.
+**The legacy database:** before v0.9, the workspace lived in `aiw_db` on the chatgpt.com page origin. `content/legacyWorkspaceReader.ts` reads it strictly read-only, and it is **never written or deleted**, because it's the rollback path to v0.8. The service worker snapshots it with reason `pre-migration`, then merges it once. The flag is `aiw_legacy_migration` in `chrome.storage.local`.
 
 ### UI layering
 
 `Storage → Controllers → Runtime State → Renderers (React) → DOM`
 
-- `src/ui/core/mountManager.ts` keeps one live mount per document. A MutationObserver re-mounts the UI when ChatGPT's SPA navigation detaches the root. Every re-mount must call the previous controller's `destroy()` first, because document-level listeners survive root removal and would otherwise stack.
+- **Shadow DOM:** the page gets exactly one element, `#aiw-host`. Its open shadow root holds the stylesheet and `#aiw-floating-root`. Because of that boundary, `document.getElementById` can't see the UI, so look elements up through `src/ui/shared/floatingHost.ts`. Document-level listeners also see `event.target` retargeted to the host, so use `event.composedPath()` for inside/outside checks.
+- `src/ui/core/mountManager.ts` keeps one live mount per document. A MutationObserver re-mounts the UI when a site's SPA navigation detaches the host. Every re-mount must call the previous controller's `destroy()` first, because document-level listeners survive root removal and would otherwise stack.
 - `src/ui/core/floatingController.ts` is the **composition root**. It builds the object graph (feature controllers, event bindings), owns `renderUi()` and the single React root, and holds the cross-feature glue such as `resolveProjectName`, `openProject`, `reloadAfterImport` and the row-menu coordinator. Dependency injection happens only here.
 - `src/ui/core/ReactPanelHost.tsx` is the single React tree. It routes `activePanel` to the Projects, Items, Search or Backup panel.
 - Each `src/ui/features/<feature>/` folder holds the following:
@@ -67,7 +82,7 @@ UI code imports only the facade (`src/storage`), never the repos.
 Rules the code enforces through structure:
 - Anything that must survive a re-render, including half-typed input, belongs in a state module, not in the DOM or in local React state that a re-render could reset. The DOM is a disposable projection.
 - **Features don't import sibling features' state.** For example, items must not import `projectsState`. Cross-feature data is passed in as props or callbacks from `floatingController`/`renderUi`. `captureHandler` is the deliberate exception, because it reads selection state and project state to pick the target project.
-- After an external change such as a capture, the UI syncs by reloading state and then dispatching the `aiw:projects-updated` document event.
+- After an external change, the UI syncs through document events. A capture reloads projects and dispatches `aiw:projects-updated`. A change from another tab, or from the migration, dispatches `aiw:workspace-changed`; `floatingController` then reloads projects and the selected project's items, keeping selection and drafts. Neither event counts as a mutation.
 
 ### Auto-backup pipeline
 

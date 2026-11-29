@@ -66,3 +66,35 @@ export async function replaceAllData(
     db.close();
   }
 }
+
+/**
+ * Insert projects and items alongside whatever is already stored,
+ * in ONE atomic transaction (all or nothing). Nothing is cleared.
+ * Callers decide what to insert; put() would overwrite a colliding
+ * id, so the caller must have filtered collisions out already
+ * (see planWorkspaceMerge).
+ */
+export async function insertAllData(
+  projects: Project[],
+  items: Item[],
+): Promise<void> {
+  const db = await openDb();
+
+  try {
+    const tx = db.transaction([STORE_PROJECTS, STORE_ITEMS], "readwrite");
+    const projectsStore = tx.objectStore(STORE_PROJECTS);
+    const itemsStore = tx.objectStore(STORE_ITEMS);
+
+    for (const project of projects) {
+      projectsStore.put(project);
+    }
+
+    for (const item of items) {
+      itemsStore.put(item);
+    }
+
+    await txToPromise(tx);
+  } finally {
+    db.close();
+  }
+}
