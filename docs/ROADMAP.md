@@ -107,7 +107,7 @@ Each of these is a reasonable later step. None of them should come before there'
 
 | Phase | Status | PR |
 |---|---|---|
-| v0.9 Foundation | in review (PR into `dev`) | see PR |
+| v0.9 Foundation | done: merged into `dev`, owner-tested 2026-11-29 | #12 |
 | v0.10 Site adapters | not started | — |
 | v0.11 Context pack v2 | not started | — |
 | v0.12 Daily-use polish | not started | — |

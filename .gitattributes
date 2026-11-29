@@ -1,0 +1,11 @@
+# Line endings: every text file is stored and checked out as LF, on
+# every OS. Before this file the repo mixed CRLF and LF, so an editor or
+# tool that normalized a file turned a one-line change into a
+# whole-file diff.
+* text=auto eol=lf
+
+# Binary assets: never touch.
+*.png binary
+*.jpg binary
+*.ico binary
+*.zip binary
