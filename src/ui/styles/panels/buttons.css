@@ -67,6 +67,9 @@
 .aiw-build-context,
 .aiw-save-chat,
 .aiw-item-detail-insert,
+.aiw-conversation-split,
+.aiw-conversation-trim,
+.aiw-trim-cancel,
 .aiw-pack-copy,
 .aiw-pack-newchat-site,
 .aiw-backup-export {
@@ -91,6 +94,9 @@
 .aiw-build-context:hover,
 .aiw-save-chat:hover,
 .aiw-item-detail-insert:hover,
+.aiw-conversation-split:hover,
+.aiw-conversation-trim:hover,
+.aiw-trim-cancel:hover,
 .aiw-pack-copy:hover,
 .aiw-pack-newchat-site:hover,
 .aiw-backup-export:hover {
@@ -100,6 +106,9 @@
 .aiw-build-context:active,
 .aiw-save-chat:active,
 .aiw-item-detail-insert:active,
+.aiw-conversation-split:active,
+.aiw-conversation-trim:active,
+.aiw-trim-cancel:active,
 .aiw-pack-copy:active,
 .aiw-pack-newchat-site:active,
 .aiw-backup-export:active {
@@ -109,6 +118,9 @@
 .aiw-build-context:focus-visible,
 .aiw-save-chat:focus-visible,
 .aiw-item-detail-insert:focus-visible,
+.aiw-conversation-split:focus-visible,
+.aiw-conversation-trim:focus-visible,
+.aiw-trim-cancel:focus-visible,
 .aiw-pack-copy:focus-visible,
 .aiw-pack-newchat-site:focus-visible,
 .aiw-backup-export:focus-visible {

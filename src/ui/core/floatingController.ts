@@ -64,6 +64,7 @@ import { getItems } from "../features/items/itemsState";
 import { getSelectedItemIds } from "../features/items/itemSelectionState";
 import { createPackController } from "../features/pack/packController";
 import { resetPackState } from "../features/pack/packState";
+import { endTrim } from "../features/items/itemsTrimState";
 import { resetProjectsDraftState } from "../features/projects/projectsDraftState";
 import {
   getEditingProjectId,
@@ -389,6 +390,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     resetProjectsMenuState();
     resetSearchDraftState();
     resetPackState();
+    endTrim();
     setSelectedItemId(null);
     setSelectedProjectId(null);
     openPanel("projects");

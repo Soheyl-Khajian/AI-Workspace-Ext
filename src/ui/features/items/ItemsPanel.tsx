@@ -42,6 +42,15 @@ import type { ItemsController } from "./itemsController";
 
 import { useEffect, useRef, useState } from "react";
 import type { ChatBridge } from "../../core/types";
+import { formatTranscript, parseTranscript, type Transcript } from "../../shared/transcript";
+import {
+  endTrim,
+  getTrimmingItemId,
+  getTrimRemovedCount,
+  isTrimRemoved,
+  startTrim,
+  toggleTrimRemoved,
+} from "./itemsTrimState";
 import { FloatingPanelShell } from "../../shared/FloatingPanelShell";
 import { PanelState } from "../../shared/PanelState";
 import { openPanel } from "../../core/floatingUiState";
@@ -133,6 +142,7 @@ type ItemDetailRegionProps = {
   itemsController: ItemsController;
   notify: (message: string) => void;
   chat: ChatBridge | null;
+  requestRender: () => void;
 };
 
 // ------------------------------------------------------------
@@ -382,6 +392,7 @@ export function ItemsPanel({
               itemsController={itemsController}
               notify={notify}
               chat={chat}
+              requestRender={requestRender}
             />
           ) : (
             <PanelState variant="placeholder" message="Select an item" />
@@ -634,6 +645,7 @@ function ItemDetailRegion({
   itemsController,
   notify,
   chat,
+  requestRender,
 }: ItemDetailRegionProps) {
   // Keyed-remount contract: the parent renders this component
   // with key={item.id}, so these initializers re-run per item.
@@ -673,6 +685,22 @@ function ItemDetailRegion({
     setDetailContent(
       getItemDetailContentDraft(item.id) ?? fresh?.content ?? "",
     );
+  }
+
+  // ----------------------------------------------------------
+  // CONVERSATION SPLIT / TRIM (v0.12)
+  // ----------------------------------------------------------
+  const transcript = item.type === "conversation" ? parseTranscript(detailContent) : null;
+  const trimming = transcript !== null && getTrimmingItemId() === item.id;
+
+  async function handleSaveTrimmed(current: Transcript): Promise<void> {
+    const kept = current.messages.filter((_, index) => !isTrimRemoved(index));
+    const text = formatTranscript({ header: current.header, messages: kept });
+    endTrim();
+    setDetailContent(text);
+    setItemDetailContentDraft(item.id, text);
+    await itemsController.updateItem(item.id, detailTitle.trim(), text);
+    notify(`Trimmed to ${kept.length} messages`);
   }
 
   // ----------------------------------------------------------
@@ -737,14 +765,92 @@ function ItemDetailRegion({
           value={detailTitle}
           onChange={(event) => handleTitleChange(event.target.value)}
         />
-        <textarea
-          className="aiw-item-detail-content"
-          value={detailContent}
-          onChange={(event) => handleContentChange(event.target.value)}
-        />
+        {/* v0.12: a saved conversation can be split or trimmed. Both
+            act on what the field shows now (unsaved edits included),
+            and only for transcripts the extension wrote. */}
+        {transcript && !trimming && (
+          <div className="aiw-conversation-actions">
+            <button
+              type="button"
+              className="aiw-conversation-split"
+              title="One snippet per message, in this project. This conversation is kept."
+              onClick={() => void itemsController.splitConversation(item, detailContent)}
+            >
+              Split into items
+            </button>
+            <button
+              type="button"
+              className="aiw-conversation-trim"
+              title="Remove messages you don't need"
+              onClick={() => {
+                startTrim(item.id);
+                requestRender();
+              }}
+            >
+              Trim…
+            </button>
+          </div>
+        )}
+        {trimming && transcript ? (
+          <ol className="aiw-trim-list">
+            {transcript.messages.map((message, index) => {
+              const removed = isTrimRemoved(index);
+              return (
+                <li
+                  key={index}
+                  className={`aiw-trim-row${removed ? " aiw-trim-row--removed" : ""}`}
+                >
+                  <span className="aiw-trim-speaker">{message.speaker}</span>
+                  <span className="aiw-trim-preview">{message.body.slice(0, 160)}</span>
+                  <button
+                    type="button"
+                    className="aiw-trim-toggle"
+                    aria-label={removed ? "Keep this message" : "Remove this message"}
+                    title={removed ? "Keep" : "Remove"}
+                    onClick={() => {
+                      toggleTrimRemoved(index);
+                      requestRender();
+                    }}
+                  >
+                    {removed ? "↺" : "✕"}
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <textarea
+            className="aiw-item-detail-content"
+            value={detailContent}
+            onChange={(event) => handleContentChange(event.target.value)}
+          />
+        )}
+        {trimming && transcript ? (
+          <div className="aiw-conversation-actions">
+            <button
+              type="button"
+              className="aiw-item-detail-save aiw-trim-save"
+              disabled={getTrimRemovedCount() === 0}
+              onClick={() => void handleSaveTrimmed(transcript)}
+            >
+              Save trimmed ({transcript.messages.length - getTrimRemovedCount()} of{" "}
+              {transcript.messages.length} messages)
+            </button>
+            <button
+              type="button"
+              className="aiw-trim-cancel"
+              onClick={() => {
+                endTrim();
+                requestRender();
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+        ) : null}
         {/* Inserts what the form shows now, unsaved edits included:
             you see it, you get it. */}
-        {chat && (
+        {!trimming && chat && (
           <button
             type="button"
             className="aiw-item-detail-insert"
@@ -754,13 +860,15 @@ function ItemDetailRegion({
             Insert into chat
           </button>
         )}
-        <button
-          type="button"
-          className="aiw-item-detail-save"
-          onClick={handleSave}
-        >
-          Save
-        </button>
+        {!trimming && (
+          <button
+            type="button"
+            className="aiw-item-detail-save"
+            onClick={handleSave}
+          >
+            Save
+          </button>
+        )}
       </div>
     </>
   );

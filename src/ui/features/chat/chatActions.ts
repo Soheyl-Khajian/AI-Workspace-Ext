@@ -27,6 +27,7 @@ import { SITE_LABELS } from "../../../models/site";
 import { titleFrom } from "../../../sites/text";
 import { saveToWorkspace } from "../../../capture/saveToWorkspace";
 import { copyToClipboard } from "../../shared/copyToClipboard";
+import { formatTranscript, USER_SPEAKER } from "../../shared/transcript";
 import { showToast } from "../../shared/showToast";
 
 function provenance(
@@ -99,14 +100,20 @@ export function saveCodeBlock(
 export function buildTranscript(adapter: SiteAdapter, messages: ChatMessage[]): string {
   const { title, url } = adapter.conversation();
   const assistant = SITE_LABELS[adapter.site];
-  const lines = [`# ${title}`, "", `Saved from ${assistant} · ${url}`];
-  for (const message of messages) {
-    const body = message.toMarkdown();
-    if (!body) continue;
-    lines.push("", `**${message.role === "user" ? "You" : assistant}:**`, "", body);
-    if (message.isStreaming) lines.push("", "*(still being written when saved)*");
-  }
-  return lines.join("\n");
+  // The format itself is defined once, in ui/shared/transcript.ts,
+  // which Split and Trim (v0.12) parse back.
+  return formatTranscript({
+    header: `# ${title}\n\nSaved from ${assistant} · ${url}`,
+    messages: messages.flatMap((message) => {
+      const markdown = message.toMarkdown();
+      if (!markdown) return [];
+      const body = message.isStreaming
+        ? `${markdown}\n\n*(still being written when saved)*`
+        : markdown;
+      const speaker = message.role === "user" ? USER_SPEAKER : assistant;
+      return [{ role: message.role, speaker, body }];
+    }),
+  });
 }
 
 export function saveConversation(adapter: SiteAdapter): Promise<void> {
