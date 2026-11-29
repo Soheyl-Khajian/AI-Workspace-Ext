@@ -62,7 +62,6 @@
 
 .aiw-project-row:not(.aiw-project-row--selected):hover,
 .aiw-item-row:not(.aiw-item-row--selected):hover {
-  transform: translateY(-1px);
   background: var(--aiw-surface-hover);
 }
 
@@ -83,7 +82,6 @@
 .aiw-item-row--selected:hover,
 .aiw-search-result-row:hover {
   background: var(--aiw-surface-row-selected-hover);
-  transform: translateY(-1px);
 }
 
 /* ------------------------------------------------------------

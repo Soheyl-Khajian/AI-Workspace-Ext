@@ -51,7 +51,6 @@
 .aiw-backup-import:hover,
 .aiw-backup-ring__restore:hover {
   background: var(--aiw-danger-soft-hover);
-  transform: translateY(-1px);
 }
 
 .aiw-backup-import:active,

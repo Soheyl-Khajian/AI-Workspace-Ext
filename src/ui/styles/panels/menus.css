@@ -95,7 +95,6 @@
   border: 1px solid var(--aiw-border-strong);
   border-radius: var(--aiw-radius-control);
   box-shadow: var(--aiw-shadow-float);
-  backdrop-filter: blur(var(--aiw-blur));
 }
 
 /* ------------------------------------------------------------
