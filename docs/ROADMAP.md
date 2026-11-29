@@ -112,7 +112,7 @@ Each of these is a reasonable later step. None of them should come before there'
 | Phase | Status | PR |
 |---|---|---|
 | v0.9 Foundation | done: merged into `dev`, owner-tested 2026-11-29 | #12 |
-| v0.10 Site adapters | in review (PR into `dev`) | see PR |
-| v0.11 Context pack v2 | in review (PR into `dev`) | see PR |
+| v0.10 Site adapters | done: merged into `dev` (v0.10.0–v0.10.2), owner-tested 2026-11-30 | #14, #15, #16 |
+| v0.11 Context pack v2 | done: merged into `dev`, owner-tested 2026-11-30 | #17 |
 | v0.12 Daily-use polish | not started | — |
 | v1.0.0 Ship | not started | — |
