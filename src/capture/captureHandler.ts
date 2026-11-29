@@ -27,6 +27,7 @@
 // ------------------------------------------------------------
 
 import { saveToWorkspace } from "./saveToWorkspace";
+import { siteForUrl } from "../sites/registry";
 import { showToast } from "../ui/shared/showToast";
 
 // ------------------------------------------------------------
@@ -80,6 +81,7 @@ async function capture(
       createdFrom: kind,
       sourceUrl,
       sourceTitle,
+      site: siteForUrl(sourceUrl),
     },
   });
 }

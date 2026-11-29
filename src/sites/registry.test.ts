@@ -2,7 +2,7 @@
 /** @vitest-environment jsdom */
 
 import { describe, expect, it } from "vitest";
-import { adapterForPage } from "./registry";
+import { adapterForPage, siteForUrl } from "./registry";
 import { languageLabel, titleFrom } from "./text";
 import { createAdapter } from "./createAdapter";
 import { chatgptConfig } from "./chatgpt/selectors";
@@ -24,6 +24,19 @@ describe("adapterForPage", () => {
   it("returns null for other sites", () => {
     expect(adapterForPage(pageAt("example.com"))).toBeNull();
     expect(adapterForPage(pageAt("chat.openai.com"))).toBeNull();
+  });
+});
+
+describe("siteForUrl", () => {
+  it("names the chat site of a page address", () => {
+    expect(siteForUrl("https://claude.ai/chat/abc")).toBe("claude");
+    expect(siteForUrl("https://gemini.google.com/app/x")).toBe("gemini");
+    expect(siteForUrl("https://chatgpt.com/c/1")).toBe("chatgpt");
+  });
+
+  it("is undefined for other or malformed addresses", () => {
+    expect(siteForUrl("https://example.com/")).toBeUndefined();
+    expect(siteForUrl("")).toBeUndefined();
   });
 });
 
