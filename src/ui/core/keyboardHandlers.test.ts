@@ -110,4 +110,38 @@ describe("Escape inside our UI", () => {
     escapeFrom(insideButton);
     expect(getActivePanel()).toBe("search");
   });
+
+  // Regressions (owner's report, v0.12): Escape "doesn't work at all".
+  it("works when focus is on a plain panel area inside our UI", () => {
+    openPanel("projects");
+    const panelArea = document.createElement("div");
+    rootEl.append(panelArea);
+    escapeFrom(panelArea);
+    expect(getActivePanel()).toBeNull();
+  });
+
+  it("closes our UI on Escape from a non-text part of the page while it's open", () => {
+    openPanel("projects");
+    const pageDiv = document.createElement("div");
+    document.body.append(pageDiv);
+    const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true, cancelable: true });
+    const siteListener = vi.fn();
+    document.addEventListener("keydown", siteListener);
+    pageDiv.dispatchEvent(event);
+    document.removeEventListener("keydown", siteListener);
+
+    expect(getActivePanel()).toBeNull();
+    expect(siteListener).not.toHaveBeenCalled(); // the site didn't also act on it
+  });
+
+  it("does nothing on page Escape when our UI is closed", () => {
+    const pageDiv = document.createElement("div");
+    document.body.append(pageDiv);
+    const siteListener = vi.fn();
+    document.addEventListener("keydown", siteListener);
+    escapeFrom(pageDiv);
+    document.removeEventListener("keydown", siteListener);
+    expect(siteListener).toHaveBeenCalled();
+    expect(deps.requestRender).not.toHaveBeenCalled();
+  });
 });

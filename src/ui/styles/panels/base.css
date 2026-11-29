@@ -61,6 +61,12 @@
   overflow: hidden;
 }
 
+/* Panels take focus on open (v0.12.1) so Escape reaches us; the
+   focus itself needs no ring, the panel is plainly the active thing. */
+.aiw-floating-panel:focus {
+  outline: none;
+}
+
 .aiw-floating-panel--enter {
   animation: aiw-panel-enter var(--aiw-dur-med) var(--aiw-ease);
 }
