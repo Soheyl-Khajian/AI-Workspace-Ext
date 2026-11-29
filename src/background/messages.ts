@@ -21,6 +21,7 @@
 import type { BackupDocument, SnapshotReason } from "../models/backup";
 import type { WorkspaceSnapshot } from "../storage/facade";
 import type { StorageOp } from "../storage/storageServer";
+import type { SiteId } from "../models/site";
 
 export type CaptureSelectionMessage = {
   type: "CAPTURE_SELECTION";
@@ -100,10 +101,34 @@ export type LegacyMigrationResult =
   | { status: "migrated"; projectsAdded: number; itemsAdded: number }
   | { status: "failed"; error: string };
 
+/**
+ * Content script -> service worker (v0.11): "open a new chat on `site`
+ * with this pack waiting in its prompt box". Answered with
+ * OpenChatResult.
+ */
+export type OpenChatWithPackMessage = {
+  type: "OPEN_CHAT_WITH_PACK";
+  site: SiteId;
+  text: string;
+};
+
+export type OpenChatResult = { ok: true } | { ok: false; error: string };
+
+/**
+ * Content script (in a freshly opened tab) -> service worker: "is a
+ * pack waiting for this tab?" Answered with the text or null; the
+ * pack is handed over once.
+ */
+export type TakePendingPackMessage = {
+  type: "TAKE_PENDING_PACK";
+};
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
   | AutoBackupSnapshotMessage
   | StorageCallMessage
   | WorkspaceChangedMessage
-  | LegacyMigrateMessage;
+  | LegacyMigrateMessage
+  | OpenChatWithPackMessage
+  | TakePendingPackMessage;

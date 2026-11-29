@@ -23,6 +23,8 @@ import {
 } from "../capture/captureHandler";
 import { injectFloatingAssets } from "./injectFloatingUi";
 import { runLegacyMigration } from "./runLegacyMigration";
+import { receivePendingPack } from "./receivePendingPack";
+import { adapterForPage } from "../sites/registry";
 import { WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
 import { startFloatingUi } from "../ui/core/mountManager";
 
@@ -138,6 +140,10 @@ async function bootstrap(): Promise<void> {
   // Step 3: move a pre-v0.9 workspace into the extension database.
   // Never throws; retries on the next load if it fails.
   await runLegacyMigration();
+
+  // Step 3b: if this tab was opened by "New chat in …" (v0.11), put the
+  // waiting context pack in the prompt box. Never throws; never sends.
+  void receivePendingPack(adapterForPage());
 
   // Step 4: optional dev initialization (disabled by default — see flag)
   if (ENABLE_DEV_SEED) {
