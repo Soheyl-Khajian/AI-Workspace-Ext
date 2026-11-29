@@ -35,7 +35,8 @@ const ctx = await esbuild.context({
   entryPoints: entryPoints, // Specify entry files
   outdir: outdir, // Directory for compiled output
   bundle: true, // Bundle everything into one (or several) file(s)
-  minify: false, // Don't minify during dev, enable minification later for production
+  // Release builds are minified; development builds stay readable.
+  minify: release,
   sourcemap: true, // Generate sourcemaps for debugging
   target: "chrome120", // Target the most recent Chrome (use latest version for future-proofing)
   format: "iife", // Immediately Invoked Function Expression (for the browser environment)
@@ -43,7 +44,13 @@ const ctx = await esbuild.context({
     ".ts": "ts", // Handle TypeScript syntax
   },
   jsx: "automatic",
-  define: { __AIW_DEV__: String(!release) },
+  define: {
+    __AIW_DEV__: String(!release),
+    // ALWAYS production React, in development builds too. Without this
+    // esbuild bundles React's development build: ~5x more code in every
+    // tab and slower renders. Our own dev tools are __AIW_DEV__, not this.
+    "process.env.NODE_ENV": '"production"',
+  },
   plugins: [],
 });
 
