@@ -4,7 +4,7 @@
 > ChatGPT, Claude and Gemini — organize captured information into projects and
 > items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.9.0` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.10.0` · source-available (all rights reserved — see [License](#license))
 
 AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
 and `gemini.google.com` where you can keep project notes and snippets right next
@@ -34,6 +34,12 @@ machine.
 - **Capture from the page** — select text on any supported site, right-click, and save
   it as an item. It goes into your selected project, or into an auto-created
   **Inbox** project if none is selected.
+- **Save from the chat** — hover a reply on ChatGPT, Claude or Gemini and click
+  **Save** (or **Save code** over a code block). It's saved as clean Markdown,
+  with the site and conversation it came from. **Save this chat** in a project's
+  Items panel saves the whole conversation as one transcript.
+- **Insert into chat** — put any item's text into the site's prompt box, ready
+  to send (or copied, if the prompt box can't be reached).
 - **Build context** — assemble a project's items into a single context pack and
   copy it to your clipboard, ready to paste back into a prompt.
 - **Backup & restore** — export your entire workspace to a JSON file and import
@@ -166,10 +172,15 @@ src/
                 broadcast, auto-backup writer, legacy migration
   content/      Content-script entry: bootstrap, shadow-DOM injection,
                 legacy workspace reader
-  capture/      Capture handler (selection -> item, Inbox resolution)
+  capture/      Save path shared by every capture (selected project or
+                Inbox), right-click capture handler
+  sites/        One adapter per chat site: selectors.ts (what changes when
+                a site does), shared adapter logic, HTML -> Markdown,
+                prompt-box insertion, hand-written page fixtures
   ui/
     core/       Mount lifecycle, floating controller, DOM, UI state
-    features/   Feature controllers: projects, items, backup
+    features/   Feature controllers: projects, items, backup, search,
+                chat (hover save button, save/insert actions, health)
     shared/     Small shared helpers (e.g. toasts)
     styles/     Floating UI CSS
   storage/

@@ -8,6 +8,41 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-11-29
+
+### Added
+
+- **Save from the chat**: hover any reply or prompt on ChatGPT, Claude
+  or Gemini and a small **Save** button appears beside it; over a code
+  block it becomes **Save code**. Messages are saved as clean Markdown
+  (lists, tables, code blocks with their language, math as TeX), code
+  blocks as fenced code titled by language. While a reply is still
+  being written the button reads "Still writing…" and waits.
+- **Save this chat**: from a project's Items panel, save the whole
+  conversation as one transcript, a new **conversation** item type.
+- **Insert into chat**: from any item, put its text into the site's
+  prompt box (without sending it). If the prompt box can't be reached,
+  the text is copied instead and a toast says so.
+- **Where it came from**: items saved from a chat remember the site,
+  the conversation title and its link.
+- **Health check**: if a site changes its page and the extension can
+  no longer read it, the orb shows a small dot and explains why in its
+  tooltip, instead of failing silently.
+- **Adapter check** (development builds only): Alt+Shift+A shows, on
+  screen only, what the extension reads from the current chat page.
+
+### Changed
+
+- Right-click capture and the new save buttons share one save path:
+  an item saved into the project you're looking at now appears in its
+  list immediately.
+- Adds Turndown (MIT) for HTML → Markdown conversion.
+- The test suite grows from 229 to 319 tests. Site support is tested
+  against hand-written models of each site's page; nothing captured
+  from a real account is in the repo.
+- Release builds now use `npm run build:release`, which leaves out
+  development-only tools.
+
 ## [0.9.0] - 2026-11-29
 
 ### Added
