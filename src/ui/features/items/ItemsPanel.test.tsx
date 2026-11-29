@@ -543,15 +543,27 @@ describe("ItemsPanel", () => {
     expect(screen.getByText("Trim…")).toBeTruthy();
   });
 
-  it("splits what the field shows", async () => {
+  it("asks first, then splits what the field shows", async () => {
     selectConversation();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const { itemsController } = setup();
     fireEvent.click(screen.getByText("Split into items"));
     await act(async () => {});
+    expect(confirm).toHaveBeenCalledWith(
+      expect.stringContaining("Split this conversation into 3 separate items?"),
+    );
     expect(itemsController.splitConversation).toHaveBeenCalledWith(
       expect.objectContaining({ id: "i1" }),
       TRANSCRIPT,
     );
+  });
+
+  it("doesn't split when the confirmation is cancelled", () => {
+    selectConversation();
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const { itemsController } = setup();
+    fireEvent.click(screen.getByText("Split into items"));
+    expect(itemsController.splitConversation).not.toHaveBeenCalled();
   });
 
   it("trims: remove messages, then save the shorter transcript", async () => {
