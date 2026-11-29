@@ -1,0 +1,27 @@
+<!--
+  HAND-WRITTEN FIXTURE — not captured from a real page; contains no user data.
+  Models gemini.google.com while a reply is still being written (November 2026,
+  confirmed on a live logged-out session): the markdown is aria-busy="true"
+  and the footer is not yet .complete.
+-->
+<!doctype html>
+<html>
+<head><title>Google Gemini</title></head>
+<body>
+<main class="chat-app">
+  <user-query><div class="query-text"><p class="query-text-line">First question</p></div></user-query>
+  <model-response>
+    <message-content><div class="markdown" aria-busy="false"><p>First answer.</p></div></message-content>
+    <div class="response-footer gap complete"></div>
+  </model-response>
+  <user-query><div class="query-text"><p class="query-text-line">Write an essay about sorting.</p></div></user-query>
+  <model-response>
+    <message-content>
+      <div class="markdown markdown-main-panel" aria-busy="true" aria-live="polite"><p>Sorting is one of the oldest problems in computing, and</p></div>
+    </message-content>
+    <div class="response-footer animated gap"></div>
+  </model-response>
+  <rich-textarea><div class="ql-editor" contenteditable="true" role="textbox"><p><br></p></div></rich-textarea>
+</main>
+</body>
+</html>

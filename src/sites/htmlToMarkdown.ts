@@ -20,7 +20,8 @@
 //    tokens, because Turndown would escape the TeX's backslashes.
 // 4. drop the adapter's exclusions (buttons, screen-reader labels,
 //    toolbars) and anything aria-hidden
-// 5. Turndown + GFM (tables, strikethrough) on what remains
+// 5. unwrap single-paragraph list items so lists stay tight
+// 6. Turndown + GFM (tables, strikethrough) on what remains
 //
 // IMPORTANT:
 // - read-only with respect to the page: clones, never writes
@@ -119,6 +120,22 @@ function restoreMath(markdown: string, formulas: string[]): string {
   );
 }
 
+/**
+ * ChatGPT and Gemini wrap every list item's text in a <p>. Turndown
+ * reads that as a "loose" list and puts a blank line between items.
+ * A list item whose only element child is one <p> is unwrapped, so
+ * those lists come out tight, as they look on screen. Items with
+ * several paragraphs are left alone: those really are loose.
+ */
+function tightenListItems(clone: Element): void {
+  for (const li of Array.from(clone.querySelectorAll("li"))) {
+    const children = Array.from(li.children);
+    if (children.length === 1 && children[0].tagName === "P") {
+      children[0].replaceWith(...Array.from(children[0].childNodes));
+    }
+  }
+}
+
 export function htmlToMarkdown(
   root: Element,
   options: HtmlToMarkdownOptions = {},
@@ -158,8 +175,11 @@ export function htmlToMarkdown(
     el.remove();
   }
 
+  tightenListItems(clone);
+
   const markdown = getService().turndown(clone as HTMLElement);
   return restoreMath(markdown, formulas)
+    .replace(/[ \t]+$/gm, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }

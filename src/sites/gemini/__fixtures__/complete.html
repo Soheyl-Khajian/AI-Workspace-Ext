@@ -1,0 +1,115 @@
+<!--
+  HAND-WRITTEN FIXTURE — not captured from a real page; contains no user data.
+  Models gemini.google.com conversation markup as observed in November 2026
+  (logged-out session): the hooks the Gemini adapter relies on, plus
+  surrounding chrome it must ignore.
+  If Gemini changes its markup, update this file and src/sites/gemini/selectors.ts together.
+-->
+<!doctype html>
+<html>
+<head><title>Google Gemini</title></head>
+<body>
+<chat-app>
+<main class="chat-app">
+  <div class="conversation-container">
+    <user-query>
+      <user-query-content class="user-query-container">
+        <div class="query-content">
+          <div class="query-text gds-body-l">
+            <h5 class="cdk-visually-hidden screen-reader-user-query-label">You said</h5>
+            <p class="query-text-line">Explain sorting with a list, a table and code.</p>
+          </div>
+          <div class="luminous-actions-container">
+            <button aria-label="Copy prompt"><mat-icon>content_copy</mat-icon></button>
+          </div>
+        </div>
+      </user-query-content>
+    </user-query>
+
+    <model-response>
+      <response-container>
+        <div class="response-container-header"><div class="response-container-header-status"></div></div>
+        <div class="response-content">
+          <thinking-overlay></thinking-overlay>
+          <h6 class="cdk-visually-hidden screen-reader-model-response-label">Gemini said</h6>
+          <model-response-content>
+            <structured-content-container class="model-response-text">
+              <message-content>
+                <div class="markdown markdown-main-panel md-content" aria-busy="false" aria-live="polite">
+                  <p class="first-token" data-path-to-node="0">Sorting puts items in order. <b>Merge sort</b> is a safe default.</p>
+                  <ul data-path-to-node="1">
+                    <li><p data-path-to-node="1,0,0">Bubble sort: simple</p></li>
+                    <li><p data-path-to-node="1,1,0">Merge sort: stable</p></li>
+                  </ul>
+                  <ol data-path-to-node="2">
+                    <li><p>Compare</p></li>
+                    <li><p>Swap</p></li>
+                  </ol>
+                  <div class="horizontal-scroll-wrapper"><div class="table-block-component"><table-block>
+                    <div class="table-content md-content">
+                      <table data-path-to-node="3">
+                        <thead><tr><th>Algorithm</th><th>Average</th></tr></thead>
+                        <tbody>
+                          <tr><td>Bubble</td><td>O(n²)</td></tr>
+                          <tr><td>Merge</td><td>O(n log n)</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="table-footer hide-from-message-actions"><button aria-label="Export to Sheets">Export to Sheets</button></div>
+                  </table-block></div></div>
+                  <response-element class="no-md">
+                    <code-block>
+                      <div class="code-block">
+                        <div class="code-block-decoration header-formatted"><span>Python</span>
+                          <div class="buttons">
+                            <button aria-label="Download code"><mat-icon>download</mat-icon></button>
+                            <button aria-label="Copy code"><mat-icon>content_copy</mat-icon></button>
+                          </div>
+                        </div>
+                        <pre><code class="code-container formatted" role="text" data-test-id="code-content">def bubble_sort(arr):
+    return sorted(arr)</code></pre>
+                      </div>
+                    </code-block>
+                  </response-element>
+                  <response-element class="no-md">
+                    <code-block>
+                      <div class="code-block">
+                        <div class="code-block-decoration header-formatted"><span>JavaScript</span>
+                          <div class="buttons"><button aria-label="Copy code"><mat-icon>content_copy</mat-icon></button></div>
+                        </div>
+                        <pre><code class="code-container formatted" role="text" data-test-id="code-content">const sorted = [3, 1, 2].sort();
+console.log(sorted);</code></pre>
+                      </div>
+                    </code-block>
+                  </response-element>
+                  <p data-path-to-node="6">In Python, <code data-path-to-node="6">sorted()</code> returns a new list.</p>
+                </div>
+              </message-content>
+            </structured-content-container>
+          </model-response-content>
+          <div class="response-footer gap complete"><sources-list class="sources-list"></sources-list></div>
+        </div>
+        <div class="response-container-footer">
+          <message-actions><button aria-label="Copy">Copy</button><button aria-label="Redo">Redo</button></message-actions>
+        </div>
+      </response-container>
+    </model-response>
+
+    <user-query>
+      <user-query-content><div class="query-content"><div class="query-text">
+        <p class="query-text-line">Which is fastest?</p>
+      </div></div></user-query-content>
+    </user-query>
+    <model-response>
+      <message-content><div class="markdown" aria-busy="false"><p>Quicksort is usually fastest in practice.</p></div></message-content>
+      <div class="response-footer gap complete"></div>
+    </model-response>
+  </div>
+
+  <rich-textarea>
+    <div class="ql-editor ql-blank textarea new-input-ui" contenteditable="true" role="textbox" aria-label="Enter a prompt for Gemini"><p><br></p></div>
+  </rich-textarea>
+</main>
+</chat-app>
+</body>
+</html>

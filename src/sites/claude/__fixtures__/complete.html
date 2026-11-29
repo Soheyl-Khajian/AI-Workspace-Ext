@@ -1,0 +1,89 @@
+<!--
+  HAND-WRITTEN FIXTURE — not captured from a real page; contains no user data.
+  Models claude.ai conversation markup as observed in November 2026:
+  the hooks the Claude adapter relies on, plus surrounding chrome it must ignore.
+  If Claude changes its markup, update this file and src/sites/claude/selectors.ts together.
+-->
+<!doctype html>
+<html>
+<head><title>Sorting basics - Claude</title></head>
+<body>
+<div role="main">
+  <div role="feed" aria-label="Chat messages">
+    <div role="article" aria-label="Message 1 of 4" data-turn-key="turn-1">
+      <div data-testid="user-message" data-cds="UserMessage" class="relative grid">
+        <span class="sr-only">You said: Explain sorting with a list, a table and code.</span>
+        <p class="whitespace-pre-wrap">Explain sorting with a list, a table and code.</p>
+      </div>
+      <div data-testid="user-message-actions" role="toolbar">
+        <button data-testid="user-message-copy" aria-label="Copy"><svg></svg></button>
+        <button data-testid="user-message-edit" aria-label="Edit"><svg></svg></button>
+      </div>
+    </div>
+
+    <div role="article" aria-label="Message 2 of 4" data-turn-key="turn-1-hub-reply">
+      <div data-is-streaming="false" data-perf-row-streaming="false">
+        <div data-testid="assistant-message" data-cds="AssistantMessage" class="group/message-row">
+          <div class="standard-markdown">
+            <p class="whitespace-pre-wrap">Sorting puts items in order. <strong>Merge sort</strong> is a safe default.</p>
+            <ul>
+              <li class="whitespace-pre-wrap">Bubble sort: simple</li>
+              <li class="whitespace-pre-wrap">Merge sort: stable</li>
+            </ul>
+            <ol>
+              <li class="whitespace-pre-wrap">Compare</li>
+              <li class="whitespace-pre-wrap">Swap</li>
+            </ol>
+            <table>
+              <thead><tr><th>Algorithm</th><th>Average</th></tr></thead>
+              <tbody>
+                <tr><td>Bubble</td><td>O(n²)</td></tr>
+                <tr><td>Merge</td><td>O(n log n)</td></tr>
+              </tbody>
+            </table>
+            <div role="group" aria-label="python code">
+              <div class="code-header">python</div>
+              <button data-testid="code-block-copy" aria-label="Copy to clipboard"><svg></svg></button>
+              <pre><code class="language-python"><span data-code-line-group="">def bubble_sort(arr):
+    return sorted(arr)</span></code></pre>
+            </div>
+            <div role="group" aria-label="javascript code">
+              <div class="code-header">javascript</div>
+              <button data-testid="code-block-copy" aria-label="Copy to clipboard"><svg></svg></button>
+              <pre><code class="language-javascript"><span data-code-line-group="">const sorted = [3, 1, 2].sort();
+console.log(sorted);</span></code></pre>
+            </div>
+            <p class="whitespace-pre-wrap">In Python, <code class="cds-inline-code whitespace-pre-wrap">sorted()</code> returns a new list.</p>
+          </div>
+        </div>
+        <div data-testid="message-actions" data-cds="MessageActions" aria-label="Message actions" role="toolbar">
+          <button aria-label="Copy"><svg></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <div role="article" aria-label="Message 3 of 4" data-turn-key="turn-2">
+      <div data-testid="user-message" data-cds="UserMessage">
+        <p class="whitespace-pre-wrap">Which is fastest?</p>
+      </div>
+    </div>
+
+    <div role="article" aria-label="Message 4 of 4" data-turn-key="turn-2-hub-reply">
+      <div data-is-streaming="false">
+        <div data-testid="assistant-message" data-cds="AssistantMessage">
+          <div class="standard-markdown"><p class="whitespace-pre-wrap">Quicksort is usually fastest in practice.</p></div>
+        </div>
+      </div>
+    </div>
+    <div data-testid="last-message-sentinel"></div>
+  </div>
+
+  <div data-cds="ChatComposer">
+    <div data-cds="ChatComposerEditor" data-composer-editor="marlin">
+      <div contenteditable="true" role="textbox" aria-label="Write your prompt to Claude"><p><span data-composer-placeholder="">Reply...</span></p></div>
+    </div>
+    <button data-testid="chat-input-send" aria-label="Send message"><svg></svg></button>
+  </div>
+</div>
+</body>
+</html>

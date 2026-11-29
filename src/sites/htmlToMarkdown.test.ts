@@ -37,6 +37,16 @@ describe("htmlToMarkdown", () => {
     );
   });
 
+  it("keeps lists tight when each item wraps a <p>, loose when items have several", () => {
+    const tight = htmlToMarkdown(el(`<ul><li><p>One</p></li><li><p>Two</p></li></ul>`));
+    expect(tight).toBe("-   One\n-   Two");
+
+    const loose = htmlToMarkdown(
+      el(`<ul><li><p>One</p><p>More</p></li><li><p>Two</p></li></ul>`),
+    );
+    expect(loose).toBe("-   One\n\n    More\n\n-   Two");
+  });
+
   it("converts tables to GFM tables", () => {
     const md = htmlToMarkdown(
       el(`<table><thead><tr><th>Algorithm</th><th>Time</th></tr></thead>

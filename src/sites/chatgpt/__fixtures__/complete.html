@@ -1,0 +1,100 @@
+<!--
+  HAND-WRITTEN FIXTURE — not captured from a real page; contains no user data.
+  Models chatgpt.com conversation markup as observed in November 2026:
+  the hooks the ChatGPT adapter relies on, plus surrounding chrome it must ignore.
+  If ChatGPT changes its markup, update this file and src/sites/chatgpt/selectors.ts together.
+-->
+<!doctype html>
+<html>
+<head><title>Sorting Algorithms Overview</title></head>
+<body>
+<main data-codex-history-swipe-page="true">
+  <div data-turn-key="turn-1">
+    <div data-virtualized-turn="">
+      <h4 data-conversation-role="user" class="sr-only">You said:</h4>
+      <div class="group/user-message">
+        <div data-user-message-bubble="true" data-user-message-has-prompt="true" class="bg-user-message text-user-message">
+          <div class="whitespace-pre-wrap">Explain sorting with a list, a table and code.</div>
+        </div>
+        <div class="turn-action-controls">
+          <button aria-label="Edit message"><svg></svg></button>
+          <button aria-label="Copy message"><svg></svg></button>
+        </div>
+      </div>
+
+      <h4 data-conversation-role="assistant" class="sr-only">ChatGPT said:</h4>
+      <div data-talvt-turn-state="complete">
+        <div data-chatgpt-selection-message-id="msg-1">
+          <div data-markdown-text-style="assistant-message" class="MarkdownRoot-rZKhxa">
+            <p>Sorting puts items in order. <strong>Merge sort</strong> is a safe default.</p>
+            <ul>
+              <li><p>Bubble sort: simple</p></li>
+              <li><p>Merge sort: stable</p></li>
+            </ul>
+            <ol>
+              <li><p>Compare</p></li>
+              <li><p>Swap</p></li>
+            </ol>
+            <table>
+              <thead><tr><th>Algorithm</th><th>Average</th></tr></thead>
+              <tbody>
+                <tr><td>Bubble</td><td>O(n²)</td></tr>
+                <tr><td>Merge</td><td>O(n log n)</td></tr>
+              </tbody>
+            </table>
+            <div data-code-block="true" class="CodeBlock-zu1QM3">
+              <div data-code-block-controls="true">
+                <div class="text-size-code">Python</div>
+                <button aria-label="Run code">Run</button>
+                <button aria-label="Copy code">Copy code</button>
+              </div>
+              <div data-chatgpt-copy-code="def bubble_sort(arr):&#10;    return sorted(arr)" data-chatgpt-copy-reference="0"></div>
+              <div class="chatgpt-code-scrollport"><div class="cm-editor"><div class="cm-content">
+                <div class="cm-line"><span class="text-codex-syntax-keyword">def</span> bubble_sort(arr):</div>
+                <div class="cm-line">    <span class="text-codex-syntax-keyword">return</span> sorted(arr)</div>
+              </div></div></div>
+            </div>
+            <div data-code-block="true" class="CodeBlock-zu1QM3">
+              <div data-code-block-controls="true">
+                <div class="text-size-code">JavaScript</div>
+                <button aria-label="Copy code">Copy code</button>
+              </div>
+              <div class="chatgpt-code-scrollport"><div class="cm-editor"><div class="cm-content">
+                <div class="cm-line"><span class="text-codex-syntax-keyword">const</span> sorted = [3, 1, 2].sort();</div>
+                <div class="cm-line">console.log(sorted);</div>
+              </div></div></div>
+            </div>
+            <p>In Python, <code>sorted()</code> returns a new list.</p>
+            <div data-markdown-copy="exclude"><span role="status">Response complete</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div data-turn-key="turn-2">
+    <div data-virtualized-turn="">
+      <h4 data-conversation-role="user" class="sr-only">You said:</h4>
+      <div data-user-message-bubble="true" class="bg-user-message">
+        <div class="whitespace-pre-wrap">Which is fastest?</div>
+      </div>
+      <h4 data-conversation-role="assistant" class="sr-only">ChatGPT said:</h4>
+      <div data-talvt-turn-state="complete">
+        <div data-markdown-text-style="assistant-message" class="MarkdownRoot-rZKhxa">
+          <p>Quick sort is usually fastest, with
+            <span class="katex"><span class="katex-mathml"><math><semantics><mrow><mi>O</mi></mrow><annotation encoding="application/x-tex">O(n \log n)</annotation></semantics></math></span><span class="katex-html" aria-hidden="true">O(n log n)</span></span>
+            on average.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <form data-chatgpt-composer="" data-composer-placement="thread">
+    <div data-composer-input="">
+      <div contenteditable="true" role="textbox" id="prompt-textarea" class="ProseMirror"><p class="before:composer-placeholder"></p></div>
+    </div>
+    <button data-testid="send-button" aria-label="Send prompt"><svg></svg></button>
+  </form>
+</main>
+</body>
+</html>
