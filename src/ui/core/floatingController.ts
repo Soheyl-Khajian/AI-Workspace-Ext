@@ -60,6 +60,10 @@ import { WORKSPACE_CHANGED_EVENT } from "./workspaceEvents";
 
 import { createProjectsController } from "../features/projects/projectsController";
 import { getProjects } from "../features/projects/projectsState";
+import { getItems } from "../features/items/itemsState";
+import { getSelectedItemIds } from "../features/items/itemSelectionState";
+import { createPackController } from "../features/pack/packController";
+import { resetPackState } from "../features/pack/packState";
 import { resetProjectsDraftState } from "../features/projects/projectsDraftState";
 import {
   getEditingProjectId,
@@ -99,6 +103,7 @@ import { startHealthMonitor } from "../features/chat/adapterHealth";
 import { createDevAdapterCheck } from "../features/chat/devAdapterCheck";
 import {
   insertIntoChat,
+  openNewChatWithPack,
   saveCodeBlock,
   saveConversation,
   saveMessage,
@@ -201,6 +206,16 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
       }
     : null;
 
+  // v0.11 context pack: everything outside the pack feature is
+  // injected here, so the feature imports no sibling.
+  const packController = createPackController({
+    notify: showToast,
+    onStateChange: renderUi,
+    reloadProjects: () => projectsController.load(),
+    chat,
+    openNewChat: openNewChatWithPack,
+  });
+
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
     orbButtonEl: dom.orbButtonEl,
@@ -255,6 +270,16 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         hasActiveInlineEdit,
         requestRender: renderUi,
         chat,
+        pack: {
+          project:
+            selectedProjectId !== null
+              ? (getProjects().find((p) => p.id === selectedProjectId) ?? null)
+              : null,
+          items: selectedProjectId !== null ? getItems() : [],
+          tickedIds: getSelectedItemIds(),
+          onUntick: (itemId) => itemsController.toggleSelection(itemId),
+          controller: packController,
+        },
       }),
     );
 
@@ -363,6 +388,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     resetProjectsRenameState();
     resetProjectsMenuState();
     resetSearchDraftState();
+    resetPackState();
     setSelectedItemId(null);
     setSelectedProjectId(null);
     openPanel("projects");

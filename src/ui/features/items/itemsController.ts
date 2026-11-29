@@ -35,7 +35,6 @@
 
 import type { Item, ItemType } from "../../../models/item";
 import {
-  getItems,
   setItemsLoading,
   setItemsLoadingIndicatorVisible,
   setItemsListScrollTop,
@@ -46,6 +45,7 @@ import {
   createItem,
   deleteItem as storageDeleteItem,
   moveItemToProject as storageMoveItem,
+  setItemPinned as storageSetItemPinned,
   updateItem as storageUpdateItem,
 } from "../../../storage";
 import {
@@ -56,13 +56,10 @@ import {
 import { toErrorMessage } from "../../shared/toErrorMessage";
 import {
   clearItemSelection,
-  getSelectedItemIds,
   toggleItemSelection,
 } from "./itemSelectionState";
 import { clearCreateItemDraft, clearItemDetailDraft } from "./itemsDraftState";
 
-import { buildContextPack } from "./buildContextPack";
-import { copyToClipboard } from "../../shared/copyToClipboard";
 
 // ------------------------------------------------------------
 // CONSTANTS
@@ -103,12 +100,13 @@ export type ItemsController = {
     title?: string,
     content?: string,
   ) => Promise<void>;
+  /** Pin (always in the context pack) or unpin an item. */
+  setPinned: (itemId: string, pinned: boolean) => Promise<void>;
   moveItem: (
     itemId: string,
     targetProjectId: string,
     targetProjectName: string,
   ) => Promise<void>;
-  copyContextPack: (projectName: string) => Promise<void>;
   deleteItem: (itemId: string, projectId: string) => Promise<void>;
 };
 
@@ -310,37 +308,24 @@ export function createItemsController(
   }
 
   // ----------------------------------------------------------
-  // BUILD CONTEXT PACK WORKFLOW
+  // PIN WORKFLOW (v0.11)
   // ----------------------------------------------------------
-  async function copyContextPack(projectName: string): Promise<void> {
-    const selectedIds = getSelectedItemIds();
-    if (selectedIds.length === 0) {
-      notify("Select at least one item");
+  async function setPinned(itemId: string, pinned: boolean): Promise<void> {
+    const selectedProjectId = getSelectedProjectId();
+    if (selectedProjectId === null) return;
+
+    try {
+      await storageSetItemPinned(itemId, pinned);
+    } catch (error) {
+      notify(toErrorMessage(error, "Couldn't change the pin."));
       return;
     }
 
-    // Resolve IDs against the loaded items; this also drops any stale
-    // selected IDs that are no longer present.
-    const selectedIdSet = new Set(selectedIds);
-    const selectedItems = getItems().filter((item) =>
-      selectedIdSet.has(item.id),
-    );
-
-    if (selectedItems.length === 0) {
-      notify("Select at least one item");
-      return;
-    }
-
-    const contextPack = buildContextPack(projectName, selectedItems);
-
-    const copied = await copyToClipboard(contextPack);
-
-    notify(
-      copied
-        ? "Context pack copied to clipboard"
-        : "Couldn't copy to clipboard",
-    );
+    notify(pinned ? "Pinned: always in this project's context pack" : "Unpinned");
+    await loadItems(selectedProjectId);
+    onStateChange();
   }
+
 
   // ----------------------------------------------------------
   // DELETE ITEM WORKFLOW
@@ -377,7 +362,7 @@ export function createItemsController(
     create,
     updateItem,
     moveItem,
-    copyContextPack,
+    setPinned,
     deleteItem,
   };
 }

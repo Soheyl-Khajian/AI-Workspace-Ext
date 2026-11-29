@@ -14,6 +14,8 @@
 //   supported tab when a call changed the workspace
 // - answer LEGACY_MIGRATE (the one-time move of a pre-v0.9
 //   chatgpt.com workspace; see legacyMigration.ts)
+// - answer OPEN_CHAT_WITH_PACK / TAKE_PENDING_PACK (v0.11: open a new
+//   chat with a context pack waiting; see pendingPacks.ts)
 //
 // IMPORTANT:
 // - NO DOM access
@@ -52,6 +54,11 @@ import {
   type LegacyMigrationFlag,
 } from "./legacyMigration";
 import { SUPPORTED_SITE_PATTERNS } from "./sites";
+import {
+  openChatWithPack,
+  takePendingPack,
+  type PendingPackStore,
+} from "./pendingPacks";
 import { handleStorageCall, runExclusive } from "../storage/storageServer";
 import { mergeWorkspace } from "../storage/facade";
 import { buildBackup } from "../ui/features/backup/buildBackup";
@@ -215,5 +222,42 @@ chrome.runtime.onMessage.addListener(
     });
 
     return true;
+  },
+);
+
+// ------------------------------------------------------------
+// "NEW CHAT WITH THIS PROJECT" (v0.11; rules in pendingPacks.ts)
+// chrome.storage.session: memory only, cleared when the browser
+// closes, and not readable by content scripts.
+// ------------------------------------------------------------
+const sessionStore: PendingPackStore = {
+  get: async (key) => (await chrome.storage.session.get(key))[key] as never,
+  set: (key, value) => chrome.storage.session.set({ [key]: value }),
+  remove: (key) => chrome.storage.session.remove(key),
+};
+
+chrome.runtime.onMessage.addListener(
+  (message: AiwMessage, sender, sendResponse) => {
+    if (message.type === "OPEN_CHAT_WITH_PACK") {
+      void openChatWithPack(message.site, message.text, {
+        store: sessionStore,
+        openTab: async (url) =>
+          (await chrome.tabs.create({ url, active: true, openerTabId: sender.tab?.id })).id,
+        now: Date.now,
+      })
+        .catch((error: unknown) => ({
+          ok: false as const,
+          error: error instanceof Error ? error.message : String(error),
+        }))
+        .then(sendResponse);
+      return true;
+    }
+    if (message.type === "TAKE_PENDING_PACK") {
+      void takePendingPack(sender.tab?.id, { store: sessionStore, now: Date.now })
+        .catch(() => null)
+        .then(sendResponse);
+      return true;
+    }
+    return undefined;
   },
 );

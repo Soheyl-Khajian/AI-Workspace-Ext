@@ -18,6 +18,11 @@
 
 import type { ChatCodeBlock, ChatMessage, SiteAdapter } from "../../../sites/types";
 import type { ItemMeta } from "../../../models/item";
+import type { SiteId } from "../../../models/site";
+import type {
+  OpenChatResult,
+  OpenChatWithPackMessage,
+} from "../../../background/messages";
 import { SITE_LABELS } from "../../../models/site";
 import { titleFrom } from "../../../sites/text";
 import { saveToWorkspace } from "../../../capture/saveToWorkspace";
@@ -141,4 +146,17 @@ export async function insertIntoChat(
   }
   showToast("Couldn't insert or copy the text");
   return "failed";
+}
+
+/**
+ * Open a new chat on `site` in a new tab, with `text` waiting in its
+ * prompt box (v0.11). The service worker carries the text across
+ * tabs (background/pendingPacks.ts); the new tab inserts it and never
+ * sends it. Throws with a readable message if the tab couldn't open.
+ */
+export async function openNewChatWithPack(site: SiteId, text: string): Promise<void> {
+  const message: OpenChatWithPackMessage = { type: "OPEN_CHAT_WITH_PACK", site, text };
+  const result = (await chrome.runtime.sendMessage(message)) as OpenChatResult | undefined;
+  if (!result) throw new Error("The extension didn't answer. Reload this page.");
+  if (!result.ok) throw new Error(result.error);
 }

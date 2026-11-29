@@ -74,7 +74,9 @@ import {
   openItemMenu,
   showItemMenuMovePicker,
 } from "./itemsMenuState";
-import { getSelectedItemsCount, isItemSelected } from "./itemSelectionState";
+import { getSelectedItemIds, isItemSelected } from "./itemSelectionState";
+// Pure function only (no pack state): what's in the pack and its size.
+import { packOrder } from "../pack/buildPack";
 
 // ------------------------------------------------------------
 // TYPE GLYPHS
@@ -213,11 +215,13 @@ export function ItemsPanel({
     requestRender();
   }
 
-  async function handleBuildContext(): Promise<void> {
+  // v0.11: opens the pack view (instructions, order, size, insert,
+  // copy, new chat) instead of copying straight to the clipboard.
+  function handleBuildContext(): void {
     if (selectedProjectId === null) return;
-    await itemsController.copyContextPack(
-      resolveProjectName(selectedProjectId),
-    );
+    closeItemMenu();
+    openPanel("pack");
+    requestRender();
   }
 
   // ----------------------------------------------------------
@@ -423,7 +427,7 @@ export function ItemsPanel({
               className="aiw-build-context"
               onClick={handleBuildContext}
             >
-              Build context ({getSelectedItemsCount()})
+              Build context ({packOrder(items, getSelectedItemIds()).length})
             </button>
           </div>
         ) : undefined
@@ -494,6 +498,12 @@ function ItemRow({
     );
   }
 
+  async function handleTogglePin(): Promise<void> {
+    closeItemMenu();
+    requestRender();
+    await itemsController.setPinned(item.id, item.pinned !== true);
+  }
+
   async function handleDelete(): Promise<void> {
     const selectedProjectId = getSelectedProjectId();
     if (selectedProjectId === null) return;
@@ -516,10 +526,14 @@ function ItemRow({
     >
       {/* stopPropagation contract: toggling batch selection must
           not also select the row. */}
+      {/* Pinned items are always in the pack: their box shows
+          ticked and can't be unticked (unpin from the menu). */}
       <input
         type="checkbox"
         className="aiw-item-select"
-        checked={checkboxChecked}
+        checked={checkboxChecked || item.pinned === true}
+        disabled={item.pinned === true}
+        title={item.pinned === true ? "Pinned: always in the pack" : undefined}
         onChange={() => itemsController.toggleSelection(item.id)}
         onClick={(event) => event.stopPropagation()}
       />
@@ -541,6 +555,12 @@ function ItemRow({
         {hasTitle ? item.title : "Untitled"}
       </span>
 
+      {item.pinned === true && (
+        <span className="aiw-item-pin" title="Pinned: always in the pack">
+          📌
+        </span>
+      )}
+
       <button
         type="button"
         className="aiw-row-menu-trigger"
@@ -557,6 +577,13 @@ function ItemRow({
           className="aiw-row-menu"
           onClick={(event) => event.stopPropagation()}
         >
+          <button
+            type="button"
+            className="aiw-row-menu-item aiw-item-menu-pin"
+            onClick={handleTogglePin}
+          >
+            {item.pinned === true ? "Unpin" : "Pin to context pack"}
+          </button>
           <button
             type="button"
             className="aiw-row-menu-item aiw-item-menu-move"

@@ -4,7 +4,7 @@
 > ChatGPT, Claude and Gemini — organize captured information into projects and
 > items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.10.2` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.11.0` · source-available (all rights reserved — see [License](#license))
 
 AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
 and `gemini.google.com` where you can keep project notes and snippets right next
@@ -40,8 +40,12 @@ machine.
   Items panel saves the whole conversation as one transcript.
 - **Insert into chat** — put any item's text into the site's prompt box, ready
   to send (or copied, if the prompt box can't be reached).
-- **Build context** — assemble a project's items into a single context pack and
-  copy it to your clipboard, ready to paste back into a prompt.
+- **Context pack** — each project has standing **instructions** and **pinned**
+  items that are always included; tick more items for a particular chat.
+  **Build context** shows the pack in order with a token estimate (and a warning
+  when it's large), then **inserts it into the chat**, copies it, or opens a
+  **new chat on ChatGPT, Claude or Gemini** with the pack already in the prompt
+  box. Nothing is ever sent for you.
 - **Backup & restore** — export your entire workspace to a JSON file and import
   it to fully restore your data.
 - **Automatic snapshots & restore** — every change schedules a snapshot

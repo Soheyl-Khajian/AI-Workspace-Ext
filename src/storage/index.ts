@@ -89,6 +89,13 @@ export function renameProject(
   return call("renameProject", projectId, name);
 }
 
+export function setProjectInstructions(
+  projectId: string,
+  instructions: string,
+): Promise<Project> {
+  return call("setProjectInstructions", projectId, instructions);
+}
+
 /* -------------------------------------------------------
    ITEMS
 ------------------------------------------------------- */
@@ -122,6 +129,10 @@ export function moveItemToProject(
   targetProjectId: string,
 ): Promise<Item> {
   return call("moveItemToProject", itemId, targetProjectId);
+}
+
+export function setItemPinned(itemId: string, pinned: boolean): Promise<Item> {
+  return call("setItemPinned", itemId, pinned);
 }
 
 export async function deleteItem(id: string): Promise<void> {

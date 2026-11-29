@@ -8,6 +8,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-30
+
+### Added
+
+- **Project instructions**: a standing prompt for each project ("You're
+  helping me build X…"), always at the top of its context pack. Edit it
+  in the pack view; it's saved when you click away.
+- **Pinned items**: pin an item from its row menu and it's always in
+  the project's pack, without ticking. Pinned rows show 📌.
+- **The context pack view**: Build context now shows the pack instead
+  of copying it straight away: instructions, then pinned items, then
+  ticked items in the order you ticked them (↑ ↓ to reorder, ✕ to
+  remove), a token estimate per item and in total (amber over ~8k,
+  red over ~32k), and a preview of exactly what will be inserted.
+- **Insert into this chat** and **Copy** from the pack view.
+- **New chat in ChatGPT / Claude / Gemini**: opens a new tab with the
+  pack already in the prompt box. Nothing is sent; the pack is handed
+  to the new tab once, in memory, and then deleted.
+
+### Changed
+
+- The pack's format: a short opening line, Instructions, then Context
+  in your order (each heading shows the item type), instead of
+  grouping by type.
+
 ## [0.10.2] - 2026-11-30
 
 ### Fixed

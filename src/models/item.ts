@@ -36,4 +36,9 @@ export type Item = {
   createdAt: number;
   updatedAt?: number;
   meta: ItemMeta;
+  /**
+   * Pinned items (v0.11) are always in the project's context pack,
+   * without being ticked. Absent means not pinned.
+   */
+  pinned?: boolean;
 };
