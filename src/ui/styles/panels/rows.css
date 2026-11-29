@@ -129,3 +129,7 @@
 .aiw-item-type--task {
   color: var(--aiw-text-muted);
 }
+
+.aiw-item-type--conversation {
+  color: var(--aiw-accent-strong);
+}

@@ -79,8 +79,8 @@ import { getSelectedItemsCount, isItemSelected } from "./itemSelectionState";
 // TYPE GLYPHS
 //
 // One glyph per item type. Record<ItemType, string> keeps this
-// map TOTAL: adding a fifth item type refuses to compile until
-// the new type gets a glyph.
+// map TOTAL: adding an item type refuses to compile until the
+// new type gets a glyph.
 // ------------------------------------------------------------
 
 const ITEM_TYPE_GLYPHS: Record<ItemType, string> = {
@@ -88,6 +88,7 @@ const ITEM_TYPE_GLYPHS: Record<ItemType, string> = {
   snippet: "❝",
   task: "✓",
   link: "↗",
+  conversation: "☰",
 };
 
 // ------------------------------------------------------------

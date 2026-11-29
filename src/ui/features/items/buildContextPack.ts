@@ -6,7 +6,8 @@
 // Responsibility:
 //
 // - format a set of items into deterministic, grouped Markdown
-// - group by item type in a fixed order (Notes, Snippets, Tasks, Links)
+// - group by item type in a fixed order (Notes, Snippets, Tasks,
+//   Links, Conversations)
 // - sort within each group by createdAt (id as a stable tiebreaker)
 //
 // IMPORTANT:
@@ -28,6 +29,7 @@ const GROUPS = [
   { type: "snippet", label: "Snippets" },
   { type: "task", label: "Tasks" },
   { type: "link", label: "Links" },
+  { type: "conversation", label: "Conversations" },
 ] as const;
 
 export function buildContextPack(projectName: string, items: Item[]): string {
