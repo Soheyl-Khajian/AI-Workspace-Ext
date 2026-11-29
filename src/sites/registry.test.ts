@@ -6,6 +6,7 @@ import { adapterForPage } from "./registry";
 import { languageLabel, titleFrom } from "./text";
 import { createAdapter } from "./createAdapter";
 import { chatgptConfig } from "./chatgpt/selectors";
+import { claudeConfig } from "./claude/selectors";
 import chatgptComplete from "./chatgpt/__fixtures__/complete.html?raw";
 
 const pageAt = (hostname: string) =>
@@ -51,6 +52,46 @@ describe("languageLabel", () => {
 
   it("ignores text that doesn't look like a language name", () => {
     expect(languageLabel(block(`<span>Example output below</span><pre>x</pre>`))).toBeUndefined();
+  });
+});
+
+describe("message detection", () => {
+  function page(html: string): void {
+    document.body.innerHTML = html;
+  }
+
+  // The likely cause of "the button sits at the top of the page": a
+  // wrapper carrying the same marker became one giant "message".
+  it("never treats a wrapper that contains messages as a message", () => {
+    page(`
+      <div data-testid="assistant-message" id="wrapper">
+        <div data-testid="user-message" id="u"><p>Question</p></div>
+        <div data-testid="assistant-message" id="a"><p>Answer</p></div>
+        <div id="gap">between messages</div>
+      </div>`);
+    const adapter = createAdapter(claudeConfig);
+
+    expect(adapter.listMessages().map((m) => m.el.id)).toEqual(["u", "a"]);
+    expect(adapter.messageAt(document.querySelector("#a p")!)?.el.id).toBe("a");
+    expect(adapter.messageAt(document.querySelector("#gap")!)).toBeNull();
+  });
+
+  it("falls back to the next marker scheme, without mixing schemes", () => {
+    page(`
+      <div data-cds="UserMessage" id="u"><p>Question</p></div>
+      <div data-cds="AssistantMessage" id="a"><p>Answer</p></div>`);
+    expect(createAdapter(claudeConfig).listMessages().map((m) => [m.el.id, m.role])).toEqual([
+      ["u", "user"],
+      ["a", "assistant"],
+    ]);
+  });
+
+  it("uses only the first scheme when a page carries both", () => {
+    page(`
+      <div data-cds="AssistantMessage" id="outer">
+        <div data-testid="assistant-message" id="inner"><p>Answer</p></div>
+      </div>`);
+    expect(createAdapter(claudeConfig).listMessages().map((m) => m.el.id)).toEqual(["inner"]);
   });
 });
 

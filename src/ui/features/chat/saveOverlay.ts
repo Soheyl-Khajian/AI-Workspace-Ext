@@ -14,10 +14,17 @@
 //   it. The button lives in OUR shadow root (position: fixed) and is
 //   only positioned next to the message. The page is never modified.
 //
-// Placement:
-// - just OUTSIDE the target's top-right corner, so it never covers
-//   the site's own buttons (Copy code etc.); inside the corner only
-//   when there's no room on the right
+// Placement (v0.10.1), always beside what's under the pointer:
+// - text: beside the LINE UNDER THE POINTER in the hovered paragraph /
+//   list item / heading, just right of that block's text edge,
+//   measured from the browser's own line boxes, so it's next to the
+//   words whatever the site's layout (and never behind a site's
+//   floating bars: you can't point at a covered line)
+// - code blocks and tables: inside their bottom-right corner, clear
+//   of the sites' own buttons along the top
+// (v0.10 anchored to the whole message's box, which on ChatGPT and
+// Claude could be taller than the screen and on Gemini as wide as the
+// page, so the button ended up far from the text.)
 //
 // IMPORTANT:
 // - contributes EventBinding[] (document pointermove + scroll), so
@@ -35,9 +42,36 @@ const STREAMING_RECHECK_MS = 500;
 const GAP_PX = 6;
 const EDGE_PX = 8;
 
+// Text blocks the button can sit beside. The button follows the block
+// under the pointer, so it appears next to the text you're reading,
+// not at the corner of a message box that may be taller than the
+// screen or as wide as the page.
+const TEXT_BLOCKS = "p, li, h1, h2, h3, h4, h5, h6, blockquote, dt, dd";
+// Boxes the button goes INSIDE (bottom-right): code blocks and tables
+// have the sites' own buttons along their top edge.
+const BOX_BLOCKS = "table";
+
 export type OverlayTarget =
-  | { kind: "message"; anchor: Element; message: ChatMessage }
-  | { kind: "code"; anchor: Element; message: ChatMessage; block: ChatCodeBlock };
+  | {
+      kind: "message";
+      /** What the button sits beside: the hovered block in the message. */
+      anchor: Element;
+      placement: "text" | "box";
+      message: ChatMessage;
+    }
+  | {
+      kind: "code";
+      anchor: Element;
+      placement: "box";
+      message: ChatMessage;
+      block: ChatCodeBlock;
+    };
+
+/** The text block or table under `el`, inside `content`; else `content`. */
+export function hoveredBlock(el: Element, content: Element): Element {
+  const block = el.closest(`${TEXT_BLOCKS}, ${BOX_BLOCKS}`);
+  return block && content.contains(block) ? block : content;
+}
 
 /** What the button should belong to for a hovered element, if anything. */
 export function overlayTargetFor(
@@ -46,38 +80,118 @@ export function overlayTargetFor(
 ): OverlayTarget | null {
   const code = adapter.codeBlockAt(el);
   if (code) {
-    return { kind: "code", anchor: code.block.el, message: code.message, block: code.block };
+    return {
+      kind: "code",
+      anchor: code.block.el,
+      placement: "box",
+      message: code.message,
+      block: code.block,
+    };
   }
   const message = adapter.messageAt(el);
-  // Anchor to the TEXT, not the message wrapper: Gemini's wrapper
-  // spans the whole page width, which would park the button far
-  // from what it saves.
-  return message ? { kind: "message", anchor: message.contentEl, message } : null;
+  if (!message) return null;
+  const anchor = hoveredBlock(el, message.contentEl);
+  return {
+    kind: "message",
+    anchor,
+    placement: anchor.matches(BOX_BLOCKS) ? "box" : "text",
+    message,
+  };
 }
 
-type Box = { top: number; right: number; bottom: number };
+export type Rect = { top: number; right: number; bottom: number; left: number };
+type Size = { width: number; height: number };
 
 /**
- * Where to put a button of `size` next to `rect`, inside a viewport of
- * `viewport`. null when the target's top area is scrolled out of view.
+ * The lines of text inside `el`, top to bottom, from the browser's own
+ * line boxes (Range.getClientRects), so they're right however the site
+ * lays text out. Empty when `el` renders no text.
  */
-export function overlayPosition(
-  rect: Box,
-  size: { width: number; height: number },
-  viewport: { width: number; height: number },
-): { top: number; left: number } | null {
-  if (rect.bottom < EDGE_PX + size.height || rect.top > viewport.height - EDGE_PX) {
-    return null;
+export function linesOf(el: Element): Rect[] {
+  const doc = el.ownerDocument;
+  const range = doc.createRange();
+  // Absent in layout-less environments (jsdom); every browser has it.
+  if (typeof range.getClientRects !== "function") return [];
+  // Measure TEXT NODES only. A range over the whole element would also
+  // return the boxes of child elements (e.g. a <p> inside an <li>),
+  // each as tall as several lines, which skews the line positions.
+  const found: DOMRect[] = [];
+  const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (!node.textContent?.trim()) continue;
+    range.selectNodeContents(node);
+    found.push(...Array.from(range.getClientRects()));
   }
-  const outside = rect.right + GAP_PX;
+  const rects = found
+    .filter((r) => r.width > 1 && r.height > 1)
+    .sort((a, b) => a.bottom - b.bottom);
+  // Fragments of one line (bold, links, inline code) share a bottom.
+  const lines: Rect[] = [];
+  for (const r of rects) {
+    const line = lines.at(-1);
+    if (line && Math.abs(line.bottom - r.bottom) <= 2) {
+      line.top = Math.min(line.top, r.top);
+      line.left = Math.min(line.left, r.left);
+      line.right = Math.max(line.right, r.right);
+    } else {
+      lines.push({ top: r.top, bottom: r.bottom, left: r.left, right: r.right });
+    }
+  }
+  return lines;
+}
+
+const onScreen = (rect: Rect, viewport: Size) =>
+  rect.bottom > EDGE_PX && rect.top < viewport.height - EDGE_PX;
+
+/**
+ * Beside the line under the pointer: just right of the block's text
+ * edge (its longest line), vertically centred on that line. For a
+ * one-line block that's right after the text; for a long paragraph,
+ * in the margin next to the exact line being pointed at. A line the
+ * pointer is on is never hidden behind a site's floating bars.
+ * When there's no room on the right, it sits just inside the edge.
+ */
+export function textPosition(
+  lines: Rect[],
+  pointerY: number,
+  size: Size,
+  viewport: Size,
+): { top: number; left: number } | null {
+  if (lines.length === 0) return null;
+  const line =
+    lines.find((l) => pointerY >= l.top && pointerY <= l.bottom) ??
+    lines.reduce((best, l) =>
+      Math.abs((l.top + l.bottom) / 2 - pointerY) <
+      Math.abs((best.top + best.bottom) / 2 - pointerY)
+        ? l
+        : best,
+    );
+  if (!onScreen(line, viewport)) return null;
+  const textRight = Math.max(...lines.map((l) => l.right));
+  const outside = textRight + GAP_PX;
   const left =
     outside + size.width <= viewport.width - EDGE_PX
       ? outside
-      : rect.right - size.width - EDGE_PX;
-  // Stick to the top of the viewport while a tall message is scrolled
-  // part-way past it.
-  const top = Math.min(Math.max(rect.top, EDGE_PX), rect.bottom - size.height);
-  return { top, left };
+      : textRight - size.width - EDGE_PX;
+  return { top: line.top + (line.bottom - line.top - size.height) / 2, left };
+}
+
+/**
+ * Inside the bottom-right corner of a box (code block, table), clear of
+ * the sites' own buttons along the top. While the box's bottom is below
+ * the screen, the button stays at the bottom of the screen.
+ */
+export function boxPosition(
+  box: Rect,
+  size: Size,
+  viewport: Size,
+): { top: number; left: number } | null {
+  if (!onScreen(box, viewport)) return null;
+  const bottom = Math.min(box.bottom, viewport.height - EDGE_PX);
+  return {
+    top: Math.max(box.top + EDGE_PX, bottom - size.height - EDGE_PX),
+    left: box.right - size.width - EDGE_PX,
+  };
 }
 
 export type SaveOverlayDependencies = {
@@ -99,6 +213,8 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
 
   let current: OverlayTarget | null = null;
   let lastPointerTarget: Element | null = null;
+  let lastPointerX = 0;
+  let lastPointerY = 0;
   let frame: number | null = null;
   let hideTimer: ReturnType<typeof setTimeout> | null = null;
   let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -129,21 +245,31 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
   function place(): void {
     if (!current) return;
     if (!current.anchor.isConnected) {
-      hide();
+      // Re-rendered under us (streaming, edits): look again at what's
+      // under the pointer instead of disappearing.
+      if (frame === null) frame = requestAnimationFrame(evaluate);
       return;
     }
-    const position = overlayPosition(
-      current.anchor.getBoundingClientRect(),
-      { width: button.offsetWidth || 72, height: button.offsetHeight || 28 },
-      { width: window.innerWidth, height: window.innerHeight },
-    );
+    // Measure the button as it will render (its label decides its
+    // width). Unhiding and positioning happen in the same task, so
+    // nothing is painted in between.
+    button.hidden = false;
+    const size = { width: button.offsetWidth || 72, height: button.offsetHeight || 28 };
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    const box = current.anchor.getBoundingClientRect();
+    let position: { top: number; left: number } | null;
+    if (current.placement === "box") {
+      position = boxPosition(box, size, viewport);
+    } else {
+      const lines = linesOf(current.anchor);
+      position = textPosition(lines.length > 0 ? lines : [box], lastPointerY, size, viewport);
+    }
     if (!position) {
       button.hidden = true;
       return;
     }
     button.style.top = `${position.top}px`;
     button.style.left = `${position.left}px`;
-    button.hidden = false;
   }
 
   function show(target: OverlayTarget): void {
@@ -177,10 +303,36 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
       : null;
   }
 
+  /**
+   * The page element under the pointer RIGHT NOW. Chat sites replace
+   * message elements while they stream and re-render, so a remembered
+   * element can be detached from the page; asking the browser what is
+   * at the pointer's position survives that. Falls back to the last
+   * event target where elementFromPoint is unavailable (jsdom).
+   */
+  function elementUnderPointer(): Element | null {
+    if (typeof document.elementFromPoint === "function") {
+      return document.elementFromPoint(lastPointerX, lastPointerY);
+    }
+    return lastPointerTarget?.isConnected ? lastPointerTarget : null;
+  }
+
   function evaluate(): void {
     frame = null;
-    const el = lastPointerTarget;
-    if (!el) return;
+    const el = elementUnderPointer();
+    // Our own UI reads as the shadow host at document level; look
+    // inside it. On the button: keep it. Anywhere else in our UI
+    // (the orb, its panels): this isn't a chat message.
+    const shadow = deps.rootEl.getRootNode();
+    if (el && shadow instanceof ShadowRoot && el === shadow.host) {
+      if (shadow.elementFromPoint(lastPointerX, lastPointerY) === button) return;
+      scheduleHide();
+      return;
+    }
+    if (!el || deps.rootEl.contains(el)) {
+      scheduleHide();
+      return;
+    }
     try {
       const target = overlayTargetFor(deps.adapter, el);
       if (target) show(target);
@@ -202,11 +354,22 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     // Our own UI sits in a shadow root; at document level its events
     // arrive retargeted to the host, which isn't a chat element.
     lastPointerTarget = target;
+    lastPointerX = event.clientX;
+    lastPointerY = event.clientY;
     if (frame === null) frame = requestAnimationFrame(evaluate);
   }
 
   function handleScroll(): void {
-    if (current && frame === null) frame = requestAnimationFrame(place);
+    // The frame MUST be released when it runs. Scheduling `place`
+    // directly left `frame` set forever after the first scroll, so
+    // every later hover thought a check was already pending and the
+    // button froze until the page was reloaded.
+    if (current && frame === null) {
+      frame = requestAnimationFrame(() => {
+        frame = null;
+        place();
+      });
+    }
   }
 
   async function handleClick(): Promise<void> {

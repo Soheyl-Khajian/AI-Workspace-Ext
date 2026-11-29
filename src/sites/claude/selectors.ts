@@ -29,7 +29,10 @@ const ASSISTANT =
 export const claudeConfig: SiteConfig = {
   site: "claude",
 
-  message: `${USER}, ${ASSISTANT}`,
+  messageSchemes: [
+    '[data-testid="user-message"], [data-testid="assistant-message"]',
+    '[data-cds="UserMessage"], [data-cds="AssistantMessage"]',
+  ],
 
   roleOf(el) {
     if (el.matches(USER)) return "user";
