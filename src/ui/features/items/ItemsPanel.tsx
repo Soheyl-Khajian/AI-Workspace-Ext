@@ -41,6 +41,7 @@ import type { ItemMenuPage } from "./itemsMenuState";
 import type { ItemsController } from "./itemsController";
 
 import { useEffect, useRef, useState } from "react";
+import type { ChatBridge } from "../../core/types";
 import { FloatingPanelShell } from "../../shared/FloatingPanelShell";
 import { PanelState } from "../../shared/PanelState";
 import { openPanel } from "../../core/floatingUiState";
@@ -107,6 +108,9 @@ type ItemsPanelProps = {
   resolveProjectName: (projectId: string) => string;
   hasActiveInlineEdit: () => boolean;
   requestRender: () => void;
+  // Chat actions for this page (save the conversation, insert into
+  // the prompt box); null where there is no chat site adapter.
+  chat: ChatBridge | null;
 };
 
 type ItemRowProps = {
@@ -126,6 +130,7 @@ type ItemDetailRegionProps = {
   item: Item;
   itemsController: ItemsController;
   notify: (message: string) => void;
+  chat: ChatBridge | null;
 };
 
 // ------------------------------------------------------------
@@ -140,6 +145,7 @@ export function ItemsPanel({
   resolveProjectName,
   hasActiveInlineEdit,
   requestRender,
+  chat,
 }: ItemsPanelProps) {
   // ----------------------------------------------------------
   // MODULE-STATE SNAPSHOT (read every render, never mirrored)
@@ -371,6 +377,7 @@ export function ItemsPanel({
               item={detailItem}
               itemsController={itemsController}
               notify={notify}
+              chat={chat}
             />
           ) : (
             <PanelState variant="placeholder" message="Select an item" />
@@ -401,6 +408,16 @@ export function ItemsPanel({
       headerActions={
         selectedProjectId !== null ? (
           <div className="aiw-build-context-bar">
+            {chat?.canSaveConversation() && (
+              <button
+                type="button"
+                className="aiw-save-chat"
+                title={`Save this ${chat.siteLabel} conversation into this project`}
+                onClick={() => void chat.saveConversation()}
+              >
+                Save this chat
+              </button>
+            )}
             <button
               type="button"
               className="aiw-build-context"
@@ -589,6 +606,7 @@ function ItemDetailRegion({
   item,
   itemsController,
   notify,
+  chat,
 }: ItemDetailRegionProps) {
   // Keyed-remount contract: the parent renders this component
   // with key={item.id}, so these initializers re-run per item.
@@ -697,6 +715,18 @@ function ItemDetailRegion({
           value={detailContent}
           onChange={(event) => handleContentChange(event.target.value)}
         />
+        {/* Inserts what the form shows now, unsaved edits included:
+            you see it, you get it. */}
+        {chat && (
+          <button
+            type="button"
+            className="aiw-item-detail-insert"
+            title={`Put this text into the ${chat.siteLabel} prompt box (it is not sent)`}
+            onClick={() => void chat.insert(detailContent)}
+          >
+            Insert into chat
+          </button>
+        )}
         <button
           type="button"
           className="aiw-item-detail-save"

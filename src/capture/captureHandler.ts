@@ -6,11 +6,11 @@
 // Responsibility:
 // - handle incoming CAPTURE_SELECTION / CAPTURE_LINK messages
 //   from the service worker
-// - determine target project (selected project or auto-created Inbox)
 // - mint the captured selection as a snippet item, or the captured
-//   link as a link item, in storage
-// - confirm capture via toast
-// - sync projects runtime state after capture
+//   link as a link item
+// - where it goes (selected project or Inbox), the toast and the UI
+//   reload are saveToWorkspace's job, shared with the chat-site
+//   save actions since v0.10
 //
 // IMPORTANT:
 // - NO DOM access
@@ -23,24 +23,16 @@
 // Data flow:
 // handleCaptureSelection(selectionText, sourceUrl, sourceTitle?)
 // handleCaptureLink(linkUrl, sourceUrl, sourceTitle?)
-//   → resolve target project
-//   → createItem (snippet | link)
-//   → showToast
-//   → loadProjects → dispatch aiw:projects-updated
+//   → saveToWorkspace (snippet | link)
 // ------------------------------------------------------------
 
-import type { Project } from "../models/project";
-import { createItem, getOrCreateProjectByName } from "../storage";
-import { getSelectedProjectId } from "../ui/core/sessionState";
-import { loadProjects } from "../ui/features/projects/loadProjects";
-import { getProjects } from "../ui/features/projects/projectsState";
+import { saveToWorkspace } from "./saveToWorkspace";
 import { showToast } from "../ui/shared/showToast";
 
 // ------------------------------------------------------------
 // CONSTANTS
 // ------------------------------------------------------------
 
-const INBOX_PROJECT_NAME = "Inbox";
 const TITLE_MAX_LENGTH = 60;
 
 // ------------------------------------------------------------
@@ -52,14 +44,6 @@ const TITLE_MAX_LENGTH = 60;
 // ------------------------------------------------------------
 
 type CaptureKind = "selection" | "link";
-
-// ------------------------------------------------------------
-// INBOX RESOLUTION
-// ------------------------------------------------------------
-
-async function findOrCreateInbox(): Promise<Project> {
-  return getOrCreateProjectByName(INBOX_PROJECT_NAME);
-}
 
 // ------------------------------------------------------------
 // TITLE BUILDER
@@ -88,44 +72,16 @@ async function capture(
   // Guard: an empty payload should never reach here, but be defensive.
   if (!capturedText.trim()) return;
 
-  // Resolve target project.
-  // Priority: selected project in runtime state → Inbox (auto-created if needed).
-  // If selected project ID exists but is absent from runtime state (stale), fall through to Inbox.
-  let targetProject: Project | undefined;
-
-  const selectedProjectId = getSelectedProjectId();
-  if (selectedProjectId !== null) {
-    targetProject = getProjects().find((p) => p.id === selectedProjectId);
-  }
-
-  if (targetProject === undefined) {
-    targetProject = await findOrCreateInbox();
-  }
-
-  const title = buildTitle(capturedText);
-
-  if (kind === "link") {
-    await createItem(targetProject.id, "link", title, capturedText, {
-      createdFrom: "link",
+  await saveToWorkspace({
+    type: kind === "link" ? "link" : "snippet",
+    title: buildTitle(capturedText),
+    content: capturedText,
+    meta: {
+      createdFrom: kind,
       sourceUrl,
       sourceTitle,
-    });
-  } else {
-    await createItem(targetProject.id, "snippet", title, capturedText, {
-      createdFrom: "selection",
-      sourceUrl,
-      sourceTitle,
-    });
-  }
-
-  // Confirm to user immediately after save.
-  showToast(`Saved to ${targetProject.name}`);
-
-  // Sync projects runtime state so newly created Inbox (or any other change)
-  // is visible in the projects panel without a page refresh.
-  // Dispatch custom event after sync so floatingController can re-render.
-  await loadProjects();
-  document.dispatchEvent(new CustomEvent("aiw:projects-updated"));
+    },
+  });
 }
 
 // ------------------------------------------------------------

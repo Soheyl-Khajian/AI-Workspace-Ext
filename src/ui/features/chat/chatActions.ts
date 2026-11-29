@@ -1,0 +1,144 @@
+// src/ui/features/chat/chatActions.ts
+// ------------------------------------------------------------
+// CHAT ACTIONS (SAVE FROM / INSERT INTO A CHAT SITE)
+// ------------------------------------------------------------
+//
+// Responsibility:
+// - the three save workflows: one message, one code block, the whole
+//   conversation. Each builds a title, Markdown content and chat
+//   provenance, then hands off to saveToWorkspace (selected project
+//   or Inbox, toast, UI reload)
+// - "Insert into chat": put text into the site's prompt box, or copy
+//   it to the clipboard when that isn't possible
+//
+// IMPORTANT:
+// - talks to the page ONLY through the SiteAdapter
+// - never throws to its callers: failures become a toast
+// ------------------------------------------------------------
+
+import type { ChatCodeBlock, ChatMessage, SiteAdapter } from "../../../sites/types";
+import type { ItemMeta } from "../../../models/item";
+import { SITE_LABELS } from "../../../models/site";
+import { titleFrom } from "../../../sites/text";
+import { saveToWorkspace } from "../../../capture/saveToWorkspace";
+import { copyToClipboard } from "../../shared/copyToClipboard";
+import { showToast } from "../../shared/showToast";
+
+function provenance(
+  adapter: SiteAdapter,
+  createdFrom: ItemMeta["createdFrom"],
+): ItemMeta {
+  const { title, url } = adapter.conversation();
+  return { createdFrom, site: adapter.site, sourceUrl: url, sourceTitle: title };
+}
+
+async function guarded(work: () => Promise<unknown>): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    console.error("[AIW] Saving from the chat failed:", error);
+    showToast("Couldn't save to workspace");
+  }
+}
+
+export function saveMessage(adapter: SiteAdapter, message: ChatMessage): Promise<void> {
+  return guarded(async () => {
+    if (message.isStreaming) {
+      showToast("Still writing. Save it when the reply is done.");
+      return;
+    }
+    const content = message.toMarkdown();
+    if (!content) {
+      showToast("Nothing to save in this message");
+      return;
+    }
+    await saveToWorkspace({
+      type: "snippet",
+      title: titleFrom(content),
+      content,
+      meta: provenance(adapter, "message"),
+    });
+  });
+}
+
+export function codeTitle(block: ChatCodeBlock, conversationTitle: string): string {
+  const kind = block.language ? `Code (${block.language})` : "Code";
+  return titleFrom(`${kind} · ${conversationTitle}`);
+}
+
+export function saveCodeBlock(
+  adapter: SiteAdapter,
+  message: ChatMessage,
+  block: ChatCodeBlock,
+): Promise<void> {
+  return guarded(async () => {
+    if (message.isStreaming) {
+      showToast("Still writing. Save it when the reply is done.");
+      return;
+    }
+    if (!block.code.trim()) {
+      showToast("Nothing to save in this code block");
+      return;
+    }
+    const meta = provenance(adapter, "code");
+    await saveToWorkspace({
+      type: "snippet",
+      title: codeTitle(block, meta.sourceTitle ?? ""),
+      content: "```" + (block.language ?? "") + "\n" + block.code.replace(/\n$/, "") + "\n```",
+      meta,
+    });
+  });
+}
+
+/** The whole conversation as one Markdown transcript. */
+export function buildTranscript(adapter: SiteAdapter, messages: ChatMessage[]): string {
+  const { title, url } = adapter.conversation();
+  const assistant = SITE_LABELS[adapter.site];
+  const lines = [`# ${title}`, "", `Saved from ${assistant} · ${url}`];
+  for (const message of messages) {
+    const body = message.toMarkdown();
+    if (!body) continue;
+    lines.push("", `**${message.role === "user" ? "You" : assistant}:**`, "", body);
+    if (message.isStreaming) lines.push("", "*(still being written when saved)*");
+  }
+  return lines.join("\n");
+}
+
+export function saveConversation(adapter: SiteAdapter): Promise<void> {
+  return guarded(async () => {
+    const messages = adapter.listMessages();
+    if (messages.length === 0) {
+      showToast("No messages found on this page");
+      return;
+    }
+    const meta = provenance(adapter, "conversation");
+    await saveToWorkspace({
+      type: "conversation",
+      title: titleFrom(meta.sourceTitle ?? ""),
+      content: buildTranscript(adapter, messages),
+      meta,
+    });
+  });
+}
+
+/**
+ * Put `text` into the chat's prompt box. Falls back to the clipboard
+ * when there's no adapter, no prompt box, or the editor didn't take
+ * it. Resolves with what happened, for the caller's UI.
+ */
+export async function insertIntoChat(
+  adapter: SiteAdapter | null,
+  text: string,
+): Promise<"inserted" | "copied" | "failed"> {
+  const result = adapter ? await adapter.insertIntoComposer(text) : "no-composer";
+  if (result === "inserted") {
+    showToast("Inserted into the chat");
+    return "inserted";
+  }
+  if (await copyToClipboard(text)) {
+    showToast("Couldn't reach the prompt box, so it's copied. Paste with Ctrl+V.");
+    return "copied";
+  }
+  showToast("Couldn't insert or copy the text");
+  return "failed";
+}

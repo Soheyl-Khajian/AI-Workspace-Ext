@@ -25,6 +25,7 @@
 // controller is mocked. requestRender mirrors production
 // (renderUi → root.render) by re-rendering the same element.
 // ------------------------------------------------------------
+import type { ChatBridge } from "../../core/types";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -100,7 +101,10 @@ function createItemsControllerMock() {
 // same element — the harness twin of renderUi → root.render.
 // Returned so tests can flush module-state changes they made
 // directly (the production equivalent is any renderUi pass).
-function setup(itemsController: ItemsController = createItemsControllerMock()) {
+function setup(
+  itemsController: ItemsController = createItemsControllerMock(),
+  chat: ChatBridge | null = null,
+) {
   const notify = vi.fn();
   const resolveProjectName = (projectId: string): string =>
     PROJECTS.find((project) => project.id === projectId)?.name ??
@@ -113,6 +117,7 @@ function setup(itemsController: ItemsController = createItemsControllerMock()) {
     resolveProjectName,
     hasActiveInlineEdit: () => false,
     requestRender: () => {},
+    chat,
   };
   let view: ReturnType<typeof render> | null = null;
   const requestRender = (): void => {
@@ -409,6 +414,57 @@ describe("ItemsPanel", () => {
 
     fireEvent.scroll(scrollEl, { target: { scrollTop: 300 } });
     expect(getItemsListScrollTop()).toBe(300);
+  });
+
+  // ------------------------------------------------------------
+  // CHAT ACTIONS (v0.10)
+  // ------------------------------------------------------------
+
+  function createChatMock(canSave = true) {
+    return {
+      siteLabel: "Claude",
+      canSaveConversation: () => canSave,
+      saveConversation: vi.fn().mockResolvedValue(undefined),
+      insert: vi.fn().mockResolvedValue("inserted"),
+    } satisfies ChatBridge;
+  }
+
+  it("shows no chat actions on pages without a chat adapter", () => {
+    setSelectedProjectId("p1");
+    setSelectedItemId("i1");
+    setItems([makeItem()]);
+    setup();
+    expect(screen.queryByText("Save this chat")).toBeNull();
+    expect(screen.queryByText("Insert into chat")).toBeNull();
+  });
+
+  it("Save this chat saves the conversation", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    const chat = createChatMock();
+    setup(undefined, chat);
+    fireEvent.click(screen.getByText("Save this chat"));
+    expect(chat.saveConversation).toHaveBeenCalledOnce();
+  });
+
+  it("hides Save this chat when there is no conversation on the page", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    setup(undefined, createChatMock(false));
+    expect(screen.queryByText("Save this chat")).toBeNull();
+  });
+
+  it("Insert into chat inserts the text shown, unsaved edits included", () => {
+    setSelectedProjectId("p1");
+    setSelectedItemId("i1");
+    setItems([makeItem()]);
+    const chat = createChatMock();
+    const { view } = setup(undefined, chat);
+    const content = view.container.querySelector(".aiw-item-detail-content");
+    if (!(content instanceof HTMLTextAreaElement)) throw new Error("no content");
+    fireEvent.change(content, { target: { value: "Edited, not saved" } });
+    fireEvent.click(screen.getByText("Insert into chat"));
+    expect(chat.insert).toHaveBeenCalledWith("Edited, not saved");
   });
 
   it("submits the create form with Enter in the title field", async () => {

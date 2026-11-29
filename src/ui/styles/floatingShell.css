@@ -24,6 +24,7 @@
 @import "./panels/search.css";
 @import "./panels/backup.css";
 @import "./panels/toast.css";
+@import "./panels/overlay.css";
 
 /*
   Shadow host reset. The UI renders inside a shadow root (see

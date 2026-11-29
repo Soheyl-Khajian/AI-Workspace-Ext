@@ -22,7 +22,7 @@
 //   the items feature must never import projectsState (sibling
 //   decoupling rule)
 // ------------------------------------------------------------
-import type { OrbPanelId } from "./types";
+import type { ChatBridge, OrbPanelId } from "./types";
 import type { Project } from "../../models/project";
 import type { BackupController } from "../features/backup/backupController";
 import type { ItemsController } from "../features/items/itemsController";
@@ -44,6 +44,7 @@ type Props = {
   resolveProjectName: (projectId: string) => string;
   hasActiveInlineEdit: () => boolean;
   requestRender: () => void;
+  chat: ChatBridge | null;
 };
 
 export function ReactPanelHost({
@@ -58,6 +59,7 @@ export function ReactPanelHost({
   resolveProjectName,
   hasActiveInlineEdit,
   requestRender,
+  chat,
 }: Props) {
   return (
     <div data-aiw-react="ready">
@@ -83,6 +85,7 @@ export function ReactPanelHost({
           resolveProjectName={resolveProjectName}
           hasActiveInlineEdit={hasActiveInlineEdit}
           requestRender={requestRender}
+          chat={chat}
         />
       ) : null}
     </div>
