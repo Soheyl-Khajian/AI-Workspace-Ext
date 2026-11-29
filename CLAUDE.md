@@ -7,6 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Never touch `main`.** Don't commit to it, push to it, merge into it, rebase it, open a PR against it, or reset it. Only the project owner merges `dev` into `main`, and only after testing and reviewing every change.
 - **`dev` is the integration branch.** For Claude, it plays the role `main` would. Work happens on short-lived sub-branches cut from `dev` (`feat/...`, `fix/...`, `refactor/...`). Each one is pushed and opened as a PR **with `dev` as the base**, then merged into `dev`.
 - When you open a PR with `gh pr create`, always pass `--base dev`, because the GitHub default base is `main`.
+- **One roadmap phase = one PR into `dev`.** A release (`dev` → `main`) may bundle several phase PRs, and only the owner does it.
+- `docs/ROADMAP.md` is the agreed plan to v1.0 and the record of its decisions. Read it before starting phase work, and update its Progress table and Decisions in the same PR when they change.
 - `dev` is allowed to move faster than `main`. The owner's thorough testing happens before `dev` reaches `main`, not on every sub-branch. CI (typecheck, tests, build) should still pass on every PR into `dev`.
 
 ## What this is
