@@ -21,7 +21,7 @@ A Chrome MV3 extension (TypeScript + React, bundled with esbuild) that injects a
 Requires Node 22, the version CI uses.
 
 ```bash
-npm run build        # one-off DEVELOPMENT build into dist/ (wipes dist/ first)
+npm run build        # one-off DEVELOPMENT build into dist/ (wipes dist/ first; production React, readable, dev tools on)
 npm run build:release  # what ships: __AIW_DEV__ = false, dev-only tools compiled out
 npm run watch        # rebuild on change
 npm run typecheck    # tsc --noEmit (there is no linter)
@@ -108,6 +108,17 @@ The pieces are kept separate on purpose:
 - `buildBackup.ts` and `parseBackup.ts`: the versioned `BackupDocument` format, whose types are in `src/models/backup.ts`.
 
 Import and restore must first `await beforeImport()`, which takes an emergency snapshot. If that snapshot fails, the import is aborted.
+
+### Styles and performance
+
+Our UI floats over pages that change constantly. Many users run Chrome with **software-only compositing** (VMs, older laptops, blocklisted GPUs); the owner measured the extension as sluggish there until v0.10.2. The rules (roadmap D9):
+- **No `backdrop-filter`.** Surfaces are opaque.
+- **Small shadows only**, with a blur radius of 28px or less.
+- **Entrances fade only**, with no movement on hover.
+- **Reduced motion is respected** (rule at the end of `floatingShell.css`).
+- `src/ui/styles/styles.test.ts` enforces the first two. It reads the CSS from disk (types in `src/test/node-fs.d.ts`), because Vitest gives tests CSS imports as empty strings.
+- `build.mjs` always defines `process.env.NODE_ENV` as `"production"`, so React's dev build is never shipped.
+- **Brand identity:** anything of ours that sits over a site (panels, Save button, toasts) carries the accent: `--aiw-edge`, a brand fill, or the orb dot. That keeps it from reading as part of the site.
 
 ## Conventions
 

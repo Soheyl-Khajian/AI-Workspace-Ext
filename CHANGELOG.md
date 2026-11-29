@@ -8,6 +8,28 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-11-30
+
+### Fixed
+
+- **Much faster on modest machines.** The extension shipped React's
+  development build and drew a live blur behind every panel, button
+  and toast. On computers where Chrome draws without the graphics
+  card (virtual machines, older laptops) that made everything
+  sluggish. Both are gone: about 5× less code per tab, and creating a
+  project went from ~97 ms to ~46 ms in our measurements.
+
+### Changed
+
+- **A look of its own.** Panels have a solid blue-slate surface, a
+  blue edge and a thin blue strip on top, so they read as AI
+  Workspace over any site, light or dark. The Save button is a solid
+  blue pill with a small orb dot, and confirms with "Saved ✓".
+- **Toasts appear above the orb**, no longer on top of the sites'
+  prompt boxes, and carry the same blue mark.
+- Animations are simple fades, with no movement on hover, and they're
+  off entirely if your system asks for reduced motion.
+
 ## [0.10.1] - 2026-11-29
 
 ### Fixed

@@ -4,7 +4,7 @@
 > ChatGPT, Claude and Gemini — organize captured information into projects and
 > items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.10.1` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.10.2` · source-available (all rights reserved — see [License](#license))
 
 AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
 and `gemini.google.com` where you can keep project notes and snippets right next
