@@ -168,4 +168,22 @@ describe("FloatingPanelShell", () => {
       true,
     );
   });
+
+  // v0.12.1: so Escape reaches our UI, not the site behind it.
+  it("takes keyboard focus when it opens", () => {
+    const { container } = render(<FloatingPanelShell title="T">body</FloatingPanelShell>);
+    expect(document.activeElement).toBe(container.querySelector(".aiw-floating-panel"));
+  });
+
+  it("leaves focus alone if something inside already has it", () => {
+    function WithInput() {
+      return (
+        <FloatingPanelShell title="T">
+          <input autoFocus className="inner" />
+        </FloatingPanelShell>
+      );
+    }
+    const { container } = render(<WithInput />);
+    expect(document.activeElement).toBe(container.querySelector(".inner"));
+  });
 });

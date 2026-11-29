@@ -92,7 +92,7 @@ describe("packController", () => {
     expect(deps.setLastProjectId).toHaveBeenCalledWith("p1");
   });
 
-  it("Alt+Shift+P inserts the last project's standing context: instructions + pinned only", async () => {
+  it("Alt+Shift+L inserts the last project's standing context: instructions + pinned only", async () => {
     const insert = vi.fn(async (_text: string) => "inserted");
     const { deps, controller } = setup({ insert });
     deps.getLastProjectId.mockResolvedValue("p1");
@@ -103,12 +103,12 @@ describe("packController", () => {
     expect(text).not.toContain("Not pinned");
   });
 
-  it("Alt+Shift+P with no remembered project opens Projects and explains", async () => {
+  it("Alt+Shift+L with no remembered project opens Projects and explains", async () => {
     const { deps, controller } = setup();
     await controller.insertLastPack();
     expect(deps.openProjects).toHaveBeenCalled();
     expect(deps.notify).toHaveBeenCalledWith(
-      "Build a project's pack once (Build context); then Alt+Shift+P puts it in any chat",
+      "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
     );
   });
 });

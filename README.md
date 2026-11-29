@@ -4,7 +4,7 @@
 > ChatGPT, Claude and Gemini — organize captured information into projects and
 > items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.12.0` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.12.1` · source-available (all rights reserved — see [License](#license))
 
 AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
 and `gemini.google.com` where you can keep project notes and snippets right next
@@ -47,7 +47,7 @@ machine.
   **new chat on ChatGPT, Claude or Gemini** with the pack already in the prompt
   box. Nothing is ever sent for you.
 - **Keyboard shortcuts** — **Alt+Shift+O** opens the orb, **Alt+Shift+S** saves the
-  selected text, **Alt+Shift+P** puts your last project's pack in the chat.
+  selected text, **Alt+Shift+L** puts your last project's pack in the chat.
   Change them at `chrome://extensions/shortcuts`. Escape closes menus, panels,
   then the orb.
 - **Search with filters** — by site (or "not from a chat") and by item type;

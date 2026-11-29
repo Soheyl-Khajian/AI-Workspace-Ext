@@ -774,7 +774,17 @@ function ItemDetailRegion({
               type="button"
               className="aiw-conversation-split"
               title="One snippet per message, in this project. This conversation is kept."
-              onClick={() => void itemsController.splitConversation(item, detailContent)}
+              onClick={() => {
+                // v0.12.1: Split adds several items at once; say exactly
+                // what will happen before doing it (owner's report).
+                const count = transcript.messages.filter((m) => m.body.trim()).length;
+                const confirmed = window.confirm(
+                  `Split this conversation into ${count} separate items?\n\n` +
+                    `Each message becomes its own snippet in this project. ` +
+                    `The conversation itself stays as it is.`,
+                );
+                if (confirmed) void itemsController.splitConversation(item, detailContent);
+              }}
             >
               Split into items
             </button>

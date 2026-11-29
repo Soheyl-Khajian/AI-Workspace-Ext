@@ -1,6 +1,6 @@
 # AI Workspace — Roadmap to v1.0.0
 
-Status: **active** · Last updated: 2026-11-29 · Current version: `v0.12.0`
+Status: **active** · Last updated: 2026-11-29 · Current version: `v0.12.1`
 
 This is the shared reference for where the project is going. When a decision changes, update this file in the same PR as the change.
 
@@ -44,7 +44,7 @@ What blocks v1.0:
 | D5 | **One phase = one PR into `dev`** | Each phase is one testable block. A release (`dev` → `main`, merged by the owner) may bundle one or more phase PRs. |
 | D6 | **Local-only through v1.0** | No backend, no accounts, no API keys. |
 | D7 | **No page captured on the owner's machine goes into the repo** | Adapter fixtures are hand-written models of each site's page. Live behaviour is checked by the owner with the dev-only Alt+Shift+A adapter check, which shows results on screen only. |
-| D11 | **Daily-use polish choices** (agreed for v0.12) | Shortcuts Alt+Shift+O / S / P (remappable). Alt+Shift+P inserts the standing context (instructions + pinned) of the project whose pack was last built, remembered locally. Split keeps the original conversation. The welcome shows once, only on an empty workspace, with an optional sample project. |
+| D11 | **Daily-use polish choices** (agreed for v0.12) | Shortcuts Alt+Shift+O / S / P (remappable). Alt+Shift+L inserts the standing context (instructions + pinned) of the project whose pack was last built, remembered locally. Split keeps the original conversation. The welcome shows once, only on an empty workspace, with an optional sample project. |
 | D10 | **Context pack v2 shape** (agreed for v0.11) | Pinned items first, then ticked items in tick order, with ↑ ↓ for the session (no stored order). No grouping by type; a neutral opening line. Token warnings at ≈8k (amber) and ≈32k (red). "New chat in …" opens a new tab. |
 | D9 | **Performance budget for our UI** | No live blur (`backdrop-filter`), small shadows only, fade-only entrances, no hover movement, reduced motion respected, production React in every build. Many users run Chrome with software compositing (VMs, older laptops); on the owner's VM our effects made the extension sluggish. Guarded by `styles.test.ts`. |
 | D8 | **Hover save button, not buttons inside the page** | Drawn in our shadow root; the sites' own DOM is never modified. Since v0.10.1 it sits beside the line under the pointer (text) or in the bottom-right corner (code, tables), measured from the browser's own text boxes rather than the sites' layout. |

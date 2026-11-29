@@ -27,6 +27,7 @@
 //   (master-detail split); the base class always stays
 // - the vanilla twin dies when the last vanilla panel does
 // ------------------------------------------------------------
+import { useEffect, useRef } from "react";
 import type { MouseEventHandler, ReactNode } from "react";
 
 // ------------------------------------------------------------
@@ -69,8 +70,21 @@ export function FloatingPanelShell({
   onClick,
   children,
 }: Props) {
+  // v0.12.1: a panel takes keyboard focus when it opens (unless
+  // something inside it already has it), so keys like Escape reach
+  // our UI instead of the site's prompt box behind it.
+  const sectionRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const root = section.getRootNode() as Document | ShadowRoot;
+    if (!section.contains(root.activeElement)) section.focus({ preventScroll: true });
+  }, []);
+
   return (
     <section
+      ref={sectionRef}
+      tabIndex={-1}
       className="aiw-floating-panel aiw-floating-panel--enter"
       onClick={onClick}
     >

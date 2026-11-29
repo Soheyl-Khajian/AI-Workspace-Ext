@@ -51,9 +51,14 @@ describe("manifest commands", () => {
     expect(Object.keys(commands).sort()).toEqual([...SHORTCUT_COMMANDS].sort());
   });
 
-  it("suggest the agreed keys", () => {
+  // Chrome leaves a suggested shortcut UNASSIGNED when it clashes with
+  // one of its own, and the key then does Chrome's thing instead. On
+  // Chrome 158, Alt+Shift+P and Alt+Shift+C are taken (checked by
+  // loading the extension and reading chrome.commands.getAll()); P
+  // opened a new tab in a group for the owner (v0.12.1 moved it to L).
+  it("suggest keys Chrome actually assigns", () => {
     expect(commands["toggle-orb"].suggested_key.default).toBe("Alt+Shift+O");
     expect(commands["save-selection"].suggested_key.default).toBe("Alt+Shift+S");
-    expect(commands["insert-pack"].suggested_key.default).toBe("Alt+Shift+P");
+    expect(commands["insert-pack"].suggested_key.default).toBe("Alt+Shift+L");
   });
 });

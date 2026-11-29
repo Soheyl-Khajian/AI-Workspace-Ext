@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Workspace",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Your local AI Workspace",
   "permissions": ["storage", "contextMenus"],
   "host_permissions": [
@@ -51,7 +51,7 @@
       "description": "Save the selected text to your workspace"
     },
     "insert-pack": {
-      "suggested_key": { "default": "Alt+Shift+P" },
+      "suggested_key": { "default": "Alt+Shift+L" },
       "description": "Put your last project's context pack in this chat's prompt box"
     }
   },
