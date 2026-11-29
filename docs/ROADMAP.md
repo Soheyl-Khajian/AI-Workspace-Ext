@@ -1,6 +1,6 @@
 # AI Workspace — Roadmap to v1.0.0
 
-Status: **active** · Last updated: 2026-11-29 · Current version: `v0.12.0`
+Status: **active** · Last updated: 2026-11-29 · Current version: `v0.12.1`
 
 This is the shared reference for where the project is going. When a decision changes, update this file in the same PR as the change.
 

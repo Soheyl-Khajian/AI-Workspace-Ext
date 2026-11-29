@@ -8,6 +8,20 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-11-30
+
+### Fixed
+
+- **Escape works when you use the panels normally.** Panels now take
+  keyboard focus when they open, and Escape closes the open menu, the
+  panel, then the orb, also when pressed in the page while the orb is
+  open (but never in the site's prompt box, which keeps its Escape).
+- **The pack shortcut is now Alt+Shift+L.** Chrome reserves
+  Alt+Shift+P, so it opened a new tab instead. If the shortcut does
+  nothing after updating, set it at chrome://extensions/shortcuts.
+- **Split into items asks first**, saying how many items it will add
+  and that the conversation is kept.
+
 ## [0.12.0] - 2026-11-30
 
 ### Added
