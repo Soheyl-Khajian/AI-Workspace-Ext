@@ -100,6 +100,15 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
 - **Getting chat actions to panels:** panels receive them as a `ChatBridge` prop from `floatingController`. They never import the chat feature.
 - **Live verification:** logged-out Gemini is reachable from headless Chrome (CDP `Extensions.loadUnpacked`), but it allows only one prompt per session and shows a cookie dialog in EU profiles. ChatGPT and Claude show headless Chrome a Cloudflare check, so they need the owner's manual test.
 
+### Context pack (v0.11)
+
+- **Stored:** `Project.instructions` and `Item.pinned`, written only through `setProjectInstructions` and `setItemPinned`. When the value hasn't changed, these are no-ops that record no mutation, because the pack view saves on blur.
+- **Pure logic:** `src/ui/features/pack/buildPack.ts` holds `packOrder` (pinned items first, then ticks in tick order, then the session ↑ ↓ order), `buildPack` (the agreed format) and `estimateTokens` / `packSizeLevel` (about 4 characters per token, about 1 per character for CJK; warnings at 8k and 32k). Session order and instruction drafts live in `packState.ts`.
+- **The panel:** `ContextPackPanel` gets its project, items and ticks as props from `floatingController`, so the pack feature imports no sibling state. `packController` receives reloads, the `ChatBridge` and `openNewChat` by injection.
+- **New chat in …:** a tab can't write into another tab, so the flow goes through the service worker (`background/pendingPacks.ts`).
+  - `OPEN_CHAT_WITH_PACK` opens the site's new-chat URL in a new tab and keeps the text in `chrome.storage.session` for 60 seconds, keyed by that tab's ID.
+  - The new tab's `content/receivePendingPack.ts` sends `TAKE_PENDING_PACK` once. It then waits up to 15 seconds for the prompt box and inserts the text. Nothing is ever sent.
+
 ### Auto-backup pipeline
 
 The pieces are kept separate on purpose:
