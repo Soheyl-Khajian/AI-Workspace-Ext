@@ -5,4 +5,9 @@ export type Project = {
   createdAt: number;
   updatedAt?: number;
   description?: string;
+  /**
+   * Standing instructions for the project (v0.11): the prompt at the
+   * top of every context pack. Absent when none have been written.
+   */
+  instructions?: string;
 };

@@ -176,6 +176,41 @@ export async function renameProject(
   return merged;
 }
 
+/**
+ * Set or clear a project's standing instructions (v0.11).
+ *
+ * - Trailing whitespace is trimmed; an empty result removes the field.
+ * - Unchanged text is a no-op that records NO commit: the pack view
+ *   saves when the field loses focus, which mustn't charge the
+ *   auto-backup for an edit that changed nothing.
+ */
+export async function setProjectInstructions(
+  projectId: string,
+  instructions: string,
+): Promise<Project> {
+  if (projectId == null || projectId.trim().length === 0) {
+    throw new Error("project id is required");
+  }
+  if (typeof instructions !== "string") {
+    throw new Error("instructions must be text");
+  }
+  const existing = await getProjectById(projectId.trim());
+  if (existing === undefined) {
+    throw new Error(`Project not found: ${projectId}`);
+  }
+
+  const next = instructions.replace(/\s+$/, "");
+  if ((existing.instructions ?? "") === next) return existing;
+
+  const updated: Project = { ...existing, updatedAt: Date.now() };
+  if (next.length > 0) updated.instructions = next;
+  else delete updated.instructions;
+
+  await insertProject(updated);
+  recordCommit();
+  return updated;
+}
+
 /* -------------------------------------------------------
    ITEMS
 ------------------------------------------------------- */
@@ -313,6 +348,36 @@ export async function updateItem(
   recordCommit();
 
   return merged;
+}
+
+/**
+ * Pin or unpin an item (v0.11): pinned items are always in their
+ * project's context pack. Setting the current value is a no-op with
+ * no commit.
+ */
+export async function setItemPinned(
+  itemId: string,
+  pinned: boolean,
+): Promise<Item> {
+  if (itemId == null || itemId.trim().length === 0) {
+    throw new Error("item id is required");
+  }
+  if (typeof pinned !== "boolean") {
+    throw new Error("pinned must be true or false");
+  }
+  const existing = await getItemById(itemId.trim());
+  if (existing === undefined) {
+    throw new Error(`Item not found: ${itemId}`);
+  }
+  if ((existing.pinned === true) === pinned) return existing;
+
+  const updated: Item = { ...existing, updatedAt: Date.now() };
+  if (pinned) updated.pinned = true;
+  else delete updated.pinned;
+
+  await insertItem(updated);
+  recordCommit();
+  return updated;
 }
 
 export async function moveItemToProject(
