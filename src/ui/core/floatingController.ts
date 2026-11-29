@@ -95,6 +95,8 @@ import type { ChatBridge } from "./types";
 import { adapterForPage } from "../../sites/registry";
 import { SITE_LABELS } from "../../models/site";
 import { createSaveOverlay } from "../features/chat/saveOverlay";
+import { startHealthMonitor } from "../features/chat/adapterHealth";
+import { createDevAdapterCheck } from "../features/chat/devAdapterCheck";
 import {
   insertIntoChat,
   saveCodeBlock,
@@ -177,6 +179,13 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         onSaveCode: (message, block) => saveCodeBlock(adapter, message, block),
       })
     : null;
+  const stopHealthMonitor = adapter
+    ? startHealthMonitor({ adapter, rootEl: dom.rootEl, orbButtonEl: dom.orbButtonEl })
+    : null;
+  // Development builds only: release builds define __AIW_DEV__ as
+  // false and esbuild drops this branch (and the module) entirely.
+  const devAdapterCheck =
+    __AIW_DEV__ && adapter ? createDevAdapterCheck({ adapter, rootEl: dom.rootEl }) : null;
   const chat: ChatBridge | null = adapter
     ? {
         siteLabel: SITE_LABELS[adapter.site],
@@ -398,6 +407,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   const eventBindings: EventBinding[] = [
     ...orbBindings,
     ...(saveOverlay?.bindings ?? []),
+    ...(devAdapterCheck?.bindings ?? []),
     [
       document,
       WORKSPACE_CHANGED_EVENT,
@@ -425,6 +435,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
 
     root.unmount();
     saveOverlay?.destroy();
+    stopHealthMonitor?.();
+    devAdapterCheck?.destroy();
 
     // The auto-backup controller's bus subscription and pagehide
     // listener never entered the bindings table (they are not DOM

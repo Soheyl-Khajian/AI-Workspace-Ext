@@ -54,3 +54,41 @@
   cursor: default;
   color: var(--aiw-text-muted);
 }
+
+/*
+  Adapter health (ui/features/chat/adapterHealth.ts): when the site's
+  page can't be read, a small dot on the orb. The orb's tooltip says
+  why. Quiet on purpose: it signals, it doesn't interrupt.
+*/
+#aiw-floating-root[data-adapter-health="degraded"] #aiw-orb-button::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--aiw-danger);
+  border: 2px solid var(--aiw-surface-panel);
+}
+
+/* Dev-only adapter check report (Alt+Shift+A, development builds). */
+.aiw-dev-report {
+  position: fixed;
+  top: var(--aiw-space-lg);
+  left: var(--aiw-space-lg);
+  z-index: 3;
+  max-width: min(560px, calc(100vw - 2 * var(--aiw-space-lg)));
+  margin: 0;
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: pre-wrap;
+
+  background: var(--aiw-surface-panel);
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+  box-shadow: var(--aiw-shadow-panel);
+  color: var(--aiw-text);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}

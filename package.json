@@ -7,6 +7,7 @@
   "type": "commonjs",
   "scripts": {
     "build": "node build.mjs",
+    "build:release": "node build.mjs --release",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
