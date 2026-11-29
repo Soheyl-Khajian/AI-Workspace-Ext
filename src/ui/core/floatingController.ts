@@ -44,6 +44,7 @@ import { getOrbActions } from "./orbActions";
 import { renderOrbActions } from "./renderOrbActions";
 
 import {
+  closePanel,
   getActivePanel,
   isOrbExpanded,
   openPanel,
@@ -58,9 +59,12 @@ import { createOrbHandlers } from "./orbHandlers";
 import { asListener } from "./eventBindings";
 import { WORKSPACE_CHANGED_EVENT } from "./workspaceEvents";
 import { createKeyboardHandlers } from "./keyboardHandlers";
+import { createWelcomeController } from "../features/welcome/welcomeController";
 
 /** Chrome storage key: the project whose pack was last built (v0.12). */
 const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
+/** Chrome storage key: the first-run welcome has been shown (v0.12). */
+const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
 /** The orb's tooltip names its shortcut (v0.12). */
 export const ORB_TITLE = "AI Workspace (Alt+Shift+O)";
 
@@ -238,6 +242,24 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     },
   });
 
+  // First-run welcome (v0.12): only with an empty workspace, once.
+  const welcomeController = createWelcomeController({
+    hasBeenShown: async () =>
+      (await chrome.storage.local.get(WELCOME_SHOWN_KEY))[WELCOME_SHOWN_KEY] === true,
+    markShown: () => chrome.storage.local.set({ [WELCOME_SHOWN_KEY]: true }),
+    showWelcome: () => {
+      openPanel("welcome");
+      renderUi();
+    },
+    close: () => {
+      closePanel();
+      renderUi();
+    },
+    reloadProjects: () => projectsController.load(),
+    openProject,
+    notify: showToast,
+  });
+
   // Keyboard (v0.12): shortcuts and Escape; see keyboardHandlers.ts.
   const keyboardBindings = createKeyboardHandlers({
     rootEl: dom.rootEl,
@@ -314,6 +336,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           onUntick: (itemId) => itemsController.toggleSelection(itemId),
           controller: packController,
         },
+        welcomeController,
       }),
     );
 
@@ -485,7 +508,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // INITIAL RENDER + LOAD
   // ----------------------------------------------------------
   renderUi();
-  void projectsController.load();
+  // The welcome decides once projects are known (empty workspace only).
+  void projectsController.load().then(() => welcomeController.maybeShow(getProjects()));
 
   // ----------------------------------------------------------
   // CLEANUP

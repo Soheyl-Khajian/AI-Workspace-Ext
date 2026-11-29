@@ -1,0 +1,108 @@
+/* src/ui/styles/panels/welcome.css */
+/*
+  First-run welcome (v0.12; ui/features/welcome/WelcomePanel.tsx).
+  Buttons share the grouped rules in buttons.css (DEDUPE RULE).
+  Performance rules apply (styles.test.ts).
+*/
+
+.aiw-welcome-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-md);
+  color: var(--aiw-text);
+  font-size: var(--aiw-fs-md);
+  line-height: 1.5;
+}
+
+.aiw-welcome-lead {
+  margin: 0;
+  color: var(--aiw-text-muted);
+}
+
+.aiw-welcome-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-sm);
+}
+
+.aiw-welcome-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--aiw-space-md);
+  padding: var(--aiw-space-md);
+  border-radius: var(--aiw-radius-row);
+  background: var(--aiw-surface-row);
+}
+
+/* The step number wears the orb: brand fill, round. */
+.aiw-welcome-step-number {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--aiw-accent);
+  color: var(--aiw-on-accent);
+  font-size: var(--aiw-fs-sm);
+  font-weight: 700;
+}
+
+.aiw-welcome-shortcuts {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.aiw-welcome-shortcut {
+  display: flex;
+  align-items: baseline;
+  gap: var(--aiw-space-md);
+}
+
+.aiw-welcome-shortcut dt {
+  flex-shrink: 0;
+  width: 112px;
+}
+
+.aiw-welcome-shortcut dd {
+  margin: 0;
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-welcome-shortcut kbd {
+  padding: 2px 6px;
+  border-radius: var(--aiw-radius-sm);
+  border: 1px solid var(--aiw-edge);
+  background: var(--aiw-surface-control);
+  color: var(--aiw-text);
+  font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.aiw-welcome-note {
+  margin: 0;
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-welcome-actions {
+  flex-shrink: 0;
+  display: flex;
+  gap: var(--aiw-space-xs);
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  border-top: 1px solid var(--aiw-separator);
+}
+
+.aiw-welcome-actions > .aiw-welcome-sample {
+  flex: 1;
+  min-height: 44px;
+}
+
+.aiw-welcome-actions > .aiw-welcome-empty {
+  min-height: 44px;
+}

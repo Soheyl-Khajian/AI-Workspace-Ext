@@ -32,6 +32,8 @@ import { ItemsPanel } from "../features/items/ItemsPanel";
 import { ProjectsPanel } from "../features/projects/ProjectsPanel";
 import { SearchPanel } from "../features/search/SearchPanel";
 import { ContextPackPanel } from "../features/pack/ContextPackPanel";
+import { WelcomePanel } from "../features/welcome/WelcomePanel";
+import type { WelcomeController } from "../features/welcome/welcomeController";
 import type { PackController } from "../features/pack/packController";
 import type { Item } from "../../models/item";
 
@@ -57,6 +59,7 @@ type Props = {
     onUntick: (itemId: string) => void;
     controller: PackController;
   };
+  welcomeController: WelcomeController;
 };
 
 export function ReactPanelHost({
@@ -73,6 +76,7 @@ export function ReactPanelHost({
   requestRender,
   chat,
   pack,
+  welcomeController,
 }: Props) {
   return (
     <div data-aiw-react="ready">
@@ -100,6 +104,9 @@ export function ReactPanelHost({
           requestRender={requestRender}
           chat={chat}
         />
+      ) : null}
+      {activePanel === "welcome" ? (
+        <WelcomePanel welcomeController={welcomeController} />
       ) : null}
       {activePanel === "pack" ? (
         <ContextPackPanel

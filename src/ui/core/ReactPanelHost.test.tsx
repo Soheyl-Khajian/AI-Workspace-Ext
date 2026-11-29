@@ -75,6 +75,11 @@ function createHostProps() {
         insertLastPack: vi.fn().mockResolvedValue(undefined),
       },
     },
+    welcomeController: {
+      maybeShow: vi.fn().mockResolvedValue(undefined),
+      createSampleProject: vi.fn().mockResolvedValue(undefined),
+      startEmpty: vi.fn(),
+    },
   };
 }
 
