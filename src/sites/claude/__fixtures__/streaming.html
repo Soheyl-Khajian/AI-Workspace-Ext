@@ -1,0 +1,37 @@
+<!--
+  HAND-WRITTEN FIXTURE — not captured from a real page; contains no user data.
+  Models claude.ai while a reply is still being written (November 2026):
+  the row is data-is-streaming="true" and the composer shows a Stop button.
+-->
+<!doctype html>
+<html>
+<head><title>Claude</title></head>
+<body>
+<div role="main">
+  <div role="feed" aria-label="Chat messages">
+    <div role="article" data-turn-key="turn-1">
+      <div data-testid="user-message"><p class="whitespace-pre-wrap">First question</p></div>
+    </div>
+    <div role="article" data-turn-key="turn-1-hub-reply">
+      <div data-is-streaming="false">
+        <div data-testid="assistant-message"><div class="standard-markdown"><p>First answer.</p></div></div>
+      </div>
+    </div>
+    <div role="article" data-turn-key="turn-2">
+      <div data-testid="user-message"><p class="whitespace-pre-wrap">Write an essay about sorting.</p></div>
+    </div>
+    <div role="article" data-turn-key="turn-2-hub-reply" aria-label="Currently streaming message">
+      <div data-is-streaming="true" data-perf-row-streaming="true">
+        <div data-testid="assistant-message">
+          <div class="standard-markdown"><p>Sorting is one of the oldest problems in computing, and</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div data-cds="ChatComposer">
+    <div data-cds="ChatComposerEditor"><div contenteditable="true" role="textbox"><p></p></div></div>
+    <button data-testid="chat-input-stop" aria-label="Stop response"><svg></svg></button>
+  </div>
+</div>
+</body>
+</html>

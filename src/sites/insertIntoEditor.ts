@@ -1,0 +1,98 @@
+// src/sites/insertIntoEditor.ts
+// ------------------------------------------------------------
+// INSERT TEXT INTO A CHAT SITE'S PROMPT BOX
+// ------------------------------------------------------------
+//
+// The prompt boxes are rich-text editors (ProseMirror on ChatGPT,
+// Claude's own editor, Quill on Gemini). Setting .value or innerHTML
+// does nothing useful: the editor keeps its own model of the text
+// and overwrites the DOM. Text has to go in through the editor's own
+// input handling:
+//
+// 1. focus the editor with the caret at the end
+// 2. dispatch a synthetic `paste` carrying text/plain. All three
+//    editors handle paste and keep line breaks.
+// 3. only if NO editor code handled the paste (not defaultPrevented):
+//    document.execCommand("insertText"), i.e. simulated typing
+// 4. verify the text actually appeared; never report success when
+//    nothing changed
+//
+// If the paste WAS handled but the text never appeared, step 3 is
+// skipped on purpose: the editor may still be applying it, and a
+// second insertion would duplicate the text. The caller falls back
+// to the clipboard instead.
+// ------------------------------------------------------------
+
+const VERIFY_TIMEOUT_MS = 500;
+const VERIFY_INTERVAL_MS = 25;
+
+// Compare with ALL whitespace removed: editors render each line as its
+// own <p>, so the editor's textContent has no line breaks at all
+// ("```pythondef f():"). Found on live Gemini (Quill).
+const normalize = (text: string) => text.replace(/\s+/g, "");
+
+function placeCaretAtEnd(editor: HTMLElement): void {
+  editor.focus();
+  const selection = editor.ownerDocument.getSelection();
+  if (!selection) return;
+  const range = editor.ownerDocument.createRange();
+  range.selectNodeContents(editor);
+  range.collapse(false);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function makePasteEvent(text: string): Event {
+  // DataTransfer/ClipboardEvent exist in Chrome; the fallback keeps
+  // the same shape for environments without them (tests).
+  if (typeof DataTransfer === "function" && typeof ClipboardEvent === "function") {
+    const data = new DataTransfer();
+    data.setData("text/plain", text);
+    return new ClipboardEvent("paste", {
+      clipboardData: data,
+      bubbles: true,
+      cancelable: true,
+    });
+  }
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: { getData: (type: string) => (type === "text/plain" ? text : "") },
+  });
+  return event;
+}
+
+async function landed(
+  editor: HTMLElement,
+  before: string,
+  text: string,
+): Promise<boolean> {
+  // A long text may be shown abbreviated or wrapped; its opening is
+  // enough to prove it went in.
+  const probe = normalize(text).slice(0, 80);
+  const deadline = Date.now() + VERIFY_TIMEOUT_MS;
+  for (;;) {
+    const now = normalize(editor.textContent ?? "");
+    if (now !== before && now.includes(probe)) return true;
+    if (Date.now() >= deadline) return false;
+    await new Promise((resolve) => setTimeout(resolve, VERIFY_INTERVAL_MS));
+  }
+}
+
+export async function insertIntoEditor(
+  editor: HTMLElement,
+  text: string,
+): Promise<boolean> {
+  if (!text.trim()) return false;
+  const before = normalize(editor.textContent ?? "");
+
+  placeCaretAtEnd(editor);
+
+  const paste = makePasteEvent(text);
+  editor.dispatchEvent(paste);
+  if (await landed(editor, before, text)) return true;
+  if (paste.defaultPrevented) return false;
+
+  placeCaretAtEnd(editor);
+  editor.ownerDocument.execCommand("insertText", false, text);
+  return landed(editor, before, text);
+}

@@ -91,6 +91,19 @@ import { resetSearchDraftState } from "../features/search/searchDraftState";
 
 import { showToast } from "../shared/showToast";
 
+import type { ChatBridge } from "./types";
+import { adapterForPage } from "../../sites/registry";
+import { SITE_LABELS } from "../../models/site";
+import { createSaveOverlay } from "../features/chat/saveOverlay";
+import { startHealthMonitor } from "../features/chat/adapterHealth";
+import { createDevAdapterCheck } from "../features/chat/devAdapterCheck";
+import {
+  insertIntoChat,
+  saveCodeBlock,
+  saveConversation,
+  saveMessage,
+} from "../features/chat/chatActions";
+
 export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   // CONSTRUCTION (dom → controllers → handler factories)
@@ -152,6 +165,42 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     confirmDestructive: (message) => window.confirm(message),
   });
 
+  // Chat-site wiring (v0.10). The adapter is the page's only door
+  // into the chat; null on a site without one, in which case the
+  // hover save button and the panels' chat actions simply don't
+  // exist. Everything chat-related is built from it HERE, so no
+  // panel imports the chat feature.
+  const adapter = adapterForPage();
+  const saveOverlay = adapter
+    ? createSaveOverlay({
+        rootEl: dom.rootEl,
+        adapter,
+        onSaveMessage: (message) => saveMessage(adapter, message),
+        onSaveCode: (message, block) => saveCodeBlock(adapter, message, block),
+      })
+    : null;
+  const stopHealthMonitor = adapter
+    ? startHealthMonitor({ adapter, rootEl: dom.rootEl, orbButtonEl: dom.orbButtonEl })
+    : null;
+  // Development builds only: release builds define __AIW_DEV__ as
+  // false and esbuild drops this branch (and the module) entirely.
+  const devAdapterCheck =
+    __AIW_DEV__ && adapter ? createDevAdapterCheck({ adapter, rootEl: dom.rootEl }) : null;
+  const chat: ChatBridge | null = adapter
+    ? {
+        siteLabel: SITE_LABELS[adapter.site],
+        canSaveConversation: () => {
+          try {
+            return adapter.isConversationPage() && adapter.listMessages().length > 0;
+          } catch {
+            return false;
+          }
+        },
+        saveConversation: () => saveConversation(adapter),
+        insert: (text) => insertIntoChat(adapter, text),
+      }
+    : null;
+
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
     orbButtonEl: dom.orbButtonEl,
@@ -205,6 +254,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         resolveProjectName,
         hasActiveInlineEdit,
         requestRender: renderUi,
+        chat,
       }),
     );
 
@@ -356,6 +406,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   const eventBindings: EventBinding[] = [
     ...orbBindings,
+    ...(saveOverlay?.bindings ?? []),
+    ...(devAdapterCheck?.bindings ?? []),
     [
       document,
       WORKSPACE_CHANGED_EVENT,
@@ -382,6 +434,9 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     }
 
     root.unmount();
+    saveOverlay?.destroy();
+    stopHealthMonitor?.();
+    devAdapterCheck?.destroy();
 
     // The auto-backup controller's bus subscription and pagehide
     // listener never entered the bindings table (they are not DOM

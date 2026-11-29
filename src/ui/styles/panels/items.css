@@ -157,6 +157,7 @@
 .aiw-create-item-title,
 .aiw-create-item-submit,
 .aiw-item-detail-title,
+.aiw-item-detail-insert,
 .aiw-item-detail-save {
   min-height: 44px;
 }

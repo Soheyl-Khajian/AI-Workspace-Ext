@@ -21,7 +21,8 @@ A Chrome MV3 extension (TypeScript + React, bundled with esbuild) that injects a
 Requires Node 22, the version CI uses.
 
 ```bash
-npm run build        # one-off build into dist/ (wipes dist/ first)
+npm run build        # one-off DEVELOPMENT build into dist/ (wipes dist/ first)
+npm run build:release  # what ships: __AIW_DEV__ = false, dev-only tools compiled out
 npm run watch        # rebuild on change
 npm run typecheck    # tsc --noEmit (there is no linter)
 npm test             # vitest run (all tests)
@@ -31,7 +32,7 @@ npx vitest run -t "partial test name"      # single test by name
 
 CI (`.github/workflows/ci.yml`) runs typecheck, then test, then build. To try the extension, load the repo root as an unpacked extension in `chrome://extensions`; `manifest.json` points into `dist/`. `dist/` is not tracked.
 
-**Testing notes:** tests default to the node environment. React component tests opt in to jsdom with a `/** @vitest-environment jsdom */` pragma at the top of the file. Storage tests `import "fake-indexeddb/auto"` and use a fresh `IDBFactory` per test. Vitest runs with `silent: "passed-only"`, so console output appears only for failing tests.
+**Testing notes:** tests default to the node environment. Fixture files load with `?raw` imports (see `src/test/raw-imports.d.ts`). React component tests opt in to jsdom with a `/** @vitest-environment jsdom */` pragma at the top of the file. Storage tests `import "fake-indexeddb/auto"` and use a fresh `IDBFactory` per test. Vitest runs with `silent: "passed-only"`, so console output appears only for failing tests.
 
 ## Architecture
 
@@ -83,6 +84,21 @@ Rules the code enforces through structure:
 - Anything that must survive a re-render, including half-typed input, belongs in a state module, not in the DOM or in local React state that a re-render could reset. The DOM is a disposable projection.
 - **Features don't import sibling features' state.** For example, items must not import `projectsState`. Cross-feature data is passed in as props or callbacks from `floatingController`/`renderUi`. `captureHandler` is the deliberate exception, because it reads selection state and project state to pick the target project.
 - After an external change, the UI syncs through document events. A capture reloads projects and dispatches `aiw:projects-updated`. A change from another tab, or from the migration, dispatches `aiw:workspace-changed`; `floatingController` then reloads projects and the selected project's items, keeping selection and drafts. Neither event counts as a mutation.
+
+### Chat sites (adapters)
+
+Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`src/sites/types.ts`), chosen by hostname in `src/sites/registry.ts`.
+- **Per-site config:** each site's `src/sites/<site>/selectors.ts` is a `SiteConfig` of selectors and a few small functions. Message, role, streaming, code-block, exclusion and prompt-box hooks all live there, and a comment at the top lists what was observed on the live site. `createAdapter.ts` holds the shared logic, so **a site redesign is fixed in that site's `selectors.ts` only**.
+- **Markdown conversion:** `htmlToMarkdown.ts` works on a clone of the message and never on the page. It uses Turndown + GFM. Code blocks are swapped for the adapter's raw code, and KaTeX goes through placeholder tokens, because Turndown escapes backslashes.
+- **Inserting text:** `insertIntoEditor.ts` sends a synthetic paste, falls back to `execCommand("insertText")` only when nothing handled the paste, and verifies the result with whitespace removed (editors make one `<p>` per line). It **never retries a paste that was handled**, which prevents duplicate text.
+- **Fixtures** in `src/sites/<site>/__fixtures__/` are **hand-written** models of each page. They are not captures: the owner's rule is that nothing captured on their machine goes into the repo. `adapters.test.ts` runs one shared contract against all three sites.
+- **UI** (`src/ui/features/chat/`):
+  - `saveOverlay.ts` is the hover Save / Save code button. It lives in our shadow root, positioned beside `message.contentEl`, and never inserts into the page.
+  - `chatActions.ts` holds the save and insert workflows on top of `capture/saveToWorkspace.ts`, the one rule for where saves go (selected project, else Inbox).
+  - `adapterHealth.ts` provides the orb's degraded dot.
+  - `devAdapterCheck.ts` is the Alt+Shift+A report, compiled in only when `__AIW_DEV__` is true.
+- **Getting chat actions to panels:** panels receive them as a `ChatBridge` prop from `floatingController`. They never import the chat feature.
+- **Live verification:** logged-out Gemini is reachable from headless Chrome (CDP `Extensions.loadUnpacked`), but it allows only one prompt per session and shows a cookie dialog in EU profiles. ChatGPT and Claude show headless Chrome a Cloudflare check, so they need the owner's manual test.
 
 ### Auto-backup pipeline
 

@@ -59,6 +59,7 @@ function createHostProps() {
     resolveProjectName: () => "Untitled project",
     hasActiveInlineEdit: () => false,
     requestRender: vi.fn(),
+    chat: null,
   };
 }
 

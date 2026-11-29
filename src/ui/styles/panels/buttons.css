@@ -62,6 +62,8 @@
 ------------------------------------------------------------ */
 
 .aiw-build-context,
+.aiw-save-chat,
+.aiw-item-detail-insert,
 .aiw-backup-export {
   padding: var(--aiw-space-sm) var(--aiw-space-lg);
   border-radius: var(--aiw-radius-control);
@@ -82,17 +84,23 @@
 }
 
 .aiw-build-context:hover,
+.aiw-save-chat:hover,
+.aiw-item-detail-insert:hover,
 .aiw-backup-export:hover {
   background: var(--aiw-accent-soft-hover);
   transform: translateY(-1px);
 }
 
 .aiw-build-context:active,
+.aiw-save-chat:active,
+.aiw-item-detail-insert:active,
 .aiw-backup-export:active {
   transform: scale(0.97);
 }
 
 .aiw-build-context:focus-visible,
+.aiw-save-chat:focus-visible,
+.aiw-item-detail-insert:focus-visible,
 .aiw-backup-export:focus-visible {
   outline: none;
   box-shadow: var(--aiw-focus-ring);

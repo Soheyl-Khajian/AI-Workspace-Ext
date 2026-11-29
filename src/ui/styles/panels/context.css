@@ -16,6 +16,7 @@
 .aiw-build-context-bar {
   display: flex;
   flex-shrink: 0;
+  gap: var(--aiw-space-sm);
 }
 
 /* ------------------------------------------------------------

@@ -1,0 +1,94 @@
+/* src/ui/styles/panels/overlay.css */
+/*
+  Hover save button beside chat messages and code blocks
+  (see ui/features/chat/saveOverlay.ts). Positioned by script with
+  top/left in viewport pixels; this file only styles it.
+
+  It must stay small and calm: it appears on every hover over a
+  message, so it uses the same glass pill as the orb actions and
+  toast rather than an accent fill.
+*/
+
+.aiw-save-overlay {
+  position: fixed;
+  z-index: 2;
+
+  /* The floating root is pointer-events: none; the button opts in. */
+  pointer-events: auto;
+
+  padding: var(--aiw-space-xs) var(--aiw-space-md);
+  border-radius: var(--aiw-radius-pill);
+  background: var(--aiw-surface-float);
+  backdrop-filter: var(--aiw-blur);
+  -webkit-backdrop-filter: var(--aiw-blur);
+  border: 1px solid var(--aiw-border-strong);
+  box-shadow: var(--aiw-shadow-float);
+
+  color: var(--aiw-text);
+  font: inherit;
+  font-size: var(--aiw-fs-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+
+  transition:
+    background var(--aiw-dur-fast) var(--aiw-ease),
+    box-shadow var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-save-overlay[hidden] {
+  display: none;
+}
+
+.aiw-save-overlay:hover:not(:disabled) {
+  background: var(--aiw-surface-float-hover);
+  box-shadow: var(--aiw-shadow-float-hover);
+}
+
+.aiw-save-overlay:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}
+
+.aiw-save-overlay:disabled {
+  cursor: default;
+  color: var(--aiw-text-muted);
+}
+
+/*
+  Adapter health (ui/features/chat/adapterHealth.ts): when the site's
+  page can't be read, a small dot on the orb. The orb's tooltip says
+  why. Quiet on purpose: it signals, it doesn't interrupt.
+*/
+#aiw-floating-root[data-adapter-health="degraded"] #aiw-orb-button::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--aiw-danger);
+  border: 2px solid var(--aiw-surface-panel);
+}
+
+/* Dev-only adapter check report (Alt+Shift+A, development builds). */
+.aiw-dev-report {
+  position: fixed;
+  top: var(--aiw-space-lg);
+  left: var(--aiw-space-lg);
+  z-index: 3;
+  max-width: min(560px, calc(100vw - 2 * var(--aiw-space-lg)));
+  margin: 0;
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  pointer-events: auto;
+  cursor: pointer;
+  white-space: pre-wrap;
+
+  background: var(--aiw-surface-panel);
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+  box-shadow: var(--aiw-shadow-panel);
+  color: var(--aiw-text);
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}

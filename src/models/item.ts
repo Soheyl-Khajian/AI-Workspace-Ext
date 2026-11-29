@@ -1,11 +1,30 @@
 // src/models/item.ts
-export const ITEM_TYPES = ["note", "snippet", "task", "link"] as const;
+import type { SiteId } from "./site";
+
+export const ITEM_TYPES = [
+  "note",
+  "snippet",
+  "task",
+  "link",
+  "conversation",
+] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 export type ItemMeta = {
+  /** Title of the page the item came from (for chats: the conversation title). */
   sourceTitle?: string;
+  /** URL of the page the item came from (for chats: the conversation URL). */
   sourceUrl?: string;
-  createdFrom: "manual" | "selection" | "link";
+  /** How the item was made. "message" | "code" | "conversation" since v0.10. */
+  createdFrom:
+    | "manual"
+    | "selection"
+    | "link"
+    | "message"
+    | "code"
+    | "conversation";
+  /** Which chat site it was saved from, when it came from one (v0.10). */
+  site?: SiteId;
 };
 
 export type Item = {

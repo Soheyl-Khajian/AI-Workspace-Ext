@@ -223,4 +223,25 @@ describe("parseBackup", () => {
 
     expect(result).toEqual(backup);
   });
+
+  // v0.10: conversation items saved from a chat site round-trip,
+  // provenance (meta.site) included.
+  it("accepts conversation items with chat provenance", () => {
+    const backup = makeValidBackup({
+      items: [
+        {
+          ...makeValidItem(),
+          type: "conversation",
+          meta: {
+            createdFrom: "conversation",
+            site: "claude",
+            sourceUrl: "https://claude.ai/chat/x",
+            sourceTitle: "A chat",
+          },
+        },
+      ],
+    });
+
+    expect(parseBackup(JSON.stringify(backup))).toEqual(backup);
+  });
 });

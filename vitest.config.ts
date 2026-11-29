@@ -15,6 +15,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Same build-time constant esbuild defines (build.mjs).
+  define: { __AIW_DEV__: "true" },
   test: {
     silent: "passed-only",
     // Storage calls go client -> in-process server in tests; see the file.

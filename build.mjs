@@ -15,6 +15,11 @@ import path from "path";
 // Check if the --watch flag is used
 const watch = process.argv.includes("--watch");
 
+// --release: the build that ships (release.yml). Development-only
+// code behind __AIW_DEV__ (e.g. the Alt+Shift+A adapter check) is
+// compiled out of it entirely.
+const release = process.argv.includes("--release");
+
 // Set paths for input and output
 const entryPoints = [
   "src/content/bootstrap.ts",
@@ -38,6 +43,7 @@ const ctx = await esbuild.context({
     ".ts": "ts", // Handle TypeScript syntax
   },
   jsx: "automatic",
+  define: { __AIW_DEV__: String(!release) },
   plugins: [],
 });
 

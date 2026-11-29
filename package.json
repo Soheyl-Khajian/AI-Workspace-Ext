@@ -1,12 +1,13 @@
 {
   "name": "AI Workspace",
-  "version": "0.9.0",
+  "version": "0.10.0",
   "description": "Your local AI Workspace",
   "license": "UNLICENSED",
   "author": "",
   "type": "commonjs",
   "scripts": {
     "build": "node build.mjs",
+    "build:release": "node build.mjs --release",
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -18,6 +19,7 @@
     "@types/chrome": "^0.1.36",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "@types/turndown": "^5.0.6",
     "esbuild": "^0.27.3",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^29.1.1",
@@ -26,6 +28,8 @@
   },
   "dependencies": {
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2"
   }
 }
