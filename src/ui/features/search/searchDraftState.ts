@@ -25,12 +25,19 @@
 // PRIVATE STATE
 // ------------------------------------------------------------
 
+import type { SearchFilters } from "./searchFilter";
+import { NO_FILTERS } from "./searchFilter";
+
 type SearchDraftState = {
   query: string | null;
+  // v0.12: the site/type filter chips, kept across re-renders and
+  // panel switches like the query.
+  filters: SearchFilters;
 };
 
 const state: SearchDraftState = {
   query: null,
+  filters: NO_FILTERS,
 };
 
 // ------------------------------------------------------------
@@ -53,6 +60,15 @@ export function clearSearchQueryDraft(): void {
 // RESET
 // ------------------------------------------------------------
 
+export function getSearchFilters(): SearchFilters {
+  return state.filters;
+}
+
+export function setSearchFilters(filters: SearchFilters): void {
+  state.filters = filters;
+}
+
 export function resetSearchDraftState(): void {
   state.query = null;
+  state.filters = NO_FILTERS;
 }

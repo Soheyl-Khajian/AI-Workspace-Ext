@@ -21,9 +21,48 @@
 
 .aiw-search-bar {
   display: flex;
+  /* v0.12: input, then the two chip rows */
+  flex-direction: column;
+  gap: var(--aiw-space-xs);
   flex-shrink: 0;
   padding: var(--aiw-space-md) var(--aiw-space-lg);
   border-bottom: 1px solid var(--aiw-separator);
+}
+
+/* ---------- filter chips (v0.12) ---------- */
+
+.aiw-search-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.aiw-search-chip {
+  padding: 4px var(--aiw-space-sm);
+  border-radius: var(--aiw-radius-pill);
+  border: 1px solid var(--aiw-border);
+  background: transparent;
+  color: var(--aiw-text-muted);
+  font: inherit;
+  font-size: var(--aiw-fs-sm);
+  cursor: pointer;
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-search-chip:hover {
+  background: var(--aiw-surface-hover);
+  color: var(--aiw-text);
+}
+
+.aiw-search-chip[aria-pressed="true"] {
+  background: var(--aiw-accent);
+  border-color: var(--aiw-accent);
+  color: var(--aiw-on-accent);
+}
+
+.aiw-search-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
 }
 
 /*
@@ -35,6 +74,9 @@
   padding: 0;
   font-family: inherit;
   text-align: left;
+  /* v0.12: title over its "why it matched" line */
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .aiw-search-section-heading {
@@ -62,4 +104,17 @@
 
 .aiw-search-input {
   min-height: 44px;
+}
+
+/* Why a result matched (v0.12): type · site · project · source. */
+.aiw-search-result-meta {
+  display: block;
+  /* Tucks under the title (whose padding is md/lg) and lines up with it. */
+  margin-top: calc(-1 * var(--aiw-space-sm));
+  padding: 0 var(--aiw-space-lg) var(--aiw-space-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
 }

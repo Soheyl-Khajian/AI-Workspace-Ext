@@ -126,7 +126,7 @@ describe("SearchPanel", () => {
     // The ladder only reaches the placeholder once the snapshot
     // has landed; before that the quiet window renders nothing.
     await flushAsync();
-    expect(screen.getByText("Type to search")).not.toBeNull();
+    expect(screen.getByText("Type to search, or pick a filter")).not.toBeNull();
   });
 
   it("hydrates the input from the query draft on mount", async () => {
@@ -191,9 +191,9 @@ describe("SearchPanel", () => {
     expect(getSearchQueryDraft()).toBe("hello");
     // ...but the results region still shows the old debounced
     // query, one tick short of SEARCH_DEBOUNCE_MS (200)...
-    expect(screen.getByText("Type to search")).not.toBeNull();
+    expect(screen.getByText("Type to search, or pick a filter")).not.toBeNull();
     await flushAsync(199);
-    expect(screen.getByText("Type to search")).not.toBeNull();
+    expect(screen.getByText("Type to search, or pick a filter")).not.toBeNull();
     // ...and flips exactly when the debounce fires.
     await flushAsync(1);
     expect(screen.getByText("No results")).not.toBeNull();
@@ -230,9 +230,9 @@ describe("SearchPanel", () => {
     expect(screen.getByText("Items")).not.toBeNull();
     expect(screen.getByText("Alpha project")).not.toBeNull();
     expect(screen.getByText("alpha note")).not.toBeNull();
-    // Exactly the two result rows (the shell renders no context
-    // button on the search panel).
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    // Exactly the two result rows (filter chips are buttons too
+    // since v0.12, so count rows, not buttons).
+    expect(document.querySelectorAll(".aiw-search-result-row")).toHaveLength(2);
   });
 
   it("calls openProject with the row's project id on click", async () => {
@@ -271,6 +271,49 @@ describe("SearchPanel", () => {
     expect(getSearchQueryDraft()).toBe("");
     // After the debounce, the ladder returns to the placeholder.
     await flushAsync(200);
-    expect(screen.getByText("Type to search")).not.toBeNull();
+    expect(screen.getByText("Type to search, or pick a filter")).not.toBeNull();
+  });
+
+  // ------------------------------------------------------------
+  // v0.12 FILTERS
+  // ------------------------------------------------------------
+
+  it("browses with a filter and an empty query, showing type, site, project and source", async () => {
+    mockListProjects.mockImplementation(async () => [
+      { id: "p1", name: "Trips", createdAt: 1 },
+    ]);
+    mockListAllItems.mockImplementation(async () => [
+      {
+        id: "i1",
+        projectId: "p1",
+        type: "snippet",
+        title: "Hotel list",
+        content: "x",
+        createdAt: 2,
+        meta: { createdFrom: "message", site: "claude", sourceTitle: "Lisbon plans" },
+      },
+      {
+        id: "i2",
+        projectId: "p1",
+        type: "note",
+        title: "Packing",
+        content: "y",
+        createdAt: 1,
+        meta: { createdFrom: "manual" },
+      },
+    ]);
+    render(<SearchPanel openProject={vi.fn()} />);
+    await flushAsync();
+
+    fireEvent.click(screen.getByText("Claude"));
+    await flushAsync();
+
+    const rows = document.querySelectorAll(".aiw-search-result-row");
+    expect(rows).toHaveLength(1);
+    expect(rows[0].textContent).toContain("Hotel list");
+    expect(rows[0].querySelector(".aiw-search-result-meta")?.textContent).toBe(
+      "snippet · Claude · Trips · “Lisbon plans”",
+    );
+    expect(screen.getByText("Claude").getAttribute("aria-pressed")).toBe("true");
   });
 });
