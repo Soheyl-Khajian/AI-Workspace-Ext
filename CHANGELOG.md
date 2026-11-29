@@ -8,6 +8,25 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-11-29
+
+### Fixed
+
+- **The Save button sits next to the text again.** It now appears
+  beside the line you're pointing at, just right of the paragraph or
+  list item, and inside the bottom-right corner of code blocks and
+  tables. Before, on ChatGPT and Claude it could land at the top of
+  the screen, and on Gemini at the far right of the panel.
+- **The Save button no longer freezes after scrolling.** Scrolling
+  while it was visible stopped it from ever updating until the page
+  was reloaded.
+- **The Save button no longer vanishes when a reply finishes.** The
+  sites replace a reply's elements when it's done; the button now
+  follows what's under the pointer.
+- **A wrapper around messages is never mistaken for a message.** On a
+  page where a container carried the same marker as the messages, the
+  whole conversation could be treated as one message.
+
 ## [0.10.0] - 2026-11-29
 
 ### Added
