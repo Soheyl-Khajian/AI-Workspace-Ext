@@ -109,6 +109,17 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
   - `OPEN_CHAT_WITH_PACK` opens the site's new-chat URL in a new tab and keeps the text in `chrome.storage.session` for 60 seconds, keyed by that tab's ID.
   - The new tab's `content/receivePendingPack.ts` sends `TAKE_PENDING_PACK` once. It then waits up to 15 seconds for the prompt box and inserts the text. Nothing is ever sent.
 
+### Daily-use polish (v0.12)
+
+- **Shortcuts:** `manifest.json` `commands` (toggle-orb, save-selection, insert-pack) go to the service worker (`background/commands.ts`), which only forwards `RUN_COMMAND` to the tab. In the tab:
+  - `bootstrap` handles save-selection itself, through the right-click capture path.
+  - The other two become the `aiw:shortcut` document event, handled in `ui/core/keyboardHandlers.ts`. That module also owns Escape: it acts only when the event comes from inside our UI, and never during an inline edit. Panels that use Escape themselves call `stopPropagation`.
+  - `commands.test.ts` keeps the manifest and the code in step.
+- **Alt+Shift+P** reads `aiw_last_pack_project` from `chrome.storage.local`, set when a pack view is shown. It inserts the standing context: instructions plus pinned items.
+- **Search:** `filterWorkspace(query, projects, items, filters)`. With a filter set, an empty query browses. The source title is searchable because result rows show it.
+- **Transcripts:** the format is defined once in `ui/shared/transcript.ts` (`formatTranscript` / `parseTranscript`, which round-trip exactly). Chat saves write it; Split and Trim read it. Trim state lives in `items/itemsTrimState.ts`.
+- **Welcome:** `features/welcome/`. It appears only when there are no projects and `aiw_welcome_shown` is unset, and it's marked as shown when it appears. The sample project reloads projects before opening.
+
 ### Auto-backup pipeline
 
 The pieces are kept separate on purpose:

@@ -8,6 +8,31 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-30
+
+### Added
+
+- **Keyboard shortcuts**: **Alt+Shift+O** opens or closes the orb,
+  **Alt+Shift+S** saves the selected text, **Alt+Shift+P** puts the
+  instructions and pinned items of the project whose pack you last
+  built into the chat's prompt box (nothing is sent). Change them at
+  chrome://extensions/shortcuts.
+- **Escape** inside the extension closes the open menu, then the
+  panel, then the orb. Escape in the site's own page is left alone.
+- **Search filters**: by site (ChatGPT, Claude, Gemini, or "Not from a
+  chat") and by item type. With a filter picked, results show without
+  typing. Results now show each item's type, site, project and source.
+- **Split a saved conversation** into one item per message, keeping
+  the conversation, or **Trim** it by removing messages.
+- **First-run welcome**: on an empty workspace, a short guide to the
+  extension and its shortcuts, with an optional sample project to try
+  the context pack straight away.
+
+### Fixed
+
+- Text saved with right-click (and now Alt+Shift+S) records which chat
+  site it came from, so the site filter finds it.
+
 ## [0.11.0] - 2026-11-30
 
 ### Added
