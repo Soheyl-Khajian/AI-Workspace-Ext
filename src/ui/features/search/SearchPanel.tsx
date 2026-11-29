@@ -25,12 +25,41 @@ import type { Item } from "../../../models/item";
 import type { ReactNode } from "react";
 import { useState, useEffect } from "react";
 
-import { getSearchQueryDraft, setSearchQueryDraft } from "./searchDraftState";
+import {
+  getSearchFilters,
+  getSearchQueryDraft,
+  setSearchFilters,
+  setSearchQueryDraft,
+} from "./searchDraftState";
 import { FloatingPanelShell } from "../../shared/FloatingPanelShell";
 import { PanelState } from "../../shared/PanelState";
 import { listAllItems, listProjects } from "../../../storage";
 import { toErrorMessage } from "../../shared/toErrorMessage";
-import { filterWorkspace } from "./searchFilter";
+import {
+  filterWorkspace,
+  hasActiveFilters,
+  type SearchFilters,
+  type SiteFilter,
+  type TypeFilter,
+} from "./searchFilter";
+import { SITE_IDS, SITE_LABELS } from "../../../models/site";
+import { ITEM_TYPES } from "../../../models/item";
+
+const SITE_CHIPS: { value: SiteFilter; label: string }[] = [
+  { value: "any", label: "Any site" },
+  ...SITE_IDS.map((site) => ({ value: site, label: SITE_LABELS[site] })),
+  { value: "none", label: "Not from a chat" },
+];
+
+const TYPE_LABELS: Record<TypeFilter, string> = {
+  all: "All types",
+  note: "Notes",
+  snippet: "Snippets",
+  task: "Tasks",
+  link: "Links",
+  conversation: "Conversations",
+};
+const TYPE_CHIPS: TypeFilter[] = ["all", ...ITEM_TYPES];
 
 type Props = { openProject: (projectId: string) => void };
 
@@ -55,7 +84,13 @@ export function SearchPanel({ openProject }: Props) {
     projects: Project[];
     items: Item[];
   } | null>(null);
+  const [filters, setFilters] = useState<SearchFilters>(() => getSearchFilters());
   const [showLoadingIndicator, setShowLoadingIndicator] = useState(false);
+
+  function updateFilters(next: SearchFilters): void {
+    setFilters(next);
+    setSearchFilters(next);
+  }
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -109,14 +144,18 @@ export function SearchPanel({ openProject }: Props) {
     if (showLoadingIndicator) {
       results = <PanelState variant="loading" message="Loading..." />;
     }
-  } else if (debouncedQuery.trim() === "") {
-    results = <PanelState variant="placeholder" message="Type to search" />;
+  } else if (debouncedQuery.trim() === "" && !hasActiveFilters(filters)) {
+    results = (
+      <PanelState variant="placeholder" message="Type to search, or pick a filter" />
+    );
   } else {
     const { projects, items } = filterWorkspace(
       debouncedQuery,
       snapshot.projects,
       snapshot.items,
+      filters,
     );
+    const projectNames = new Map(snapshot.projects.map((p) => [p.id, p.name]));
 
     if (projects.length === 0 && items.length === 0) {
       results = <PanelState variant="empty" message="No results" />;
@@ -159,6 +198,18 @@ export function SearchPanel({ openProject }: Props) {
                   >
                     {item.title || "Untitled"}
                   </span>
+                  {/* Explains every match and filter: type, site,
+                      project, and the source title (it's searched). */}
+                  <span className="aiw-search-result-meta">
+                    {[
+                      item.type,
+                      item.meta.site ? SITE_LABELS[item.meta.site] : null,
+                      projectNames.get(item.projectId),
+                      item.meta.sourceTitle ? `“${item.meta.sourceTitle}”` : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
                 </button>
               ))}
             </>
@@ -184,11 +235,39 @@ export function SearchPanel({ openProject }: Props) {
             }}
             onKeyDown={(event) => {
               if (event.key === "Escape" && query !== "") {
+                // First Escape clears; it must not also close the panel.
+                event.stopPropagation();
                 setQuery("");
                 setSearchQueryDraft("");
               }
             }}
           />
+          <div className="aiw-search-chips" role="group" aria-label="Filter by site">
+            {SITE_CHIPS.map((chip) => (
+              <button
+                type="button"
+                key={chip.value}
+                className="aiw-search-chip"
+                aria-pressed={filters.site === chip.value}
+                onClick={() => updateFilters({ ...filters, site: chip.value })}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+          <div className="aiw-search-chips" role="group" aria-label="Filter by type">
+            {TYPE_CHIPS.map((type) => (
+              <button
+                type="button"
+                key={type}
+                className="aiw-search-chip"
+                aria-pressed={filters.type === type}
+                onClick={() => updateFilters({ ...filters, type })}
+              >
+                {TYPE_LABELS[type]}
+              </button>
+            ))}
+          </div>
         </div>
       }
     >

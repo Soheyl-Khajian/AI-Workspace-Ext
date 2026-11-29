@@ -16,7 +16,12 @@
 
 import type { SiteId } from "../../../models/site";
 import type { ChatBridge } from "../../core/types";
-import { setProjectInstructions } from "../../../storage";
+import {
+  listItemsByProject,
+  listProjects,
+  setProjectInstructions,
+} from "../../../storage";
+import { buildPack, packOrder } from "./buildPack";
 import { copyToClipboard } from "../../shared/copyToClipboard";
 import { toErrorMessage } from "../../shared/toErrorMessage";
 import { clearInstructionsDraft } from "./packState";
@@ -30,6 +35,11 @@ export type PackControllerDependencies = {
   chat: ChatBridge | null;
   /** Open a new chat on `site` with `text` waiting in its prompt box. */
   openNewChat: (site: SiteId, text: string) => Promise<void>;
+  /** Remember / recall the project whose pack was last built (v0.12). */
+  setLastProjectId: (projectId: string) => Promise<void>;
+  getLastProjectId: () => Promise<string | null>;
+  /** Show the Projects panel (when there's no pack to insert yet). */
+  openProjects: () => void;
 };
 
 export type PackController = {
@@ -37,6 +47,14 @@ export type PackController = {
   copy: (text: string) => Promise<void>;
   insertHere: (text: string) => Promise<void>;
   newChat: (site: SiteId, text: string) => Promise<void>;
+  /** The pack view was shown for this project (remembered for Alt+Shift+P). */
+  remember: (projectId: string) => void;
+  /**
+   * Alt+Shift+P (v0.12): put the last-built project's STANDING context
+   * (instructions + pinned items; ticks belong to the open panel) in
+   * this chat's prompt box. Nothing is sent.
+   */
+  insertLastPack: () => Promise<void>;
 };
 
 export function createPackController(deps: PackControllerDependencies): PackController {
@@ -83,5 +101,38 @@ export function createPackController(deps: PackControllerDependencies): PackCont
     }
   }
 
-  return { saveInstructions, copy, insertHere, newChat };
+  function remember(projectId: string): void {
+    void deps.setLastProjectId(projectId).catch(() => {});
+  }
+
+  async function insertLastPack(): Promise<void> {
+    try {
+      const projectId = await deps.getLastProjectId();
+      const project = projectId
+        ? (await listProjects()).find((p) => p.id === projectId)
+        : undefined;
+      if (!project) {
+        deps.openProjects();
+        deps.notify(
+          "Build a project's pack once (Build context); then Alt+Shift+P puts it in any chat",
+        );
+        return;
+      }
+      const items = await listItemsByProject(project.id);
+      const text = buildPack({
+        projectName: project.name,
+        instructions: project.instructions,
+        items: packOrder(items, []),
+      });
+      if (!text) {
+        deps.notify(`"${project.name}" has no instructions or pinned items yet`);
+        return;
+      }
+      await insertHere(text);
+    } catch (error) {
+      deps.notify(toErrorMessage(error, "Couldn't insert the pack."));
+    }
+  }
+
+  return { saveInstructions, copy, insertHere, newChat, remember, insertLastPack };
 }

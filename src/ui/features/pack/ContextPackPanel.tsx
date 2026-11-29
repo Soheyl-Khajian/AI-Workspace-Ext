@@ -17,7 +17,7 @@
 //   re-render never loses them; the pack text uses what you see
 // ------------------------------------------------------------
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Item } from "../../../models/item";
 import type { Project } from "../../../models/project";
 import { SITE_IDS, SITE_LABELS } from "../../../models/site";
@@ -89,6 +89,12 @@ function PackView({
   const [instructions, setInstructions] = useState(
     () => getInstructionsDraft(project.id) ?? project.instructions ?? "",
   );
+
+  // v0.12: this is now "the project whose pack you last built", the
+  // one Alt+Shift+P inserts.
+  useEffect(() => {
+    packController.remember(project.id);
+  }, [packController, project.id]);
 
   const ordered = packOrder(items, tickedIds, getSessionOrder(project.id));
   const text = buildPack({ projectName: project.name, instructions, items: ordered });

@@ -14,6 +14,8 @@
 //   supported tab when a call changed the workspace
 // - answer LEGACY_MIGRATE (the one-time move of a pre-v0.9
 //   chatgpt.com workspace; see legacyMigration.ts)
+// - forward keyboard shortcuts to the tab they were pressed in
+//   (v0.12; see commands.ts)
 // - answer OPEN_CHAT_WITH_PACK / TAKE_PENDING_PACK (v0.11: open a new
 //   chat with a context pack waiting; see pendingPacks.ts)
 //
@@ -54,6 +56,7 @@ import {
   type LegacyMigrationFlag,
 } from "./legacyMigration";
 import { SUPPORTED_SITE_PATTERNS } from "./sites";
+import { routeCommand } from "./commands";
 import {
   openChatWithPack,
   takePendingPack,
@@ -261,3 +264,14 @@ chrome.runtime.onMessage.addListener(
     return undefined;
   },
 );
+
+// ------------------------------------------------------------
+// KEYBOARD SHORTCUTS (v0.12; rules in commands.ts)
+// ------------------------------------------------------------
+chrome.commands.onCommand.addListener((command, tab) => {
+  void routeCommand(command, tab?.id, {
+    activeTabId: async () =>
+      (await chrome.tabs.query({ active: true, currentWindow: true }))[0]?.id,
+    sendToTab: (tabId, message) => chrome.tabs.sendMessage(tabId, message),
+  });
+});

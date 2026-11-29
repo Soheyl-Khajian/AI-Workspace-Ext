@@ -59,6 +59,8 @@ import {
   toggleItemSelection,
 } from "./itemSelectionState";
 import { clearCreateItemDraft, clearItemDetailDraft } from "./itemsDraftState";
+import { parseTranscript } from "../../shared/transcript";
+import { titleFrom } from "../../../sites/text";
 
 
 // ------------------------------------------------------------
@@ -100,6 +102,11 @@ export type ItemsController = {
     title?: string,
     content?: string,
   ) => Promise<void>;
+  /**
+   * Split a saved conversation into one snippet per message, in the
+   * same project (v0.12). The conversation itself is kept.
+   */
+  splitConversation: (item: Item, transcriptText: string) => Promise<void>;
   /** Pin (always in the context pack) or unpin an item. */
   setPinned: (itemId: string, pinned: boolean) => Promise<void>;
   moveItem: (
@@ -308,6 +315,46 @@ export function createItemsController(
   }
 
   // ----------------------------------------------------------
+  // SPLIT CONVERSATION WORKFLOW (v0.12)
+  //
+  // Non-destructive by decision: every message becomes its own
+  // snippet, carrying the conversation's provenance, and the
+  // conversation item stays as it is.
+  // ----------------------------------------------------------
+  async function splitConversation(item: Item, transcriptText: string): Promise<void> {
+    const selectedProjectId = getSelectedProjectId();
+    if (selectedProjectId === null) return;
+
+    const transcript = parseTranscript(transcriptText);
+    const messages = transcript?.messages.filter((m) => m.body.trim()) ?? [];
+    if (messages.length === 0) {
+      notify("No messages found to split");
+      return;
+    }
+
+    let created = 0;
+    try {
+      for (const message of messages) {
+        await createItem(item.projectId, "snippet", titleFrom(message.body), message.body, {
+          createdFrom: "message",
+          site: item.meta.site,
+          sourceUrl: item.meta.sourceUrl,
+          sourceTitle: item.meta.sourceTitle,
+        });
+        created += 1;
+      }
+    } catch (error) {
+      notify(toErrorMessage(error, `Split stopped after ${created} items.`));
+    }
+
+    if (created === messages.length) {
+      notify(`Split into ${created} items. The conversation is kept.`);
+    }
+    await loadItems(selectedProjectId);
+    onStateChange();
+  }
+
+  // ----------------------------------------------------------
   // PIN WORKFLOW (v0.11)
   // ----------------------------------------------------------
   async function setPinned(itemId: string, pinned: boolean): Promise<void> {
@@ -362,6 +409,7 @@ export function createItemsController(
     create,
     updateItem,
     moveItem,
+    splitConversation,
     setPinned,
     deleteItem,
   };

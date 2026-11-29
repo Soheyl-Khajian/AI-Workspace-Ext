@@ -19,7 +19,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { filterWorkspace } from "./searchFilter";
+import { NO_FILTERS, filterWorkspace } from "./searchFilter";
 
 import type { Item } from "../../../models/item";
 import type { Project } from "../../../models/project";
@@ -197,11 +197,10 @@ describe("searchFilter", () => {
     expect(result).toEqual({ projects: [], items: [] });
   });
 
-  it("does NOT match on meta", () => {
-    // Capture provenance is not visible in the UI yet; a match
-    // the user cannot see looks like a bug. When sourceUrl
-    // becomes visible, it graduates into the searchable set —
-    // and this test changes with it.
+  it("does NOT match on the source URL", () => {
+    // The URL isn't shown in search results; a match the user
+    // cannot see looks like a bug. (The source TITLE is shown since
+    // v0.12, and graduated into the searchable set: see below.)
     const projects = [makeProject()];
     const items = [
       makeItem({
@@ -215,5 +214,52 @@ describe("searchFilter", () => {
     const result = filterWorkspace("chatgpt", projects, items);
 
     expect(result).toEqual({ projects: [], items: [] });
+  });
+
+  // ------------------------------------------------------------
+  // v0.12: source title and filters
+  // ------------------------------------------------------------
+
+  describe("v0.12 filters", () => {
+    const fromClaude = makeItem({
+      id: "c",
+      title: "Pasta notes",
+      type: "snippet",
+      meta: { createdFrom: "message", site: "claude", sourceTitle: "Dinner ideas" },
+    });
+    const fromGemini = makeItem({
+      id: "g",
+      title: "Risotto",
+      type: "conversation",
+      meta: { createdFrom: "conversation", site: "gemini" },
+    });
+    const manual = makeItem({ id: "m", title: "Pasta shopping", type: "note" });
+    const items = [fromClaude, fromGemini, manual];
+    const projects = [makeProject({ name: "Pasta project" })];
+    const ids = (result: { items: { id: string }[] }) => result.items.map((i) => i.id);
+
+    it("matches the source title, which result rows show", () => {
+      expect(ids(filterWorkspace("dinner", projects, items))).toEqual(["c"]);
+    });
+
+    it("filters by site, including items not from a chat", () => {
+      expect(ids(filterWorkspace("pasta", projects, items, { site: "claude", type: "all" }))).toEqual(["c"]);
+      expect(ids(filterWorkspace("pasta", projects, items, { site: "none", type: "all" }))).toEqual(["m"]);
+    });
+
+    it("filters by type", () => {
+      expect(ids(filterWorkspace("", projects, items, { site: "any", type: "conversation" }))).toEqual(["g"]);
+    });
+
+    it("browses with an empty query when a filter is set, and hides projects", () => {
+      const result = filterWorkspace("", projects, items, { site: "any", type: "snippet" });
+      expect(ids(result)).toEqual(["c"]);
+      expect(result.projects).toEqual([]);
+      expect(filterWorkspace("pasta", projects, items, { site: "claude", type: "all" }).projects).toEqual([]);
+    });
+
+    it("still returns nothing for an empty query without filters", () => {
+      expect(filterWorkspace("  ", projects, items, NO_FILTERS)).toEqual({ projects: [], items: [] });
+    });
   });
 });

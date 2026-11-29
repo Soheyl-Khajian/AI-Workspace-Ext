@@ -25,7 +25,8 @@ import { injectFloatingAssets } from "./injectFloatingUi";
 import { runLegacyMigration } from "./runLegacyMigration";
 import { receivePendingPack } from "./receivePendingPack";
 import { adapterForPage } from "../sites/registry";
-import { WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
+import { SHORTCUT_EVENT, WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
+import { showToast } from "../ui/shared/showToast";
 import { startFloatingUi } from "../ui/core/mountManager";
 
 // Dev-only: auto-seed sample data on first run. OFF by default.
@@ -58,6 +59,23 @@ function initMessageListener(): void {
           message.sourceUrl,
           message.sourceTitle,
         );
+        break;
+      case "RUN_COMMAND":
+        // v0.12 keyboard shortcuts. Saving the selection is the same
+        // path as right-click "Save to Workspace"; the others act on
+        // the floating UI, which listens for this document event.
+        if (message.command === "save-selection") {
+          const selected = document.getSelection()?.toString().trim() ?? "";
+          if (selected) {
+            handleCaptureSelection(selected, location.href, document.title);
+          } else {
+            showToast("Select some text first, then press Alt+Shift+S");
+          }
+        } else {
+          document.dispatchEvent(
+            new CustomEvent(SHORTCUT_EVENT, { detail: message.command }),
+          );
+        }
         break;
       case "WORKSPACE_CHANGED":
         // Another tab changed the shared workspace: reload what we

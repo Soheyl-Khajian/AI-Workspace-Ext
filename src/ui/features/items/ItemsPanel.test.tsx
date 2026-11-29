@@ -26,6 +26,7 @@
 // (renderUi → root.render) by re-rendering the same element.
 // ------------------------------------------------------------
 import type { ChatBridge } from "../../core/types";
+import { endTrim } from "./itemsTrimState";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   act,
@@ -93,6 +94,7 @@ function createItemsControllerMock() {
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
     setPinned: vi.fn().mockResolvedValue(undefined),
+    splitConversation: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;
 }
@@ -137,6 +139,7 @@ describe("ItemsPanel", () => {
     clearItemSelection();
     resetSessionState();
     resetState();
+    endTrim();
   });
 
   it("shows the scope placeholder and a muted breadcrumb without a selected project", () => {
@@ -496,6 +499,88 @@ describe("ItemsPanel", () => {
     fireEvent.click(screen.getByText("Unpin"));
     await act(async () => {});
     expect(itemsController.setPinned).toHaveBeenCalledWith("i1", false);
+  });
+
+  // ------------------------------------------------------------
+  // CONVERSATION SPLIT / TRIM (v0.12)
+  // ------------------------------------------------------------
+
+  const TRANSCRIPT = [
+    "# Sorting",
+    "",
+    "Saved from Claude · https://claude.ai/chat/x",
+    "",
+    "**You:**",
+    "",
+    "Question one",
+    "",
+    "**Claude:**",
+    "",
+    "Answer one",
+    "",
+    "**You:**",
+    "",
+    "Question two",
+  ].join("\n");
+
+  function selectConversation() {
+    setSelectedProjectId("p1");
+    setSelectedItemId("i1");
+    setItems([{ ...makeItem(), type: "conversation", content: TRANSCRIPT }]);
+  }
+
+  it("offers Split and Trim only for saved conversations", () => {
+    setSelectedProjectId("p1");
+    setSelectedItemId("i1");
+    setItems([makeItem()]);
+    setup();
+    expect(screen.queryByText("Split into items")).toBeNull();
+    cleanup();
+
+    selectConversation();
+    setup();
+    expect(screen.getByText("Split into items")).toBeTruthy();
+    expect(screen.getByText("Trim…")).toBeTruthy();
+  });
+
+  it("splits what the field shows", async () => {
+    selectConversation();
+    const { itemsController } = setup();
+    fireEvent.click(screen.getByText("Split into items"));
+    await act(async () => {});
+    expect(itemsController.splitConversation).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "i1" }),
+      TRANSCRIPT,
+    );
+  });
+
+  it("trims: remove messages, then save the shorter transcript", async () => {
+    selectConversation();
+    const { itemsController, view } = setup();
+    fireEvent.click(screen.getByText("Trim…"));
+
+    const rows = view.container.querySelectorAll(".aiw-trim-row");
+    expect(rows).toHaveLength(3);
+    fireEvent.click(rows[2].querySelector(".aiw-trim-toggle")!);
+    expect(view.container.querySelectorAll(".aiw-trim-row--removed")).toHaveLength(1);
+
+    fireEvent.click(screen.getByText(/Save trimmed \(2 of 3 messages\)/));
+    await act(async () => {});
+    expect(itemsController.updateItem).toHaveBeenCalledWith(
+      "i1",
+      expect.any(String),
+      TRANSCRIPT.split("\n\n**You:**\n\nQuestion two")[0],
+    );
+    expect(view.container.querySelector(".aiw-trim-list")).toBeNull();
+  });
+
+  it("Cancel leaves trim mode without saving", () => {
+    selectConversation();
+    const { itemsController, view } = setup();
+    fireEvent.click(screen.getByText("Trim…"));
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(view.container.querySelector(".aiw-trim-list")).toBeNull();
+    expect(itemsController.updateItem).not.toHaveBeenCalled();
   });
 
   it("submits the create form with Enter in the title field", async () => {

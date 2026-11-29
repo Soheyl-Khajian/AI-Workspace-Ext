@@ -53,6 +53,8 @@ export function startHealthMonitor(deps: {
   adapter: SiteAdapter;
   rootEl: HTMLElement;
   orbButtonEl: HTMLElement;
+  /** The orb's normal tooltip, restored when the page is readable again. */
+  defaultTitle?: string;
   intervalMs?: number;
 }): () => void {
   let failures = 0;
@@ -76,7 +78,8 @@ export function startHealthMonitor(deps: {
       }
     } else if (deps.rootEl.dataset.adapterHealth === "degraded") {
       delete deps.rootEl.dataset.adapterHealth;
-      deps.orbButtonEl.removeAttribute("title");
+      if (deps.defaultTitle) deps.orbButtonEl.title = deps.defaultTitle;
+      else deps.orbButtonEl.removeAttribute("title");
     }
   }
 

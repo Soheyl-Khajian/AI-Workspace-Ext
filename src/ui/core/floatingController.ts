@@ -44,6 +44,7 @@ import { getOrbActions } from "./orbActions";
 import { renderOrbActions } from "./renderOrbActions";
 
 import {
+  closePanel,
   getActivePanel,
   isOrbExpanded,
   openPanel,
@@ -57,6 +58,15 @@ import {
 import { createOrbHandlers } from "./orbHandlers";
 import { asListener } from "./eventBindings";
 import { WORKSPACE_CHANGED_EVENT } from "./workspaceEvents";
+import { createKeyboardHandlers } from "./keyboardHandlers";
+import { createWelcomeController } from "../features/welcome/welcomeController";
+
+/** Chrome storage key: the project whose pack was last built (v0.12). */
+const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
+/** Chrome storage key: the first-run welcome has been shown (v0.12). */
+const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
+/** The orb's tooltip names its shortcut (v0.12). */
+export const ORB_TITLE = "AI Workspace (Alt+Shift+O)";
 
 import { createProjectsController } from "../features/projects/projectsController";
 import { getProjects } from "../features/projects/projectsState";
@@ -64,6 +74,7 @@ import { getItems } from "../features/items/itemsState";
 import { getSelectedItemIds } from "../features/items/itemSelectionState";
 import { createPackController } from "../features/pack/packController";
 import { resetPackState } from "../features/pack/packState";
+import { endTrim } from "../features/items/itemsTrimState";
 import { resetProjectsDraftState } from "../features/projects/projectsDraftState";
 import {
   getEditingProjectId,
@@ -185,7 +196,12 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
       })
     : null;
   const stopHealthMonitor = adapter
-    ? startHealthMonitor({ adapter, rootEl: dom.rootEl, orbButtonEl: dom.orbButtonEl })
+    ? startHealthMonitor({
+        adapter,
+        rootEl: dom.rootEl,
+        orbButtonEl: dom.orbButtonEl,
+        defaultTitle: ORB_TITLE,
+      })
     : null;
   // Development builds only: release builds define __AIW_DEV__ as
   // false and esbuild drops this branch (and the module) entirely.
@@ -214,7 +230,47 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     reloadProjects: () => projectsController.load(),
     chat,
     openNewChat: openNewChatWithPack,
+    setLastProjectId: (projectId) =>
+      chrome.storage.local.set({ [LAST_PACK_PROJECT_KEY]: projectId }),
+    getLastProjectId: async () =>
+      ((await chrome.storage.local.get(LAST_PACK_PROJECT_KEY))[LAST_PACK_PROJECT_KEY] as
+        | string
+        | undefined) ?? null,
+    openProjects: () => {
+      openPanel("projects");
+      renderUi();
+    },
   });
+
+  // First-run welcome (v0.12): only with an empty workspace, once.
+  const welcomeController = createWelcomeController({
+    hasBeenShown: async () =>
+      (await chrome.storage.local.get(WELCOME_SHOWN_KEY))[WELCOME_SHOWN_KEY] === true,
+    markShown: () => chrome.storage.local.set({ [WELCOME_SHOWN_KEY]: true }),
+    showWelcome: () => {
+      openPanel("welcome");
+      renderUi();
+    },
+    close: () => {
+      closePanel();
+      renderUi();
+    },
+    reloadProjects: () => projectsController.load(),
+    openProject,
+    notify: showToast,
+  });
+
+  // Keyboard (v0.12): shortcuts and Escape; see keyboardHandlers.ts.
+  const keyboardBindings = createKeyboardHandlers({
+    rootEl: dom.rootEl,
+    requestRender: renderUi,
+    hasActiveInlineEdit,
+    hasOpenRowMenu,
+    closeAllRowMenus,
+    insertLastPack: () => void packController.insertLastPack(),
+  });
+
+  dom.orbButtonEl.title = ORB_TITLE;
 
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
@@ -280,6 +336,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           onUntick: (itemId) => itemsController.toggleSelection(itemId),
           controller: packController,
         },
+        welcomeController,
       }),
     );
 
@@ -389,6 +446,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     resetProjectsMenuState();
     resetSearchDraftState();
     resetPackState();
+    endTrim();
     setSelectedItemId(null);
     setSelectedProjectId(null);
     openPanel("projects");
@@ -432,6 +490,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   const eventBindings: EventBinding[] = [
     ...orbBindings,
+    ...keyboardBindings,
     ...(saveOverlay?.bindings ?? []),
     ...(devAdapterCheck?.bindings ?? []),
     [
@@ -449,7 +508,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // INITIAL RENDER + LOAD
   // ----------------------------------------------------------
   renderUi();
-  void projectsController.load();
+  // The welcome decides once projects are known (empty workspace only).
+  void projectsController.load().then(() => welcomeController.maybeShow(getProjects()));
 
   // ----------------------------------------------------------
   // CLEANUP

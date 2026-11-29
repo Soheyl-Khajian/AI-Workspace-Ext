@@ -42,6 +42,7 @@ function createItemsControllerMock() {
     updateItem: vi.fn().mockResolvedValue(undefined),
     moveItem: vi.fn().mockResolvedValue(undefined),
     setPinned: vi.fn().mockResolvedValue(undefined),
+    splitConversation: vi.fn().mockResolvedValue(undefined),
     deleteItem: vi.fn().mockResolvedValue(undefined),
   } satisfies ItemsController;
 }
@@ -70,7 +71,14 @@ function createHostProps() {
         copy: vi.fn().mockResolvedValue(undefined),
         insertHere: vi.fn().mockResolvedValue(undefined),
         newChat: vi.fn().mockResolvedValue(undefined),
+        remember: vi.fn(),
+        insertLastPack: vi.fn().mockResolvedValue(undefined),
       },
+    },
+    welcomeController: {
+      maybeShow: vi.fn().mockResolvedValue(undefined),
+      createSampleProject: vi.fn().mockResolvedValue(undefined),
+      startEmpty: vi.fn(),
     },
   };
 }

@@ -1,0 +1,113 @@
+// src/ui/core/keyboardHandlers.test.ts
+/** @vitest-environment jsdom */
+
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { EventBinding } from "./eventBindings";
+import { createKeyboardHandlers } from "./keyboardHandlers";
+import {
+  getActivePanel,
+  isOrbExpanded,
+  openPanel,
+  resetState,
+} from "./floatingUiState";
+import { SHORTCUT_EVENT } from "./workspaceEvents";
+
+let bindings: EventBinding[] = [];
+let rootEl: HTMLElement;
+let insideButton: HTMLButtonElement;
+let menuOpen = false;
+let inlineEdit = false;
+const deps = {
+  requestRender: vi.fn(),
+  closeAllRowMenus: vi.fn(() => {
+    menuOpen = false;
+  }),
+  insertLastPack: vi.fn(),
+};
+
+beforeEach(() => {
+  resetState();
+  menuOpen = false;
+  inlineEdit = false;
+  vi.clearAllMocks();
+  const host = document.createElement("div");
+  document.body.append(host);
+  const shadow = host.attachShadow({ mode: "open" });
+  rootEl = document.createElement("div");
+  insideButton = document.createElement("button");
+  rootEl.append(insideButton);
+  shadow.append(rootEl);
+  bindings = createKeyboardHandlers({
+    rootEl,
+    hasActiveInlineEdit: () => inlineEdit,
+    hasOpenRowMenu: () => menuOpen,
+    ...deps,
+  });
+  for (const [target, type, listener, options] of bindings) target.addEventListener(type, listener, options);
+});
+
+afterEach(() => {
+  for (const [target, type, listener, options] of bindings) target.removeEventListener(type, listener, options);
+  document.body.innerHTML = "";
+});
+
+const shortcut = (command: string) =>
+  document.dispatchEvent(new CustomEvent(SHORTCUT_EVENT, { detail: command }));
+const escapeFrom = (el: Element) =>
+  el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+
+describe("shortcuts", () => {
+  it("toggle-orb opens and closes the orb", () => {
+    shortcut("toggle-orb");
+    expect(isOrbExpanded()).toBe(true);
+    shortcut("toggle-orb");
+    expect(isOrbExpanded()).toBe(false);
+    expect(deps.requestRender).toHaveBeenCalledTimes(2);
+  });
+
+  it("insert-pack inserts the last pack", () => {
+    shortcut("insert-pack");
+    expect(deps.insertLastPack).toHaveBeenCalledOnce();
+  });
+});
+
+describe("Escape inside our UI", () => {
+  it("closes the menu, then the panel, then the orb", () => {
+    openPanel("projects");
+    menuOpen = true;
+
+    escapeFrom(insideButton);
+    expect(deps.closeAllRowMenus).toHaveBeenCalledOnce();
+    expect(getActivePanel()).toBe("projects");
+
+    escapeFrom(insideButton);
+    expect(getActivePanel()).toBeNull();
+    expect(isOrbExpanded()).toBe(true);
+
+    escapeFrom(insideButton);
+    expect(isOrbExpanded()).toBe(false);
+  });
+
+  it("leaves Escape pressed in the site's page alone", () => {
+    openPanel("projects");
+    const pageInput = document.createElement("input");
+    document.body.append(pageInput);
+    escapeFrom(pageInput);
+    expect(getActivePanel()).toBe("projects");
+    expect(deps.requestRender).not.toHaveBeenCalled();
+  });
+
+  it("leaves Escape to an inline edit (rename cancels itself)", () => {
+    openPanel("projects");
+    inlineEdit = true;
+    escapeFrom(insideButton);
+    expect(getActivePanel()).toBe("projects");
+  });
+
+  it("respects a panel that stopped the Escape (search clearing its query)", () => {
+    openPanel("search");
+    insideButton.addEventListener("keydown", (event) => event.stopPropagation());
+    escapeFrom(insideButton);
+    expect(getActivePanel()).toBe("search");
+  });
+});
