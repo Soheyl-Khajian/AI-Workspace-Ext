@@ -139,6 +139,7 @@ Import and restore must first `await beforeImport()`, which takes an emergency s
 - **Font:** Geist (OFL, `src/ui/fonts`), registered on the **document** as "AIW Geist" by `content/loadFont.ts`, because `@font-face` inside a shadow root is ignored.
 - **Icons:** `ui/shared/icons.tsx` (`<Icon>` for React, `createIconElement` for DOM). No emoji or text glyphs as icons; icon-only buttons carry an `aria-label`.
 - **Selection:** `itemSelectionState` is general selection with an anchor for shift-click ranges. The bar's bulk actions call `deleteItems` / `moveItems` / `setItemsPinned`: one transaction and at most one mutation each, every id checked before anything is written.
+- **Switching:** `items/ProjectSwitcher.tsx` sits in the window header (`FloatingPanelShell`'s `leading` slot; the title stays as the accessible heading). The hover Save button's ▾ (`saveOverlay` deps `targets` / `onChooseTarget`) makes the picked project current, then saves. Both go through `projectsController` (`selectProject` / `restoreProject`).
 - **Current project:** stored as `aiw_current_project` in `chrome.storage.local`. `floatingController` restores it after projects load (`projectsController.restoreProject`, which doesn't open the window), persists it from `renderUi` when the selection changes, and follows other tabs through `chrome.storage.onChanged`.
 
 ### Styles and performance

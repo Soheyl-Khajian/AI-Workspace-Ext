@@ -201,6 +201,10 @@ export type SaveOverlayDependencies = {
   onSaveCode: (message: ChatMessage, block: ChatCodeBlock) => Promise<void>;
   /** v0.13: the project a save goes into, shown on the button. */
   targetName?: () => string | null;
+  /** v0.13: the ▾ picker: projects to save into, and choosing one
+      (makes it current). Without these there is no ▾. */
+  targets?: () => { id: string; name: string; current: boolean }[];
+  onChooseTarget?: (projectId: string) => void;
 };
 
 export function createSaveOverlay(deps: SaveOverlayDependencies): {
@@ -212,6 +216,27 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
   button.className = "aiw-save-overlay";
   button.hidden = true;
   deps.rootEl.append(button);
+
+  // v0.13: "▾" beside the pill: save into another project in one go.
+  const hasPicker = deps.targets !== undefined && deps.onChooseTarget !== undefined;
+  const doc = deps.rootEl.ownerDocument;
+  const more = doc.createElement("button");
+  more.type = "button";
+  more.className = "aiw-save-overlay aiw-save-overlay-more";
+  more.setAttribute("aria-label", "Save to another project");
+  more.title = "Save to another project";
+  more.textContent = "▾";
+  more.hidden = true;
+  const picker = doc.createElement("div");
+  picker.className = "aiw-save-picker";
+  picker.setAttribute("role", "menu");
+  picker.hidden = true;
+  if (hasPicker) {
+    button.classList.add("aiw-save-overlay--split");
+    deps.rootEl.append(more, picker);
+  }
+  const ours = (el: Element | null) =>
+    el === button || el === more || (el !== null && picker.contains(el));
 
   let current: OverlayTarget | null = null;
   let lastPointerTarget: Element | null = null;
@@ -237,9 +262,13 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     }
     current = null;
     button.hidden = true;
+    more.hidden = true;
+    picker.hidden = true;
   }
 
   function scheduleHide(): void {
+    // An open picker stays until a choice, or until the pointer has
+    // left our controls for long enough (see handlePointerMove).
     if (hideTimer !== null || current === null) return;
     hideTimer = setTimeout(hide, HIDE_DELAY_MS);
   }
@@ -256,7 +285,12 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     // width). Unhiding and positioning happen in the same task, so
     // nothing is painted in between.
     button.hidden = false;
-    const size = { width: button.offsetWidth || 72, height: button.offsetHeight || 28 };
+    if (hasPicker) more.hidden = button.disabled;
+    const moreWidth = hasPicker && !more.hidden ? more.offsetWidth || 24 : 0;
+    const size = {
+      width: (button.offsetWidth || 72) + moreWidth,
+      height: button.offsetHeight || 28,
+    };
     const viewport = { width: window.innerWidth, height: window.innerHeight };
     const box = current.anchor.getBoundingClientRect();
     let position: { top: number; left: number } | null;
@@ -268,14 +302,23 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     }
     if (!position) {
       button.hidden = true;
+      more.hidden = true;
       return;
     }
     button.style.top = `${position.top}px`;
     button.style.left = `${position.left}px`;
+    if (moreWidth > 0) {
+      more.style.top = `${position.top}px`;
+      more.style.left = `${position.left + (button.offsetWidth || 72)}px`;
+      picker.style.top = `${position.top + size.height + 4}px`;
+      picker.style.left = `${position.left}px`;
+    }
   }
 
   function show(target: OverlayTarget): void {
     cancelHide();
+    // A different message: an open picker belonged to the old one.
+    if (current !== null && current.anchor !== target.anchor) picker.hidden = true;
     current = target;
     // Relabel on EVERY evaluation, not only when the target changes:
     // the same message flips from streaming to finished in place.
@@ -325,7 +368,7 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     // (the orb, its panels): this isn't a chat message.
     const shadow = deps.rootEl.getRootNode();
     if (el && shadow instanceof ShadowRoot && el === shadow.host) {
-      if (shadow.elementFromPoint(lastPointerX, lastPointerY) === button) return;
+      if (ours(shadow.elementFromPoint(lastPointerX, lastPointerY))) return;
       scheduleHide();
       return;
     }
@@ -345,7 +388,8 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
   }
 
   function handlePointerMove(event: PointerEvent): void {
-    if (event.composedPath().includes(button)) {
+    const path = event.composedPath();
+    if (path.includes(button) || path.includes(more) || path.includes(picker)) {
       cancelHide();
       return;
     }
@@ -396,6 +440,37 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
 
   button.addEventListener("click", () => void handleClick());
 
+  function openPicker(): void {
+    if (!deps.targets || busy) return;
+    picker.textContent = "";
+    for (const target of deps.targets()) {
+      const option = doc.createElement("button");
+      option.type = "button";
+      option.className = "aiw-save-picker__option";
+      option.setAttribute("role", "menuitem");
+      option.textContent = target.name;
+      if (target.current) option.dataset.current = "true";
+      option.addEventListener("click", () => {
+        picker.hidden = true;
+        deps.onChooseTarget?.(target.id);
+        void handleClick();
+      });
+      picker.append(option);
+    }
+    if (picker.childElementCount === 0) {
+      const empty = doc.createElement("div");
+      empty.className = "aiw-save-picker__empty";
+      empty.textContent = "No projects yet: saves go to the Inbox";
+      picker.append(empty);
+    }
+    picker.hidden = false;
+  }
+
+  more.addEventListener("click", () => {
+    if (picker.hidden) openPicker();
+    else picker.hidden = true;
+  });
+
   const bindings: EventBinding[] = [
     [document, "pointermove", asListener(handlePointerMove), { passive: true }],
     // Capture: chat sites scroll an inner container, and scroll
@@ -409,6 +484,8 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
       hide();
       if (frame !== null) cancelAnimationFrame(frame);
       button.remove();
+      more.remove();
+      picker.remove();
     },
   };
 }

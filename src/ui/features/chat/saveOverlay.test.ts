@@ -117,7 +117,11 @@ describe("createSaveOverlay", () => {
     document.body.innerHTML = "";
   });
 
-  function setup(isStreaming: (el: Element) => boolean, targetName?: () => string | null) {
+  function setup(
+    isStreaming: (el: Element) => boolean,
+    targetName?: () => string | null,
+    picker?: Pick<Parameters<typeof createSaveOverlay>[0], "targets" | "onChooseTarget" | "onSaveMessage">,
+  ) {
     vi.useFakeTimers();
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0));
     vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
@@ -154,6 +158,7 @@ describe("createSaveOverlay", () => {
       onSaveMessage: async () => {},
       onSaveCode: async () => {},
       targetName,
+      ...picker,
     });
     for (const [target, type, listener, options] of overlay.bindings) {
       target.addEventListener(type, listener, options);
@@ -174,6 +179,42 @@ describe("createSaveOverlay", () => {
     name = "Inbox";
     hover(first);
     expect(button.textContent).toBe("Save to Inbox");
+  });
+
+  // v0.13: the ▾ picker saves into another project in one click.
+  it("offers ▾: pick a project, it becomes current and the message is saved", async () => {
+    let currentName = "Inbox";
+    const onSaveMessage = vi.fn(async () => {});
+    const onChooseTarget = vi.fn((id: string) => {
+      currentName = id === "p2" ? "Thesis" : "Inbox";
+    });
+    const { first, hover } = setup(() => false, () => currentName, {
+      targets: () => [
+        { id: "p1", name: "Inbox", current: true },
+        { id: "p2", name: "Thesis", current: false },
+      ],
+      onChooseTarget,
+      onSaveMessage,
+    });
+    hover(first);
+    const more = document.querySelector<HTMLButtonElement>(".aiw-save-overlay-more")!;
+    more.click(); // (jsdom has no layout, so placement isn't checked here)
+    const options = Array.from(
+      document.querySelectorAll<HTMLButtonElement>(".aiw-save-picker__option"),
+    );
+    expect(options.map((o) => o.textContent)).toEqual(["Inbox", "Thesis"]);
+    expect(options[0].dataset.current).toBe("true");
+    options[1].click();
+    await Promise.resolve();
+    expect(onChooseTarget).toHaveBeenCalledWith("p2");
+    expect(onSaveMessage).toHaveBeenCalledOnce();
+    expect(document.querySelector<HTMLElement>(".aiw-save-picker")!.hidden).toBe(true);
+  });
+
+  it("has no ▾ without targets", () => {
+    const { first, hover } = setup(() => false);
+    hover(first);
+    expect(document.querySelector(".aiw-save-overlay-more")).toBeNull();
   });
 
   // Regression (found in live Chrome on Gemini): a reply that finishes

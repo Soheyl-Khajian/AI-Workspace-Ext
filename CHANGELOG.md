@@ -25,6 +25,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   when there's none), and the Save button says so: "Save to Website
   redesign". **Alt+Shift+L** inserts the current project's pack.
 - **Undo after saving** from a chat, in the toast.
+- **Switch project from the window's header.** The current project's
+  name opens a list: find a project, pick one, or start a new one.
+- **Save into another project in one click** with the ▾ next to the
+  Save button; that project becomes the current one.
 - **The context pack is always in view.** A bar at the bottom of a
   project's window shows what's in the pack (pinned and ticked items,
   instructions) and its size, live as you tick. **Insert into chat** is

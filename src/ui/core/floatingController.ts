@@ -211,6 +211,17 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           const id = getSelectedProjectId();
           return id !== null ? resolveProjectName(id) : "Inbox";
         },
+        // ▾: save into another project, which becomes current.
+        targets: () =>
+          getProjects().map((project) => ({
+            id: project.id,
+            name: project.name,
+            current: project.id === getSelectedProjectId(),
+          })),
+        onChooseTarget: (projectId) => {
+          if (projectId !== getSelectedProjectId()) projectsController.restoreProject(projectId);
+          renderUi();
+        },
       })
     : null;
   const stopHealthMonitor = adapter
