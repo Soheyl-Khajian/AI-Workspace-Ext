@@ -109,6 +109,7 @@ export function ReactPanelHost({
           hasActiveInlineEdit={hasActiveInlineEdit}
           requestRender={requestRender}
           chat={chat}
+          onSwitchProject={openProject}
           packBar={
             pack.project !== null ? (
               <PackBar

@@ -35,6 +35,7 @@
 // ------------------------------------------------------------
 
 import { Icon, type IconName } from "../../shared/icons";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 import type { MouseEvent, ReactNode } from "react";
 import type { Item, ItemType } from "../../../models/item";
 import type { Project } from "../../../models/project";
@@ -125,6 +126,8 @@ type ItemsPanelProps = {
   // v0.13: the live context pack bar, composed by ReactPanelHost
   // (the pack feature's component; this feature never imports it).
   packBar?: ReactNode;
+  // v0.13: make another project current (the header switcher).
+  onSwitchProject?: (projectId: string) => void;
 };
 
 type ItemRowProps = {
@@ -162,6 +165,7 @@ export function ItemsPanel({
   requestRender,
   chat,
   packBar,
+  onSwitchProject,
 }: ItemsPanelProps) {
   // ----------------------------------------------------------
   // MODULE-STATE SNAPSHOT (read every render, never mirrored)
@@ -435,9 +439,27 @@ export function ItemsPanel({
     <FloatingPanelShell
       title="Items"
       context={
-        selectedProjectId !== null
-          ? { label: projectName ?? "Untitled project", muted: false }
-          : { label: "Select a project", muted: true }
+        selectedProjectId !== null && onSwitchProject
+          ? undefined
+          : selectedProjectId !== null
+            ? { label: projectName ?? "Untitled project", muted: false }
+            : { label: "Select a project", muted: true }
+      }
+      leading={
+        selectedProjectId !== null && onSwitchProject ? (
+          <ProjectSwitcher
+            projects={projects}
+            currentId={selectedProjectId}
+            currentName={projectName ?? "Untitled project"}
+            onSelect={(projectId) => {
+              if (projectId === selectedProjectId) return;
+              closeItemMenu();
+              onSwitchProject(projectId);
+            }}
+            onNewProject={handleBreadcrumbClick}
+            onManage={handleBreadcrumbClick}
+          />
+        ) : undefined
       }
       onBackClick={handleBackClick}
       onContextClick={handleBreadcrumbClick}

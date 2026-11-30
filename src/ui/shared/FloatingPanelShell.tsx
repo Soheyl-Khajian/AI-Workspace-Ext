@@ -57,6 +57,9 @@ type Props = {
   onContextClick?: () => void;
   onBackClick?: () => void;
   headerActions?: ReactNode;
+  /** v0.13: replaces the visible title (e.g. the project switcher);
+      the title stays as the window's accessible heading. */
+  leading?: ReactNode;
   bodyClassName?: string;
   pinned?: ReactNode;
   footer?: ReactNode;
@@ -81,6 +84,7 @@ export function FloatingPanelShell({
   onContextClick,
   onBackClick,
   headerActions,
+  leading,
   bodyClassName,
   pinned,
   footer,
@@ -132,8 +136,10 @@ export function FloatingPanelShell({
   }
 
   function handleHeaderPointerDown(event: ReactPointerEvent<HTMLElement>): void {
-    // Buttons and fields in the header keep their own clicks.
-    if ((event.target as Element).closest("button, a, input, textarea, select")) return;
+    // Buttons, fields and dropdowns in the header keep their own clicks.
+    if ((event.target as Element).closest("button, a, input, textarea, select, [data-no-drag]")) {
+      return;
+    }
     startGesture(event, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }));
   }
 
@@ -153,7 +159,7 @@ export function FloatingPanelShell({
         title="Drag to move · double-click to reset"
         onPointerDown={handleHeaderPointerDown}
         onDoubleClick={(event) => {
-          if ((event.target as Element).closest("button, a, input")) return;
+          if ((event.target as Element).closest("button, a, input, [data-no-drag]")) return;
           chrome.resetGeometry();
         }}
       >
@@ -185,7 +191,16 @@ export function FloatingPanelShell({
             </span>
           </>
         )}
-        <h2 className="aiw-floating-panel__title">{title}</h2>
+        {leading}
+        <h2
+          className={
+            leading
+              ? "aiw-floating-panel__title aiw-floating-panel__title--hidden"
+              : "aiw-floating-panel__title"
+          }
+        >
+          {title}
+        </h2>
         <div className="aiw-window__header-actions">{headerActions}</div>
         <button
           type="button"

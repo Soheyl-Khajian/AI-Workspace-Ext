@@ -681,4 +681,26 @@ describe("ItemsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(itemsController.deleteSelected).toHaveBeenCalledOnce();
   });
+
+  it("shows the project switcher in the header and switches project (v0.13)", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    const onSwitchProject = vi.fn();
+    const props = {
+      itemsController: createItemsControllerMock(),
+      projects: PROJECTS,
+      projectName: "Alpha",
+      notify: vi.fn(),
+      resolveProjectName: () => "Alpha",
+      hasActiveInlineEdit: () => false,
+      requestRender: () => {},
+      chat: null,
+      onSwitchProject,
+    };
+    render(<ItemsPanel {...props} />);
+    expect(screen.getByRole("heading", { name: "Items" })).toBeTruthy(); // still the heading
+    fireEvent.click(screen.getByRole("button", { name: /Alpha/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Beta" }));
+    expect(onSwitchProject).toHaveBeenCalledWith("p2");
+  });
 });
