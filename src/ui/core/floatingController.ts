@@ -29,8 +29,6 @@
 // - NO persistent storage (storage facade)
 // ------------------------------------------------------------
 
-import type { OrbActionId } from "./types";
-import type { OrbActionContext } from "./orbActionRouter";
 import type { EventBinding } from "./eventBindings";
 import type { AutoBackupSnapshot } from "../../models/backup";
 import type { AutoBackupSnapshotMessage } from "../../background/messages";
@@ -39,16 +37,16 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { ReactPanelHost } from "./ReactPanelHost";
 import { createFloatingDom } from "./floatingDom";
-import { handleOrbAction } from "./orbActionRouter";
-import { getOrbActions } from "./orbActions";
-import { renderOrbActions } from "./renderOrbActions";
+import { createOrbMenu, type OrbMenuActionId } from "./orbMenu";
+import { createIconElement } from "../shared/icons";
 
 import {
   closePanel,
+  collapseOrb,
   getActivePanel,
+  getLastPanel,
   isOrbExpanded,
   openPanel,
-  togglePanel,
 } from "./floatingUiState";
 import {
   getSelectedProjectId,
@@ -65,6 +63,8 @@ import { createWelcomeController } from "../features/welcome/welcomeController";
 const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
 /** Chrome storage key: the first-run welcome has been shown (v0.12). */
 const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
+/** Chrome storage key: the window's geometry, per site (v0.13). */
+const WINDOW_GEOMETRY_KEY = "aiw_window_geometry";
 /** The orb's tooltip names its shortcut (v0.12). */
 export const ORB_TITLE = "AI Workspace (Alt+Shift+O)";
 
@@ -119,6 +119,15 @@ import {
   saveConversation,
   saveMessage,
 } from "../features/chat/chatActions";
+
+import {
+  getGeometry,
+  isGeometry,
+  resetGeometry,
+  setGeometry,
+  type Geometry,
+} from "./windowGeometry";
+import type { WindowChrome } from "../shared/windowChrome";
 
 export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
@@ -268,9 +277,12 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     hasOpenRowMenu,
     closeAllRowMenus,
     insertLastPack: () => void packController.insertLastPack(),
+    defaultPanel: () => "projects",
   });
 
   dom.orbButtonEl.title = ORB_TITLE;
+  dom.orbButtonEl.setAttribute("aria-label", "AI Workspace");
+  dom.orbButtonEl.replaceChildren(createIconElement("orb", 22));
 
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
@@ -281,9 +293,64 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     closeAllRowMenus,
   });
 
-  const actionsContext: OrbActionContext = {
-    togglePanel: toggleFloatingPanel,
+  // ----------------------------------------------------------
+  // THE WINDOW (v0.13): close, move, resize; geometry per site
+  // ----------------------------------------------------------
+  // One storage key holds { [hostname]: Geometry }, so each site
+  // remembers its own placement (the chat column differs per site).
+  const siteKey = location.hostname;
+
+  async function readGeometries(): Promise<Record<string, unknown>> {
+    const stored = (await chrome.storage.local.get(WINDOW_GEOMETRY_KEY))[WINDOW_GEOMETRY_KEY];
+    return typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
+  }
+
+  async function writeGeometry(geometry: Geometry | null): Promise<void> {
+    const all = await readGeometries();
+    if (geometry) all[siteKey] = geometry;
+    else delete all[siteKey];
+    await chrome.storage.local.set({ [WINDOW_GEOMETRY_KEY]: all });
+  }
+
+  const windowChrome: WindowChrome = {
+    close: () => {
+      closeAllRowMenus();
+      closePanel();
+      renderUi();
+    },
+    commitGeometry: (geometry) => {
+      setGeometry(geometry);
+      renderUi();
+      void writeGeometry(getGeometry()).catch(() => {});
+    },
+    resetGeometry: () => {
+      resetGeometry();
+      renderUi();
+      void writeGeometry(null).catch(() => {});
+    },
   };
+
+  void readGeometries()
+    .then((all) => {
+      const saved = all[siteKey];
+      if (isGeometry(saved)) {
+        setGeometry(saved);
+        renderUi();
+      }
+    })
+    .catch(() => {});
+
+  // The window re-fits when the browser window shrinks.
+  let resizeFrame = 0;
+  function handleViewportResize(): void {
+    if (resizeFrame !== 0 || getActivePanel() === null) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      renderUi();
+    });
+  }
+
+  const orbMenu = createOrbMenu(dom.orbActionsEl, handleOrbMenuAction);
 
   // ----------------------------------------------------------
   // RENDER
@@ -294,7 +361,6 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
 
   function renderUi(): void {
     const expanded = isOrbExpanded();
-    const orbActions = getOrbActions();
 
     const activePanelId = getActivePanel();
 
@@ -337,35 +403,42 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           controller: packController,
         },
         welcomeController,
+        windowChrome,
       }),
     );
 
     dom.rootEl.dataset.orbExpanded = String(expanded);
 
-    renderOrbActions(
-      dom.orbActionsEl,
-      expanded,
-      orbActions,
-      handleOrbActionClick,
-    );
+    orbMenu.render({ expanded, projectName });
   }
 
   // ----------------------------------------------------------
-  // ORB ACTION WIRING (render callbacks — not table bindings)
-  //
-  // Handed to renderOrbActions on every render; these listeners
-  // live and die with the rendered buttons, not with the table.
+  // ORB MENU ACTIONS (v0.13)
   // ----------------------------------------------------------
-  function toggleFloatingPanel(panelId: OrbActionId): void {
-    // Panel switch door: open row menus must not survive it
+  // Every entry is a panel switch (row menus must not survive it)
+  // and closes the menu; the window then shows the chosen view.
+  function handleOrbMenuAction(actionId: OrbMenuActionId): void {
     closeAllRowMenus();
-    togglePanel(panelId);
-
+    switch (actionId) {
+      case "project": {
+        const projectId = getSelectedProjectId();
+        if (projectId !== null) openProject(projectId);
+        else openPanel("projects");
+        break;
+      }
+      case "workspace":
+        openPanel(getLastPanel() ?? "projects");
+        break;
+      case "search":
+      case "backup":
+        openPanel(actionId);
+        break;
+      case "pack":
+        collapseOrb();
+        void packController.insertLastPack();
+        break;
+    }
     renderUi();
-  }
-
-  function handleOrbActionClick(actionId: OrbActionId): void {
-    handleOrbAction(actionId, actionsContext);
   }
 
   // ----------------------------------------------------------
@@ -493,6 +566,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     ...keyboardBindings,
     ...(saveOverlay?.bindings ?? []),
     ...(devAdapterCheck?.bindings ?? []),
+    [window, "resize", asListener(handleViewportResize)],
     [
       document,
       WORKSPACE_CHANGED_EVENT,
@@ -519,6 +593,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
       target.removeEventListener(type, listener, options);
     }
 
+    cancelAnimationFrame(resizeFrame);
     root.unmount();
     saveOverlay?.destroy();
     stopHealthMonitor?.();

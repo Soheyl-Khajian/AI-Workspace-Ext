@@ -1,6 +1,6 @@
 /* src/ui/styles/root.css */
 /* ------------------------------------------------------------
-   FLOATING UI ROOT + DESIGN TOKENS
+   FLOATING UI ROOT + DESIGN TOKENS (v0.13)
 ------------------------------------------------------------ */
 /*
   Single source of truth for every design value in the floating UI.
@@ -9,188 +9,175 @@
   - Tokens are named by ROLE (what the value does), never by value.
   - Components reference tokens only; no color/shadow/radius/motion
     literals below this file.
-  - Layout geometry lives ONLY in the GEOMETRY block: one anchor
-    (the orb) plus declared relationships. Everything else derives
-    from it — moving the anchor moves the whole assembly.
   - Declared on #aiw-floating-root so tokens inherit to all floating
     UI and never leak into (or from) the host page.
 
-  THEME: "anchored glass" — near-opaque dark neutral surfaces with a
-  soft blur edge. Surfaces guarantee their own text contrast, so the
-  UI reads identically over light- and dark-mode ChatGPT.
+  THEMES (v0.13): two, following the system's light/dark setting
+  (prefers-color-scheme). Dark is declared first; the light block at
+  the end overrides only colours and shadows. Surfaces are OPAQUE
+  (performance rule: no backdrop blur, see EFFECTS) and neutral
+  graphite / white; the brand blue is kept for focus, selection, the
+  one primary action per view, and our marks (the orb, the Save
+  button). The look follows the v0.13 mockup the owner approved.
 */
 
 #aiw-floating-root {
   /* ---------- BRAND ---------- */
   --aiw-accent: #1070a3;
-  --aiw-accent-strong: color-mix(in srgb, var(--aiw-accent) 85%, black);
+  --aiw-accent-strong: #0d5f8b;
+  --aiw-accent-text: #6cb3ea; /* brand-coloured TEXT on our surfaces */
   --aiw-accent-soft: color-mix(in srgb, var(--aiw-accent) 16%, transparent);
-  --aiw-accent-soft-hover: color-mix(
-    in srgb,
-    var(--aiw-accent) 28%,
-    transparent
-  );
-  --aiw-accent-border: color-mix(in srgb, var(--aiw-accent) 50%, transparent);
-  --aiw-accent-glow: 0 0 0 4px
-    color-mix(in srgb, var(--aiw-accent) 30%, transparent);
+  --aiw-accent-soft-hover: color-mix(in srgb, var(--aiw-accent) 26%, transparent);
+  --aiw-accent-border: color-mix(in srgb, var(--aiw-accent) 55%, transparent);
+  --aiw-accent-glow: 0 0 0 3px color-mix(in srgb, var(--aiw-accent) 30%, transparent);
+  --aiw-on-accent: #ffffff;
 
   /* ---------- DANGER ---------- */
   --aiw-danger: #e05252;
-  --aiw-danger-soft: color-mix(in srgb, var(--aiw-danger) 16%, transparent);
-  --aiw-danger-soft-hover: color-mix(
-    in srgb,
-    var(--aiw-danger) 32%,
-    transparent
-  );
-  --aiw-danger-soft-active: color-mix(
-    in srgb,
-    var(--aiw-danger) 46%,
-    transparent
-  );
-  --aiw-danger-border: color-mix(in srgb, var(--aiw-danger) 50%, transparent);
-  --aiw-danger-text: color-mix(in srgb, var(--aiw-danger) 55%, white);
-  --aiw-danger-ring: 0 0 0 4px
-    color-mix(in srgb, var(--aiw-danger) 28%, transparent);
+  --aiw-danger-text: #f08a8a;
+  --aiw-danger-soft: color-mix(in srgb, var(--aiw-danger) 14%, transparent);
+  --aiw-danger-soft-hover: color-mix(in srgb, var(--aiw-danger) 24%, transparent);
+  --aiw-danger-soft-active: color-mix(in srgb, var(--aiw-danger) 34%, transparent);
+  --aiw-danger-border: color-mix(in srgb, var(--aiw-danger) 45%, transparent);
+  --aiw-danger-ring: 0 0 0 3px color-mix(in srgb, var(--aiw-danger) 26%, transparent);
+
+  /* ---------- WARNING (size warnings) ---------- */
+  --aiw-warning-border: #a87316;
+  --aiw-warning-text: #f0b44c;
 
   /* ---------- SURFACES ---------- */
-  /* OPAQUE, and tinted toward the brand blue (v0.10.2): our UI must
-     read as its own layer over light AND dark sites, and opaque
-     surfaces need no live blur behind them (see EFFECTS). */
-  --aiw-surface-panel: #141b24; /* large panels */
-  --aiw-surface-float: #1c2632; /* pills, toast */
-  --aiw-surface-float-hover: #253241; /* pills, toast: hover */
-  --aiw-surface-row: rgba(255, 255, 255, 0.04); /* list rows */
-  --aiw-surface-row-selected: color-mix(
-    in srgb,
-    var(--aiw-accent) 14%,
-    transparent
-  );
-  --aiw-surface-row-selected-hover: color-mix(
-    in srgb,
-    var(--aiw-accent) 22%,
-    transparent
-  );
-  --aiw-surface-control: rgba(255, 255, 255, 0.07); /* inputs */
-  --aiw-surface-hover: rgba(255, 255, 255, 0.1); /* generic hover */
-  --aiw-surface-active: rgba(255, 255, 255, 0.14); /* generic press */
+  --aiw-surface-panel: #17191e; /* the window */
+  --aiw-surface-float: #1f2228; /* menus, toast, orb actions */
+  --aiw-surface-float-hover: #272b33;
+  --aiw-surface-raised: #1d2027; /* pack rows, cards inside the window */
+  --aiw-surface-row: transparent; /* list rows rest on the window */
+  --aiw-surface-row-selected: rgba(47, 138, 204, 0.16);
+  --aiw-surface-row-selected-hover: rgba(47, 138, 204, 0.22);
+  --aiw-surface-selection-bar: #1b2430;
+  --aiw-surface-control: #111317; /* inputs */
+  --aiw-surface-button: #20232a; /* secondary buttons */
+  --aiw-surface-chip: #24282f;
+  --aiw-surface-hover: #22252c;
+  --aiw-surface-active: #2a2e36;
 
   /* ---------- BORDERS ---------- */
-  --aiw-border: rgba(255, 255, 255, 0.1); /* controls, rows */
-  --aiw-border-strong: rgba(255, 255, 255, 0.18); /* floating edges */
-  /* The edge that marks a surface as OURS: brand-tinted, crisp. */
-  --aiw-edge: color-mix(in srgb, var(--aiw-accent) 55%, #2b3644);
-  --aiw-on-accent: #ffffff; /* text and marks on accent fills */
-  --aiw-separator: rgba(255, 255, 255, 0.08); /* internal dividers */
+  --aiw-border: #2b2f38; /* controls, rows, dividers */
+  --aiw-border-strong: #343944; /* secondary buttons, floating edges */
+  --aiw-separator: #262a32;
+  /* The window's edge: neutral now (v0.13); the brand marks it as ours. */
+  --aiw-edge: #2f343e;
 
   /* ---------- TEXT ---------- */
-  --aiw-text: rgba(255, 255, 255, 0.96);
-  --aiw-text-muted: rgba(255, 255, 255, 0.65);
-  --aiw-text-faint: rgba(255, 255, 255, 0.4); /* placeholders, untitled */
+  --aiw-text: #e8eaee;
+  --aiw-text-muted: #a7aeb9;
+  --aiw-text-faint: #8a919c; /* meta, placeholders; >= 4.5:1 on the window */
 
   /* ---------- EFFECTS ---------- */
   /*
     PERFORMANCE RULE (v0.10.2): no backdrop-filter anywhere, and
-    small, tight shadows only. A live blur makes the browser re-blur
-    everything behind our UI on every frame the page changes; with
-    software compositing (VMs, older laptops, GPUs Chrome blocklists)
-    that made the whole extension sluggish. Our surfaces are opaque,
-    so the blur was nearly invisible anyway.
+    small, tight shadows only (styles.test.ts enforces both).
   */
-  --aiw-shadow-panel: 0 10px 28px rgba(0, 0, 0, 0.35);
-  --aiw-shadow-float: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --aiw-shadow-float-hover: 0 4px 12px rgba(0, 0, 0, 0.35);
-  --aiw-focus-ring: 0 0 0 4px
-    color-mix(in srgb, var(--aiw-accent) 30%, transparent);
+  --aiw-shadow-panel: 0 12px 28px rgba(0, 0, 0, 0.45);
+  --aiw-shadow-float: 0 4px 14px rgba(0, 0, 0, 0.4);
+  --aiw-shadow-float-hover: 0 6px 18px rgba(0, 0, 0, 0.45);
+  --aiw-focus-ring: 0 0 0 3px color-mix(in srgb, var(--aiw-accent) 40%, transparent);
 
   /* ---------- SHAPE ---------- */
   --aiw-radius-checkbox: 4px;
-  --aiw-radius-sm: 8px;
-  --aiw-radius-panel: 20px;
-  --aiw-radius-row: 14px;
-  --aiw-radius-control: 12px;
-  --aiw-radius-toast: 14px;
+  --aiw-radius-sm: 6px;
+  --aiw-radius-panel: 12px;
+  --aiw-radius-row: 7px;
+  --aiw-radius-control: 7px;
+  --aiw-radius-toast: 8px;
   --aiw-radius-pill: 999px;
 
+  /* ---------- SIZE ---------- */
+  /* v0.13 density: 32px controls, 36px rows (was 44px everywhere). */
+  --aiw-control-h: 32px;
+  --aiw-control-h-sm: 28px;
+  --aiw-row-h: 36px;
+
   /* ---------- SPACING ---------- */
-  --aiw-space-xs: 8px;
-  --aiw-space-sm: 10px;
-  --aiw-space-md: 14px;
+  --aiw-space-xs: 6px;
+  --aiw-space-sm: 8px;
+  --aiw-space-md: 12px;
   --aiw-space-lg: 16px;
   --aiw-space-xl: 20px;
 
   /* ---------- GEOMETRY ---------- */
-  /*
-  The positioning system. Two independent anchors:
-  - The ORB anchors the corner assembly (orb + action fan).
-    Acceptance test: change --aiw-edge-x/y and both move as one.
-  - PANELS anchor to the viewport center (command-palette style),
-    so they read the same at any window size and never depend on
-    the host page's DOM.
-*/
-
-  /* Anchor */
-  --aiw-edge-x: 52px; /* orb distance from right viewport edge */
-  --aiw-edge-y: 52px; /* orb distance from bottom viewport edge */
-  --aiw-orb-size: 56px;
+  /* The orb anchors the corner assembly (orb, its menu, toasts). The
+     window's position and size are set by script (windowGeometry.ts):
+     the user moves and resizes it, and it is remembered per site. */
+  --aiw-edge-x: 24px; /* orb distance from right viewport edge */
+  --aiw-edge-y: 24px; /* orb distance from bottom viewport edge */
+  --aiw-orb-size: 44px;
   --aiw-gutter: 16px; /* minimum breathing room to any viewport edge */
-
-  /* Fan (polar, elliptical: pills sit on a quarter-arc around the
-   orb center). The x-radius is larger than the y-radius because
-   the pills are wide — a circle makes horizontal neighbors look
-   cramped and vertical neighbors look loose. These radii plus
-   the angles in actions.css give near-equal EDGE gaps (~40px)
-   between neighboring pills, which is what reads as harmony. */
-  --aiw-action-width: 96px;
-  --aiw-action-height: 40px;
-  --aiw-fan-radius-x: 138px; /* orb center -> pill center, horizontal */
-  --aiw-fan-radius-y: 110px; /* orb center -> pill center, vertical */
-
-  /* Panel (command palette: screen-centered, with a slight upward
-   bias because the optical center sits above geometric center) */
-  --aiw-panel-header: 60px;
-  --aiw-panel-shift: 6vw; /* nudge right of center: ChatGPT's sidebar
-   sits left, so the visual center of the content area is right
-   of the geometric center */
-  --aiw-panel-lift: 4vh;
-  /* FIXED panel size (v0.4): one deterministic frame for every
-   panel, every open — content never resizes the shell. Viewport
-   clamps live here because GEOMETRY owns all layout math. */
-  --aiw-panel-w: min(
-    1050px,
-    calc(100vw - var(--aiw-gutter) * 2 - var(--aiw-panel-shift) * 2)
-  );
-  --aiw-panel-h: min(
-    680px,
-    calc(100vh - var(--aiw-gutter) * 2 - var(--aiw-panel-lift) * 2)
-  );
-
-  /* Items master-detail split */
-  --aiw-col-list-w: 320px;
+  --aiw-menu-w: 248px; /* the orb's menu */
+  --aiw-col-list-w: 320px; /* items: list column in the split view */
 
   /* ---------- TYPOGRAPHY ---------- */
-  --aiw-font:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
-    "Segoe UI", sans-serif;
-  --aiw-fs-sm: 13px; /* controls, buttons, meta */
-  --aiw-fs-md: 14px; /* rows, body text */
-  --aiw-fs-lg: 19px; /* panel titles */
+  /* Geist, bundled and loaded by content/loadFont.ts (OFL licence in
+     src/ui/fonts). Until it loads, or if it can't, the system font. */
+  --aiw-font: "AIW Geist", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --aiw-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --aiw-fs-xs: 11px; /* section labels, shortcut hints */
+  --aiw-fs-sm: 12px; /* meta, small buttons */
+  --aiw-fs-md: 13px; /* body, rows, controls */
+  --aiw-fs-lg: 14px; /* window title, project name */
 
   /* ---------- MOTION ---------- */
   --aiw-ease: cubic-bezier(0.2, 0, 0, 1);
-  --aiw-dur-fast: 140ms; /* hovers, presses */
-  --aiw-dur-med: 180ms; /* entrances, fan */
+  --aiw-dur-fast: 120ms; /* hovers, presses */
+  --aiw-dur-med: 140ms; /* fades */
 
   /* ---------- ROOT LAYOUT ---------- */
-  /* Attach directly to viewport, fill entire screen. */
   position: fixed;
   inset: 0;
-
-  /* Prevent invisible overlay from blocking ChatGPT UI. */
+  /* The full-screen root never blocks the page; our pieces opt in. */
   pointer-events: none;
+  z-index: 2147483000;
 
-  /* Extension must sit above host application. */
-  z-index: 999999;
-
-  /* Shared typography baseline. */
   font-family: var(--aiw-font);
+  font-size: var(--aiw-fs-md);
+  line-height: 1.45;
+  color: var(--aiw-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ------------------------------------------------------------
+   LIGHT THEME: follows the system setting
+------------------------------------------------------------ */
+@media (prefers-color-scheme: light) {
+  #aiw-floating-root {
+    --aiw-accent-text: #0d6496;
+    --aiw-danger-text: #c42b2b;
+    --aiw-warning-border: #d39a2a;
+    --aiw-warning-text: #8a5a00;
+
+    --aiw-surface-panel: #ffffff;
+    --aiw-surface-float: #ffffff;
+    --aiw-surface-float-hover: #f3f5f8;
+    --aiw-surface-raised: #ffffff;
+    --aiw-surface-row-selected: rgba(16, 112, 163, 0.09);
+    --aiw-surface-row-selected-hover: rgba(16, 112, 163, 0.14);
+    --aiw-surface-selection-bar: #eef5fa;
+    --aiw-surface-control: #ffffff;
+    --aiw-surface-button: #ffffff;
+    --aiw-surface-chip: #eef0f3;
+    --aiw-surface-hover: #f3f5f8;
+    --aiw-surface-active: #e9ecf0;
+
+    --aiw-border: #e3e6eb;
+    --aiw-border-strong: #d6dae0;
+    --aiw-separator: #eceef2;
+    --aiw-edge: #dfe2e7;
+
+    --aiw-text: #15171c;
+    --aiw-text-muted: #525a66;
+    --aiw-text-faint: #69717d;
+
+    --aiw-shadow-panel: 0 12px 28px rgba(16, 24, 40, 0.16);
+    --aiw-shadow-float: 0 4px 14px rgba(16, 24, 40, 0.14);
+    --aiw-shadow-float-hover: 0 6px 18px rgba(16, 24, 40, 0.18);
+  }
 }

@@ -1,22 +1,11 @@
 /* src/ui/styles/orb.css */
 /* ------------------------------------------------------------
-   FLOATING ORB BUTTON
+   THE ORB (v0.13: 44px, line mark)
 ------------------------------------------------------------ */
 /*
-  Main interaction anchor.
-
-  The orb is:
-  - entrypoint
-  - animation origin
-  - radial menu anchor
-  - future navigation hub
-
-  The orb is the ONE solid-accent surface in the UI — it is the
-  brand mark, so it reads identically over any host page.
-
-  GEOMETRY: the orb IS the anchor of the positioning system. Its
-  position and size come exclusively from the GEOMETRY tokens in
-  root.css — no literal coordinates in this file.
+  The entry point and the brand mark: the one solid-accent surface
+  in the UI, so it reads the same over any site. Position and size
+  come from the GEOMETRY tokens in root.css.
 */
 
 #aiw-orb-button {
@@ -25,87 +14,49 @@
   bottom: var(--aiw-edge-y);
   width: var(--aiw-orb-size);
   height: var(--aiw-orb-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
   border-radius: 50%;
-
   pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-
-  /* Solid brand surface + glass edge */
+  z-index: 3; /* above the window */
+  color: var(--aiw-on-accent);
   background: var(--aiw-accent);
-  border: 1px solid var(--aiw-border-strong);
+  border: 1px solid color-mix(in srgb, var(--aiw-accent) 70%, white);
   box-shadow: var(--aiw-shadow-float);
-
   transition:
-    transform var(--aiw-dur-fast) var(--aiw-ease),
     background-color var(--aiw-dur-fast) var(--aiw-ease),
     box-shadow var(--aiw-dur-fast) var(--aiw-ease);
 }
-
-/* ------------------------------------------------------------
-   ORB HOVER STATE
------------------------------------------------------------- */
 
 #aiw-orb-button:hover {
   background: var(--aiw-accent-strong);
   box-shadow: var(--aiw-shadow-float-hover);
 }
 
-/* ------------------------------------------------------------
-   ORB EXPANDED STATE
------------------------------------------------------------- */
-/*
-  Visual feedback when radial menu is opened.
-*/
-
+/* Menu open: the brand ring marks it (no movement, D9). */
 #aiw-floating-root[data-orb-expanded="true"] #aiw-orb-button {
-  /* Slight scale increase creates active feeling. */
-  transform: scale(1.05);
-
   background: var(--aiw-accent-strong);
-
-  /* Brand glow marks the open state. */
   box-shadow: var(--aiw-accent-glow), var(--aiw-shadow-float-hover);
 }
 
-/* ------------------------------------------------------------
-   ORB FOCUS STATE
------------------------------------------------------------- */
-
 #aiw-orb-button:focus-visible {
-  /* Remove default browser outline. */
   outline: none;
-
-  /* Accessible focus ring layered over the resting shadow. */
   box-shadow: var(--aiw-focus-ring), var(--aiw-shadow-float);
 }
 
 /* ------------------------------------------------------------
-   ORB ACTIONS CONTAINER
+   ORB MENU CONTAINER
 ------------------------------------------------------------ */
-/*
-  Shared coordinate space for radial action buttons. Mirrors the
-  orb's anchor exactly, so a pill at translate(0,0) sits centered
-  on the orb.
-
-  IMPORTANT:
-  This container itself is NOT interactive.
-  Only child buttons are interactive.
-*/
-
+/* Sits right above the orb, right-aligned with it. Not interactive
+   itself; the menu inside opts in. */
 #aiw-orb-actions {
-  /* Positioned relative to floating root. */
   position: absolute;
-
-  /* Mirror the orb anchor. */
   right: var(--aiw-edge-x);
-  bottom: var(--aiw-edge-y);
-  width: var(--aiw-orb-size);
-  height: var(--aiw-orb-size);
-
-  /* Container itself should not block clicks. */
+  bottom: calc(var(--aiw-edge-y) + var(--aiw-orb-size) + var(--aiw-space-sm));
   pointer-events: none;
-
-  /* Allow buttons to escape container bounds. */
-  overflow: visible;
+  z-index: 3; /* the menu opens over the window */
 }

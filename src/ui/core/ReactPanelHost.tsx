@@ -36,6 +36,7 @@ import { WelcomePanel } from "../features/welcome/WelcomePanel";
 import type { WelcomeController } from "../features/welcome/welcomeController";
 import type { PackController } from "../features/pack/packController";
 import type { Item } from "../../models/item";
+import { WindowChromeContext, type WindowChrome } from "../shared/windowChrome";
 
 type Props = {
   activePanel: OrbPanelId | null;
@@ -60,6 +61,8 @@ type Props = {
     controller: PackController;
   };
   welcomeController: WelcomeController;
+  /** v0.13: close / move / resize the window (inert when omitted). */
+  windowChrome?: WindowChrome;
 };
 
 export function ReactPanelHost({
@@ -77,8 +80,9 @@ export function ReactPanelHost({
   chat,
   pack,
   welcomeController,
+  windowChrome,
 }: Props) {
-  return (
+  const panels = (
     <div data-aiw-react="ready">
       {activePanel === "backup" ? (
         <BackupPanel backupController={backupController} />
@@ -120,5 +124,10 @@ export function ReactPanelHost({
         />
       ) : null}
     </div>
+  );
+  return windowChrome ? (
+    <WindowChromeContext.Provider value={windowChrome}>{panels}</WindowChromeContext.Provider>
+  ) : (
+    panels
   );
 }

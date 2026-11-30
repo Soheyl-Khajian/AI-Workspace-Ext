@@ -215,7 +215,7 @@ describe("ItemsPanel", () => {
     setSelectedItemId("i1");
     setItems([makeItem()]);
     setup();
-    fireEvent.click(screen.getByText("←"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(getActivePanel()).toBe("projects");
     expect(getSelectedItemId()).toBeNull();
   });

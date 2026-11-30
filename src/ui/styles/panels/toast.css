@@ -16,8 +16,8 @@
   v0.10.2: anchored ABOVE THE ORB, right-aligned with it. Not
   bottom-centre, where it sat on top of the sites' prompt boxes and
   read as part of the site (all three sites put the prompt box at the
-  bottom centre). While the orb is open, it rises above the action
-  fan so it never covers those buttons. The brand bar and dot mark
+  bottom centre). While the orb's menu is open (v0.13), it moves to
+  the menu's left so it never covers it. The brand bar and dot mark
   it as ours on any page. Purely informational: never blocks
   interaction.
 
@@ -66,11 +66,8 @@
   background: var(--aiw-accent);
 }
 
-/* Orb open: clear the action fan (its highest pill sits about one
-   fan radius above the orb's centre). */
+/* Orb menu open: the toast moves to the menu's left, so it never
+   covers it. */
 #aiw-floating-root[data-orb-expanded="true"] .aiw-toast {
-  bottom: calc(
-    var(--aiw-edge-y) + var(--aiw-orb-size) / 2 + var(--aiw-fan-radius-y) +
-      var(--aiw-action-height) / 2 + var(--aiw-space-sm)
-  );
+  right: calc(var(--aiw-edge-x) + var(--aiw-menu-w) + var(--aiw-space-sm));
 }

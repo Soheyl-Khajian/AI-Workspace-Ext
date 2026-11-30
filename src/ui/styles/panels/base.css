@@ -1,58 +1,37 @@
 /* src/ui/styles/panels/base.css */
 /*
-  Panel shell: root anchor, frame, header, body, states,
-  back button, context breadcrumb. Shared by every panel.
+  The workspace WINDOW (v0.13): placement, frame, header, body,
+  states, back and close buttons, breadcrumb, resize handles.
+  Shared by every panel.
 
-  DEDUPE RULE (applies across all panels/ files): identical-by-
-  role components share ONE grouped rule. Class names are
-  behavior hooks owned by the TS handlers - never rename here.
-  Files mirror the original panels.css section order; import
-  order in floatingShell.css must match.
+  Class names are behavior hooks owned by the TS code; never rename
+  them here.
 */
 
 /* ------------------------------------------------------------
    1. PANELS ROOT
 ------------------------------------------------------------ */
-
-/*
-  Command-palette placement: centered on the viewport with a slight
-  upward bias (--aiw-panel-lift), fully independent of the orb and
-  of the host page's DOM. Centered reads as intentional at any
-  window size — and can't be broken by ChatGPT layout changes.
-
-  The centering transform lives HERE, on the wrapper, so the panel
-  itself stays free for its own entrance animation.
-*/
-
+/* Covers the viewport and never catches the pointer; the window
+   opts in. Its left/top/width/height are set inline by
+   FloatingPanelShell from core/windowGeometry. */
 #aiw-react-panels {
   position: absolute;
-  left: calc(50% + var(--aiw-panel-shift));
-  top: calc(50% - var(--aiw-panel-lift));
-  transform: translate(-50%, -50%);
-  overflow: visible;
+  inset: 0;
   pointer-events: none;
+  z-index: 1; /* below the orb and its menu */
 }
 
 /* ------------------------------------------------------------
-   PANEL SHELL
+   THE WINDOW
 ------------------------------------------------------------ */
 
 .aiw-floating-panel {
+  position: absolute;
   pointer-events: auto;
-
-  /* Fixed frame (v0.4) — tokens carry the size and the clamps. */
-  width: var(--aiw-panel-w);
-  height: var(--aiw-panel-h);
+  box-sizing: border-box;
 
   border-radius: var(--aiw-radius-panel);
-
-  /* Opaque brand-tinted surface with a brand edge and a thin brand
-     strip along the top: reads as OUR layer over any site. The strip
-     is a background layer, not a border, so the radius stays clean. */
-  background:
-    linear-gradient(var(--aiw-accent), var(--aiw-accent)) top / 100% 3px
-      no-repeat,
-    var(--aiw-surface-panel);
+  background: var(--aiw-surface-panel);
   border: 1px solid var(--aiw-edge);
   box-shadow: var(--aiw-shadow-panel);
 
@@ -61,8 +40,14 @@
   overflow: hidden;
 }
 
+.aiw-floating-panel *,
+.aiw-floating-panel *::before,
+.aiw-floating-panel *::after {
+  box-sizing: border-box;
+}
+
 /* Panels take focus on open (v0.12.1) so Escape reaches us; the
-   focus itself needs no ring, the panel is plainly the active thing. */
+   window is plainly the active thing, so no ring. */
 .aiw-floating-panel:focus {
   outline: none;
 }
@@ -71,50 +56,108 @@
   animation: aiw-panel-enter var(--aiw-dur-med) var(--aiw-ease);
 }
 
+/* While moving or resizing: no text selection, no hover churn. */
+.aiw-window--gesture,
+.aiw-window--gesture * {
+  user-select: none;
+}
+
+.aiw-icon {
+  display: block;
+  flex-shrink: 0;
+}
+
 /* ------------------------------------------------------------
-   PANEL HEADER + TITLE
+   HEADER (also the drag handle)
 ------------------------------------------------------------ */
 
 .aiw-floating-panel__header {
   display: flex;
-  height: var(--aiw-panel-header);
+  height: 48px;
   align-items: center;
-  gap: var(--aiw-space-sm);
-  padding: 0 var(--aiw-space-xl);
+  gap: var(--aiw-space-xs);
+  padding: 0 var(--aiw-space-sm) 0 var(--aiw-space-md);
   border-bottom: 1px solid var(--aiw-separator);
-
-  /* Prevent header from shrinking */
   flex-shrink: 0;
+  cursor: grab;
+  user-select: none;
+}
+
+.aiw-window--gesture .aiw-floating-panel__header {
+  cursor: grabbing;
 }
 
 .aiw-floating-panel__title {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--aiw-fs-lg);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-weight: 600;
+  letter-spacing: -0.005em;
   color: var(--aiw-text);
 }
 
+.aiw-window__header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-xs);
+  flex-shrink: 0;
+}
+
+.aiw-window__header-actions:empty {
+  display: none;
+}
+
+/* Back and close: quiet 30px icon buttons. */
+.aiw-panel-back-button,
+.aiw-window__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: var(--aiw-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--aiw-dur-fast) var(--aiw-ease),
+    color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-panel-back-button:hover,
+.aiw-window__close:hover {
+  background: var(--aiw-surface-hover);
+  color: var(--aiw-text);
+}
+
+.aiw-panel-back-button:focus-visible,
+.aiw-window__close:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}
+
 /* ------------------------------------------------------------
-   PANEL BODY + SCROLLBAR
+   BODY + SCROLLBAR
 ------------------------------------------------------------ */
 
 .aiw-floating-panel__body {
-  /* Takes all available space between header and footer form */
   flex: 1;
-  padding: var(--aiw-space-xl);
+  padding: var(--aiw-space-lg);
   overflow-y: auto;
-
-  /* Prevent body from growing beyond panel bounds */
   min-height: 0;
 }
 
-/* One scrollbar treatment for EVERY scrollable inside a panel —
-   body, list column, textareas. Scoped to panel descendants so
-   host-page scrollbars are never touched. */
+/* One quiet scrollbar for every scrollable inside the window. */
 .aiw-floating-panel ::-webkit-scrollbar {
   width: 10px;
+  height: 10px;
 }
 
 .aiw-floating-panel ::-webkit-scrollbar-thumb {
@@ -124,16 +167,13 @@
   background-clip: content-box;
 }
 
-/* Scrollbars are drag surfaces, not click targets: force the arrow
-   cursor. This matters for textareas, whose cursor: text would
-   otherwise show an I-beam over the scrollbar track. */
 .aiw-floating-panel ::-webkit-scrollbar,
 .aiw-floating-panel ::-webkit-scrollbar-thumb {
   cursor: default;
 }
 
-/* Split body (items master-detail): the columns own padding and
-   scrolling, so the shared body contributes neither. */
+/* Split body (items list + detail): the columns own padding and
+   scrolling. */
 .aiw-floating-panel__body--split {
   display: flex;
   flex-direction: column;
@@ -149,7 +189,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 140px;
+  min-height: 120px;
   font-size: var(--aiw-fs-md);
   line-height: 1.5;
   color: var(--aiw-text-muted);
@@ -161,67 +201,26 @@
 }
 
 /* ------------------------------------------------------------
-   PANEL BACK BUTTON
+   BREADCRUMB (project context before the title)
 ------------------------------------------------------------ */
-
-.aiw-panel-back-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  /* Optical centering: the arrow glyph rides low in its em box,
-   so nudge the ink up. Goes away if this becomes an SVG icon. */
-  padding: 0 5px 5px 5px;
-
-  background: none;
-  border: 1px solid var(--aiw-border);
-  border-radius: var(--aiw-radius-sm);
-  cursor: pointer;
-  color: var(--aiw-text);
-  font-size: calc(var(--aiw-fs-lg) * 1.7);
-  font-weight: 900;
-  line-height: 1;
-}
-
-.aiw-panel-back-button:hover {
-  background: var(--aiw-surface-hover);
-}
-
-.aiw-panel-back-button:focus-visible {
-  outline: none;
-  box-shadow: var(--aiw-focus-ring);
-}
-
-/* ------------------------------------------------------------
-   PANEL CONTEXT SEGMENT (breadcrumb)
------------------------------------------------------------- */
-/*
-  Project-scope segment before the title. ALWAYS a button: with a
-  project name it navigates to project scope (later: switcher);
-  muted "Select a project" is the same door for the empty state.
-  Quiet by default — the title owns the header's visual weight.
-  Long names ellipsize; the title must never be pushed out.
-*/
 
 .aiw-panel-context {
-  flex-shrink: 0;
-  max-width: 40%;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 45%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-
-  /* Small vertical inset, like the back button's optical padding */
-  padding: 4px var(--aiw-space-sm);
+  height: 30px;
+  padding: 0 var(--aiw-space-sm);
   background: none;
   border: none;
   border-radius: var(--aiw-radius-sm);
-
   color: var(--aiw-text-muted);
+  font: inherit;
   font-size: var(--aiw-fs-md);
   font-weight: 500;
-  font-family: inherit;
   cursor: pointer;
-
   transition:
     background-color var(--aiw-dur-fast) var(--aiw-ease),
     color var(--aiw-dur-fast) var(--aiw-ease);
@@ -239,11 +238,76 @@
 
 .aiw-panel-context--muted {
   color: var(--aiw-text-faint);
-  font-style: italic;
 }
 
 .aiw-panel-context-separator {
   flex-shrink: 0;
   color: var(--aiw-text-faint);
-  font-size: var(--aiw-fs-md);
+}
+
+/* ------------------------------------------------------------
+   RESIZE HANDLES (edges and bottom corners)
+------------------------------------------------------------ */
+/* Invisible strips over the window's edge; the bottom-right corner
+   also shows a small grip. */
+.aiw-window__resize {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+}
+
+.aiw-window__resize--e,
+.aiw-window__resize--w {
+  top: 12px;
+  bottom: 12px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.aiw-window__resize--e {
+  right: 0;
+}
+
+.aiw-window__resize--w {
+  left: 0;
+}
+
+.aiw-window__resize--s {
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.aiw-window__resize--se,
+.aiw-window__resize--sw {
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.aiw-window__resize--se {
+  right: 0;
+  cursor: nwse-resize;
+  /* the grip: two short diagonal strokes */
+  background:
+    linear-gradient(
+      135deg,
+      transparent 45%,
+      var(--aiw-text-faint) 45%,
+      var(--aiw-text-faint) 52%,
+      transparent 52%,
+      transparent 68%,
+      var(--aiw-text-faint) 68%,
+      var(--aiw-text-faint) 75%,
+      transparent 75%
+    );
+  opacity: 0.7;
+  border-bottom-right-radius: var(--aiw-radius-panel);
+}
+
+.aiw-window__resize--sw {
+  left: 0;
+  cursor: nesw-resize;
 }

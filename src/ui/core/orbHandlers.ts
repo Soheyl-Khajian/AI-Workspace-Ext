@@ -48,8 +48,7 @@ export function createOrbHandlers(
   }
 
   function setOrbCollapsed(): void {
-    // collapseOrb() also nulls the active panel, so every collapse
-    // is a panel switch: open row menus must not survive it.
+    // v0.13: closes the orb's MENU only; the window stays open.
     deps.closeAllRowMenus();
     collapseOrb();
     deps.requestRender();
@@ -92,7 +91,9 @@ export function createOrbHandlers(
       return;
     }
 
-    setOrbCollapsed();
+    // v0.13: the window stays open while the user works in the chat;
+    // an outside click closes only the orb's menu.
+    if (isOrbExpanded()) setOrbCollapsed();
   }
 
   // ----------------------------------------------------------

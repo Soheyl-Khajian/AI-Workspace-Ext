@@ -13,7 +13,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { EventBinding } from "./eventBindings";
 import { createOrbHandlers } from "./orbHandlers";
-import { expandOrb, isOrbExpanded, resetState } from "./floatingUiState";
+import { expandOrb, getActivePanel, openPanel, isOrbExpanded, resetState } from "./floatingUiState";
 
 let bindings: EventBinding[] = [];
 let insideButton: HTMLButtonElement;
@@ -65,5 +65,14 @@ describe("outside-click collapse through a shadow root", () => {
     document.body.append(pageEl);
     pageEl.dispatchEvent(pointerDown());
     expect(isOrbExpanded()).toBe(false);
+  });
+
+  // v0.13: the window is independent of the orb's menu.
+  it("keeps the window open for a click on the page", () => {
+    openPanel("projects");
+    const pageEl = document.createElement("p");
+    document.body.append(pageEl);
+    pageEl.dispatchEvent(pointerDown());
+    expect(getActivePanel()).toBe("projects");
   });
 });
