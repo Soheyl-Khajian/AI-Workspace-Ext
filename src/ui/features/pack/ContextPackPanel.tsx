@@ -144,7 +144,6 @@ function PackView({
         // v0.13: the same one action as the pack bar, with the rest in
         // its menu.
         <div className="aiw-pack-actions">
-          <span className="aiw-pack-actions-hint">Nothing is sent for you.</span>
           <div className="aiw-split-button" ref={menuRef}>
             <button
               type="button"
