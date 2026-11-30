@@ -139,6 +139,19 @@ export async function deleteItem(id: string): Promise<void> {
   await call("deleteItem", id);
 }
 
+/** v0.13 bulk edits: one transaction, one mutation each. */
+export function deleteItems(ids: string[]): Promise<number> {
+  return call("deleteItems", ids);
+}
+
+export function moveItems(ids: string[], targetProjectId: string): Promise<Item[]> {
+  return call("moveItems", ids, targetProjectId);
+}
+
+export function setItemsPinned(ids: string[], pinned: boolean): Promise<Item[]> {
+  return call("setItemsPinned", ids, pinned);
+}
+
 /* -------------------------------------------------------
    BACKUP (export / import)
 ------------------------------------------------------- */

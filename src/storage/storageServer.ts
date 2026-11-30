@@ -42,6 +42,9 @@ export const STORAGE_OPS = {
   moveItemToProject: facade.moveItemToProject,
   deleteItem: facade.deleteItem,
   setItemPinned: facade.setItemPinned,
+  deleteItems: facade.deleteItems,
+  moveItems: facade.moveItems,
+  setItemsPinned: facade.setItemsPinned,
   exportAllData: facade.exportAllData,
   replaceAllData: facade.replaceAllData,
 } as const;

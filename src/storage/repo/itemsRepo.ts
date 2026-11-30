@@ -217,3 +217,44 @@ export async function deleteItemsByProjectId(projectId: string): Promise<void> {
     db.close();
   }
 }
+
+/**
+ * Insert or replace several Item records at once (v0.13 bulk edits).
+ *
+ * Transaction model:
+ * - ONE readwrite transaction: all records are written, or none.
+ */
+export async function putItems(items: Item[]): Promise<void> {
+  if (items.length === 0) return;
+  const db = await openDb();
+
+  try {
+    const tx = db.transaction(STORE_ITEMS, "readwrite");
+    const store = tx.objectStore(STORE_ITEMS);
+    for (const item of items) store.put(item);
+    await txToPromise(tx);
+  } finally {
+    db.close();
+  }
+}
+
+/**
+ * Delete several Item records by id (v0.13 bulk delete).
+ *
+ * Transaction model:
+ * - ONE readwrite transaction: all are deleted, or none.
+ * - Ids that don't exist are no-ops, as in deleteItemById.
+ */
+export async function deleteItemsByIds(ids: string[]): Promise<void> {
+  if (ids.length === 0) return;
+  const db = await openDb();
+
+  try {
+    const tx = db.transaction(STORE_ITEMS, "readwrite");
+    const store = tx.objectStore(STORE_ITEMS);
+    for (const id of ids) store.delete(id);
+    await txToPromise(tx);
+  } finally {
+    db.close();
+  }
+}

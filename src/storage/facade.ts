@@ -31,6 +31,8 @@ import {
   deleteItemsByProjectId,
   getItemById,
   getAllItems,
+  putItems,
+  deleteItemsByIds,
 } from "./repo/itemsRepo";
 import {
   insertAllData as repoInsertAllData,
@@ -443,6 +445,84 @@ export async function deleteItem(id: string): Promise<void> {
 
   await deleteItemById(trimmedId);
   recordCommit();
+}
+
+/* -------------------------------------------------------
+   BULK ITEM EDITS (v0.13: selection bar)
+   Each is ONE transaction and records at most ONE mutation. Every id
+   is checked before anything is written: an unknown id writes nothing.
+------------------------------------------------------- */
+
+function normalizeIds(ids: string[]): string[] {
+  if (!Array.isArray(ids)) throw new Error("item ids must be a list");
+  const out: string[] = [];
+  for (const id of ids) {
+    if (typeof id !== "string" || id.trim().length === 0) {
+      throw new Error("item id cannot be empty");
+    }
+    const trimmed = id.trim();
+    if (!out.includes(trimmed)) out.push(trimmed);
+  }
+  return out;
+}
+
+async function loadItems(ids: string[]): Promise<Item[]> {
+  const items: Item[] = [];
+  for (const id of ids) {
+    const item = await getItemById(id);
+    if (item === undefined) throw new Error(`Item not found: ${id}`);
+    items.push(item);
+  }
+  return items;
+}
+
+/** Delete several items at once. Returns how many were deleted. */
+export async function deleteItems(ids: string[]): Promise<number> {
+  const unique = normalizeIds(ids);
+  if (unique.length === 0) return 0;
+  await loadItems(unique);
+  await deleteItemsByIds(unique);
+  recordCommit();
+  return unique.length;
+}
+
+/** Move several items to one project. Items already there are left alone. */
+export async function moveItems(ids: string[], targetProjectId: string): Promise<Item[]> {
+  const unique = normalizeIds(ids);
+  if (targetProjectId == null || targetProjectId.trim().length === 0) {
+    throw new Error("target project id cannot be empty");
+  }
+  const target = await getProjectById(targetProjectId.trim());
+  if (target === undefined) throw new Error(`Project not found: ${targetProjectId}`);
+  const items = await loadItems(unique);
+  const now = Date.now();
+  const moved = items
+    .filter((item) => item.projectId !== target.id)
+    .map((item) => ({ ...item, projectId: target.id, updatedAt: now }));
+  if (moved.length === 0) return [];
+  await putItems(moved);
+  recordCommit();
+  return moved;
+}
+
+/** Pin or unpin several items. Items already in that state are left alone. */
+export async function setItemsPinned(ids: string[], pinned: boolean): Promise<Item[]> {
+  const unique = normalizeIds(ids);
+  if (typeof pinned !== "boolean") throw new Error("pinned must be true or false");
+  const items = await loadItems(unique);
+  const now = Date.now();
+  const changed = items
+    .filter((item) => (item.pinned === true) !== pinned)
+    .map((item) => {
+      const updated: Item = { ...item, updatedAt: now };
+      if (pinned) updated.pinned = true;
+      else delete updated.pinned;
+      return updated;
+    });
+  if (changed.length === 0) return [];
+  await putItems(changed);
+  recordCommit();
+  return changed;
 }
 
 /* -------------------------------------------------------
