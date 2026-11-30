@@ -20,11 +20,6 @@
   font-weight: 600;
 }
 
-.aiw-pack-actions-hint {
-  color: var(--aiw-text-faint);
-  font-size: var(--aiw-fs-sm);
-}
-
 .aiw-pack-instructions {
   flex-shrink: 0;
   min-height: 84px;
@@ -197,7 +192,7 @@
   flex-shrink: 0;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: var(--aiw-space-md);
   background: var(--aiw-surface-selection-bar);
   padding: var(--aiw-space-md) var(--aiw-space-lg);
