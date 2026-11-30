@@ -6,7 +6,7 @@ This is the shared reference for where the project is going. When a decision cha
 
 The plan has three stages, in this order:
 
-1. **Stage A: review and release what is already on `dev`.** Five phases (v0.9 to v0.13) sit on `dev` and none of them has reached `main`. The owner reviews them one at a time and merges each reviewed one into `main`. **No new feature work starts until Stage A is finished.**
+1. **Stage A: review and release what is already on `dev`.** Five phases (v0.9 to v0.13) sit on `dev` and none of them has reached `main`. The owner reviews them one at a time and merges each reviewed one into `main`. **Stage A runs alongside Stage B** (agreed 2026-12-01): each review brief is written as soon as its phase lands on `dev`, and Stage A must be finished before any outside user gets a build.
 2. **Stage B: the road to v1.0.** A live test bench on all three sites, then Compare and the features built on it, then trust work, then the store release.
 3. **Stage C: after v1.0.** Ideas we agreed are good but that should wait for real users.
 
@@ -75,10 +75,10 @@ Each round builds on the one before, so they must be reviewed in this order.
 ### Ground rules for Stage B
 
 - **Test on all three sites, every phase.** No phase is "done" because it works on Gemini. Each phase's "Done when" lists checks for ChatGPT, Claude and Gemini, and the live test bench (B0) is how Claude runs them.
-- **Spikes are capped at one hour.** A spike answers one question on live sites, and the answer goes into the phase's design.
+- **Spikes are short.** A spike answers one question on live sites, takes only as long as that needs (one hour at most), and the answer goes into the phase's design.
 - **Design first.** Each phase starts with a short technical design (what changes, data flow, risks and rollback, how the owner tests it) and the owner's OK, as before.
 - **One phase = one PR into `dev`.** Releases into `main` stay the owner's call.
-- **Early users from v0.14.** Compare is the feature that makes people install it. A small unlisted beta (5–10 people) right after v0.14 gives feedback months before v1.0.
+- **Early users once Compare works.** Compare is the feature that makes people install it. A small unlisted beta (5–10 people) after it gives feedback long before v1.0, once Stage A has caught up.
 
 ### The order, and why
 
@@ -225,16 +225,16 @@ Agreed as good ideas, parked until there are real users:
 | D13 | **General selection** (v0.13) | A selection bar acts on the selected items: Move, Pin, Delete. Bulk edits are one transaction each; deleting 2+ items takes a safety backup first. |
 | D14 | **A current project** (v0.13) | Remembered locally and shared by every tab. Saves go to it (else the Inbox), and Alt+Shift+L inserts its standing context. |
 | D15 | **The pack is always visible** (v0.13) | A live pack bar at the bottom of the Items window with Insert into chat. Ticked = in the pack. |
-| D17 | **Spikes are capped at one hour** | Agreed 2026-11-30. Each spike answers one question, on all three sites. |
+| D17 | **Spikes are short** | Agreed 2026-11-30, refined 2026-12-01. Each spike answers one question, on all three sites, and takes only as long as that needs (one hour at most). |
+| D18 | **Stage A runs alongside Stage B** | Agreed 2026-12-01. New phases keep landing on `dev`; each phase's review brief is written when it lands; Stage A finishes before any outside user gets a build. |
 
 ### Proposed (need the owner's OK)
 
 | # | Proposal | Claude's recommendation |
 |---|---|---|
 | D16 | **Ask-all presses Send for you** | Yes, only on an explicit "Ask all three" press, with a one-time explanation. Every other feature still never sends. Without this, Compare means pasting three times by hand. |
-| D18 | **Stage A before Stage B** | Yes: review and release v0.9–v0.13 into `main` before any new feature work (the owner's request). |
 | D19 | **The live test bench** (B0) | A dedicated, logged-in test profile on the owner's machine, driven by Claude; Claude in Chrome as the fallback. |
-| D20 | **Early beta after v0.14** | Yes: 5–10 people with an unlisted build, instead of waiting for v1.0. |
+| D20 | **Early beta once Compare works** | Yes: 5–10 people with an unlisted build, after Stage A has caught up, instead of waiting for v1.0. |
 | D21 | **Sites beyond three** | After v1.0 (Stage C). |
 | D22 | **A bundled local model** | After v1.0 (Stage C). |
 
