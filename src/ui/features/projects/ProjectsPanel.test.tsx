@@ -163,7 +163,7 @@ describe("ProjectsPanel", () => {
     setSelectedProjectId("p1");
     const { projectsController } = setup();
 
-    fireEvent.click(screen.getByText("⏏"));
+    fireEvent.click(screen.getByRole("button", { name: "Deselect project" }));
 
     expect(projectsController.deselectProject).toHaveBeenCalledTimes(1);
     // The stopPropagation contract: the strip's click must not
@@ -217,11 +217,11 @@ describe("ProjectsPanel", () => {
     setProjects([makeProject({ id: "p1", name: "Alpha" })]);
     const { view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(view.container.querySelector(".aiw-row-menu")).not.toBeNull();
     expect(getOpenProjectMenuId()).toBe("p1");
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(view.container.querySelector(".aiw-row-menu")).toBeNull();
     expect(getOpenProjectMenuId()).toBeNull();
   });
@@ -230,7 +230,7 @@ describe("ProjectsPanel", () => {
     setProjects([makeProject({ id: "p1", name: "Alpha" })]);
     const { view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Rename"));
 
     const input = view.container.querySelector(".aiw-project-rename-input");
@@ -249,7 +249,7 @@ describe("ProjectsPanel", () => {
     setProjects([makeProject({ id: "p1", name: "Alpha" })]);
     const { projectsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Rename"));
     const input = view.container.querySelector(".aiw-project-rename-input");
     if (!(input instanceof HTMLInputElement)) throw new Error("no input");
@@ -268,7 +268,7 @@ describe("ProjectsPanel", () => {
     setProjects([makeProject({ id: "p1", name: "Alpha" })]);
     const { projectsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Rename"));
     const input = view.container.querySelector(".aiw-project-rename-input");
     if (!(input instanceof HTMLInputElement)) throw new Error("no input");

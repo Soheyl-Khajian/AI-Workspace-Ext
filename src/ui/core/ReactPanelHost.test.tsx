@@ -36,6 +36,7 @@ function createItemsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectItem: vi.fn(),
+    closeItem: vi.fn(),
     toggleSelection: vi.fn(),
     clearSelection: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),

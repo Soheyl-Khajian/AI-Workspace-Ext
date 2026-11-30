@@ -34,6 +34,7 @@
 //   only validates, dispatches, and re-syncs
 // ------------------------------------------------------------
 
+import { Icon, type IconName } from "../../shared/icons";
 import type { MouseEvent, ReactNode } from "react";
 import type { Item, ItemType } from "../../../models/item";
 import type { Project } from "../../../models/project";
@@ -90,17 +91,17 @@ import { packOrder } from "../pack/buildPack";
 // ------------------------------------------------------------
 // TYPE GLYPHS
 //
-// One glyph per item type. Record<ItemType, string> keeps this
+// One icon per item type. Record<ItemType, IconName> keeps this
 // map TOTAL: adding an item type refuses to compile until the
-// new type gets a glyph.
+// new type gets an icon.
 // ------------------------------------------------------------
 
-const ITEM_TYPE_GLYPHS: Record<ItemType, string> = {
-  note: "✎",
-  snippet: "❝",
-  task: "✓",
-  link: "↗",
-  conversation: "☰",
+const ITEM_TYPE_ICONS: Record<ItemType, IconName> = {
+  note: "note",
+  snippet: "snippet",
+  task: "task",
+  link: "link",
+  conversation: "conversation",
 };
 
 // ------------------------------------------------------------
@@ -336,7 +337,13 @@ export function ItemsPanel({
     }
 
     body = (
-      <div className="aiw-items-layout">
+      <div
+        className={
+          detailItem !== undefined
+            ? "aiw-items-layout aiw-items-layout--open"
+            : "aiw-items-layout"
+        }
+      >
         <div className="aiw-items-list-col">
           <div
             className="aiw-items-list-scroll"
@@ -385,6 +392,18 @@ export function ItemsPanel({
             its draft-hydrating initializers re-run for the new
             item and unsaved local typing can never leak across. */}
         <div className="aiw-item-detail-col">
+          {detailItem !== undefined && (
+            // Shown only when the window is too narrow for the side-by-
+            // side layout (items.css container query).
+            <button
+              type="button"
+              className="aiw-item-detail-back"
+              onClick={() => itemsController.closeItem()}
+            >
+              <Icon name="back" size={14} />
+              All items
+            </button>
+          )}
           {detailItem !== undefined ? (
             <ItemDetailRegion
               key={detailItem.id}
@@ -555,7 +574,7 @@ function ItemRow({
         className={`aiw-item-type aiw-item-type--${item.type}`}
         title={item.type}
       >
-        {ITEM_TYPE_GLYPHS[item.type]}
+        <Icon name={ITEM_TYPE_ICONS[item.type]} size={15} />
       </span>
 
       <span
@@ -568,16 +587,17 @@ function ItemRow({
 
       {item.pinned === true && (
         <span className="aiw-item-pin" title="Pinned: always in the pack">
-          📌
+          <Icon name="pin" size={14} />
         </span>
       )}
 
       <button
         type="button"
         className="aiw-row-menu-trigger"
+        aria-label="More actions"
         onClick={handleMenuTriggerClick}
       >
-        …
+        <Icon name="more" />
       </button>
 
       {/* Row menu: PROJECTED from itemsMenuState, never toggled in
@@ -822,7 +842,7 @@ function ItemDetailRegion({
                       requestRender();
                     }}
                   >
-                    {removed ? "↺" : "✕"}
+                    <Icon name={removed ? "undo" : "close"} size={14} />
                   </button>
                 </li>
               );

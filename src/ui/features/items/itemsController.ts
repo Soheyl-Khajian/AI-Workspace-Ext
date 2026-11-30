@@ -89,6 +89,8 @@ type ItemsControllerDependencies = {
 export type ItemsController = {
   load: (projectId: string) => Promise<void>;
   selectItem: (itemId: string) => void;
+  /** Close the open item (narrow window: back to the list). */
+  closeItem: () => void;
   toggleSelection: (itemId: string) => void;
   clearSelection: () => void;
   create: (
@@ -196,6 +198,11 @@ export function createItemsController(
   function selectItem(itemId: string): void {
     setSelectedItemId(itemId);
 
+    onStateChange();
+  }
+
+  function closeItem(): void {
+    setSelectedItemId(null);
     onStateChange();
   }
 
@@ -404,6 +411,7 @@ export function createItemsController(
   return {
     load,
     selectItem,
+    closeItem,
     toggleSelection,
     clearSelection,
     create,

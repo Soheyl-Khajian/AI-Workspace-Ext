@@ -81,10 +81,8 @@
 
 .aiw-search-section-heading {
   margin: var(--aiw-space-sm) 0 0;
-  font-size: var(--aiw-fs-sm);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--aiw-fs-xs);
+  font-weight: 500;
   color: var(--aiw-text-faint);
 }
 
@@ -103,7 +101,7 @@
 */
 
 .aiw-search-input {
-  min-height: 44px;
+  min-height: var(--aiw-row-h);
 }
 
 /* Why a result matched (v0.12): type · site · project · source. */

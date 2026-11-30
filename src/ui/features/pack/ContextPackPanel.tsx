@@ -17,6 +17,7 @@
 //   re-render never loses them; the pack text uses what you see
 // ------------------------------------------------------------
 
+import { Icon } from "../../shared/icons";
 import { useEffect, useState } from "react";
 import type { Item } from "../../../models/item";
 import type { Project } from "../../../models/project";
@@ -200,7 +201,7 @@ function PackView({
                 className="aiw-pack-row-mark"
                 title={item.pinned ? "Pinned: always in the pack" : "Ticked for this pack"}
               >
-                {item.pinned ? "📌" : "✓"}
+                <Icon name={item.pinned ? "pin" : "check"} size={14} />
               </span>
               <span className="aiw-pack-row-title">
                 {item.title.trim() || "Untitled"}
@@ -216,7 +217,7 @@ function PackView({
                 disabled={index === 0}
                 onClick={() => move(item.id, -1)}
               >
-                ↑
+                <Icon name="chevronDown" size={14} className="aiw-icon--flip" />
               </button>
               <button
                 type="button"
@@ -225,7 +226,7 @@ function PackView({
                 disabled={index === ordered.length - 1}
                 onClick={() => move(item.id, 1)}
               >
-                ↓
+                <Icon name="chevronDown" size={14} />
               </button>
               {item.pinned ? (
                 <span className="aiw-pack-row-remove-spacer" />
@@ -240,7 +241,7 @@ function PackView({
                     requestRender();
                   }}
                 >
-                  ✕
+                  <Icon name="close" size={14} />
                 </button>
               )}
             </li>

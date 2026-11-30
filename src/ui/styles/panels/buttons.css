@@ -1,42 +1,38 @@
 /* src/ui/styles/panels/buttons.css */
 /*
-  Shared buttons, grouped by ROLE: solid accent (primary),
-  accent-tinted glass (secondary).
-
-  DEDUPE RULE (applies across all panels/ files): identical-by-
-  role components share ONE grouped rule. Class names are
-  behavior hooks owned by the TS handlers - never rename here.
-  Files mirror the original panels.css section order; import
-  order in floatingShell.css must match.
+  Shared buttons, grouped by ROLE (v0.13):
+  - PRIMARY: solid accent, white text. One per view: the action the
+    view exists for.
+  - SECONDARY: neutral surface with a border. Everything else.
+  32px tall (28px in compact places). Class names are behavior hooks
+  owned by the TS code; never rename them here.
 */
 
 /* ------------------------------------------------------------
-   SHARED: SOLID ACCENT BUTTONS (primary actions)
+   PRIMARY
 ------------------------------------------------------------ */
-
 .aiw-create-project-submit,
 .aiw-create-item-submit,
 .aiw-item-detail-save,
 .aiw-pack-insert,
 .aiw-welcome-sample {
-  padding: var(--aiw-space-sm) var(--aiw-space-lg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--aiw-control-h);
+  padding: 0 var(--aiw-space-md);
   border-radius: var(--aiw-radius-control);
-  border: none;
-
+  border: 1px solid transparent;
   background: var(--aiw-accent);
-  color: var(--aiw-text);
-
-  font-size: var(--aiw-fs-sm);
+  color: var(--aiw-on-accent);
+  font: inherit;
+  font-size: var(--aiw-fs-md);
   font-weight: 500;
-  font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
-
-  /* Never collapses when siblings take space */
   flex-shrink: 0;
-
-  transition:
-    background-color var(--aiw-dur-fast) var(--aiw-ease),
-    transform var(--aiw-dur-fast) var(--aiw-ease);
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
 }
 
 .aiw-create-project-submit:hover,
@@ -47,27 +43,18 @@
   background: var(--aiw-accent-strong);
 }
 
-.aiw-create-project-submit:active,
-.aiw-create-item-submit:active,
-.aiw-item-detail-save:active,
-.aiw-pack-insert:active,
-.aiw-welcome-sample:active {
-  transform: scale(0.97);
-}
-
-.aiw-create-project-submit:focus-visible,
-.aiw-create-item-submit:focus-visible,
-.aiw-item-detail-save:focus-visible,
-.aiw-pack-insert:focus-visible,
-.aiw-welcome-sample:focus-visible {
-  outline: none;
-  box-shadow: var(--aiw-focus-ring);
+.aiw-create-project-submit:disabled,
+.aiw-create-item-submit:disabled,
+.aiw-item-detail-save:disabled,
+.aiw-pack-insert:disabled,
+.aiw-welcome-sample:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* ------------------------------------------------------------
-   SHARED: ACCENT-TINTED GLASS BUTTONS (secondary actions)
+   SECONDARY
 ------------------------------------------------------------ */
-
 .aiw-build-context,
 .aiw-save-chat,
 .aiw-item-detail-insert,
@@ -77,23 +64,24 @@
 .aiw-welcome-empty,
 .aiw-pack-copy,
 .aiw-pack-newchat-site,
-.aiw-backup-export {
-  padding: var(--aiw-space-sm) var(--aiw-space-lg);
+.aiw-backup-export,
+.aiw-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: var(--aiw-control-h);
+  padding: 0 var(--aiw-space-md);
   border-radius: var(--aiw-radius-control);
-
-  /* Accent-tinted glass — distinct from solid primary buttons */
-  background: var(--aiw-accent-soft);
-  border: 1px solid var(--aiw-accent-border);
+  background: var(--aiw-surface-button);
+  border: 1px solid var(--aiw-border-strong);
   color: var(--aiw-text);
-
-  font-size: var(--aiw-fs-sm);
+  font: inherit;
+  font-size: var(--aiw-fs-md);
   font-weight: 500;
-  font-family: inherit;
+  white-space: nowrap;
   cursor: pointer;
-
-  transition:
-    background-color var(--aiw-dur-fast) var(--aiw-ease),
-    transform var(--aiw-dur-fast) var(--aiw-ease);
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
 }
 
 .aiw-build-context:hover,
@@ -105,23 +93,83 @@
 .aiw-welcome-empty:hover,
 .aiw-pack-copy:hover,
 .aiw-pack-newchat-site:hover,
-.aiw-backup-export:hover {
-  background: var(--aiw-accent-soft-hover);
+.aiw-backup-export:hover,
+.aiw-button:hover {
+  background: var(--aiw-surface-hover);
 }
 
-.aiw-build-context:active,
-.aiw-save-chat:active,
-.aiw-item-detail-insert:active,
-.aiw-conversation-split:active,
-.aiw-conversation-trim:active,
-.aiw-trim-cancel:active,
-.aiw-welcome-empty:active,
-.aiw-pack-copy:active,
-.aiw-pack-newchat-site:active,
-.aiw-backup-export:active {
-  transform: scale(0.97);
+.aiw-build-context:disabled,
+.aiw-save-chat:disabled,
+.aiw-item-detail-insert:disabled,
+.aiw-pack-copy:disabled,
+.aiw-pack-newchat-site:disabled,
+.aiw-backup-export:disabled,
+.aiw-button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
+/* Compact (header, selection bar). */
+.aiw-button--sm,
+.aiw-floating-panel__header .aiw-build-context,
+.aiw-floating-panel__header .aiw-save-chat {
+  height: var(--aiw-control-h-sm);
+  padding: 0 var(--aiw-space-sm);
+  font-size: var(--aiw-fs-sm);
+}
+
+/* A primary in the secondary family (Build context in the bar). */
+.aiw-button--primary {
+  background: var(--aiw-accent);
+  border-color: transparent;
+  color: var(--aiw-on-accent);
+}
+
+.aiw-button--primary:hover {
+  background: var(--aiw-accent-strong);
+}
+
+.aiw-button--danger {
+  color: var(--aiw-danger-text);
+}
+
+.aiw-button--danger:hover {
+  background: var(--aiw-danger-soft);
+  border-color: var(--aiw-danger-border);
+}
+
+/* Icon-only (aria-label carries the name). */
+.aiw-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: var(--aiw-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--aiw-dur-fast) var(--aiw-ease),
+    color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-icon-button:hover {
+  background: var(--aiw-surface-hover);
+  color: var(--aiw-text);
+}
+
+/* ------------------------------------------------------------
+   FOCUS (all buttons above)
+------------------------------------------------------------ */
+.aiw-create-project-submit:focus-visible,
+.aiw-create-item-submit:focus-visible,
+.aiw-item-detail-save:focus-visible,
+.aiw-pack-insert:focus-visible,
+.aiw-welcome-sample:focus-visible,
 .aiw-build-context:focus-visible,
 .aiw-save-chat:focus-visible,
 .aiw-item-detail-insert:focus-visible,
@@ -131,7 +179,9 @@
 .aiw-welcome-empty:focus-visible,
 .aiw-pack-copy:focus-visible,
 .aiw-pack-newchat-site:focus-visible,
-.aiw-backup-export:focus-visible {
+.aiw-backup-export:focus-visible,
+.aiw-button:focus-visible,
+.aiw-icon-button:focus-visible {
   outline: none;
   box-shadow: var(--aiw-focus-ring);
 }

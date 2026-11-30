@@ -99,7 +99,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--aiw-space-lg);
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
   padding: var(--aiw-space-sm) 0;
   border-bottom: 1px solid var(--aiw-separator);
 }
@@ -135,7 +135,7 @@
    follows the adaptive law, converted UI stays pixel-identical. */
 .aiw-backup-ring__restore {
   flex-shrink: 0;
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-backup-ring__restore:disabled {

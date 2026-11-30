@@ -32,7 +32,7 @@
 
   /* Left breathing room so it isn't jammed against the row border;
      the title's own left padding handles spacing on the other side */
-  margin: 0 0 0 var(--aiw-space-md);
+  margin: 0 0 0 var(--aiw-space-sm);
   cursor: pointer;
 
   /* Brand the native checkbox tick/fill */

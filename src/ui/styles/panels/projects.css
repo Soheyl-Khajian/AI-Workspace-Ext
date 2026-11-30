@@ -81,9 +81,9 @@
 */
 
 .aiw-create-project-input {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-create-project-submit {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }

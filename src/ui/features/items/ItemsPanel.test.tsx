@@ -88,6 +88,7 @@ function createItemsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectItem: vi.fn(),
+    closeItem: vi.fn(),
     toggleSelection: vi.fn(),
     clearSelection: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),
@@ -353,7 +354,7 @@ describe("ItemsPanel", () => {
     setItems([makeItem()]);
     const { itemsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByText("Move to…")).not.toBeNull();
     expect(screen.getByText("Delete")).not.toBeNull();
 
@@ -381,14 +382,14 @@ describe("ItemsPanel", () => {
     const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { itemsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
     // Cancelled: menu already closed, nothing deleted.
     expect(view.container.querySelector(".aiw-row-menu")).toBeNull();
     expect(itemsController.deleteItem).not.toHaveBeenCalled();
 
     confirmSpy.mockReturnValue(true);
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
     await act(async () => {});
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");

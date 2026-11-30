@@ -30,6 +30,7 @@
 //   is a "somewhere else" click (in-panel menu dismissal, with
 //   no click-eating veil)
 // ------------------------------------------------------------
+import { Icon } from "../../shared/icons";
 import type { ReactNode } from "react";
 import type { Project } from "../../../models/project";
 import type { ProjectsController } from "./projectsController";
@@ -246,20 +247,23 @@ function ProjectRow({
         <button
           type="button"
           className="aiw-project-deselect"
+          aria-label="Deselect project"
+          title="Deselect"
           onClick={(event) => {
             event.stopPropagation();
             projectsController.deselectProject();
           }}
         >
-          ⏏
+          <Icon name="close" size={14} />
         </button>
       )}
       <button
         type="button"
         className="aiw-row-menu-trigger"
+        aria-label="More actions"
         onClick={handleMenuToggle}
       >
-        …
+        <Icon name="more" />
       </button>
       {menuOpen && (
         // stopPropagation on the surface: clicks on menu padding

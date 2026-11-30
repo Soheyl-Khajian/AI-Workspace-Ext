@@ -78,7 +78,7 @@
   width: 18px;
   text-align: center;
   font-size: 12px;
-  color: var(--aiw-accent);
+  color: var(--aiw-accent-text);
 }
 
 .aiw-pack-row-title {
@@ -203,11 +203,11 @@
 
 .aiw-pack-actions-row > .aiw-pack-insert {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-pack-actions-row > .aiw-pack-copy {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-pack-newchat-label {
@@ -217,5 +217,5 @@
 }
 
 .aiw-pack-newchat-site {
-  min-height: 36px;
+  min-height: var(--aiw-control-h);
 }

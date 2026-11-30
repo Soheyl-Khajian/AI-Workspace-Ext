@@ -11,7 +11,10 @@
 
 .aiw-save-overlay {
   position: fixed;
-  z-index: 2;
+  /* Below the window (z-index 1 on #aiw-react-panels, v0.13): the
+     window covers that part of the page, so a Save button for a
+     message behind it stays behind it too. */
+  z-index: 0;
 
   /* The floating root is pointer-events: none; the button opts in. */
   pointer-events: auto;
