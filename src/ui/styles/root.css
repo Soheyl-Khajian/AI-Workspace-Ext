@@ -113,7 +113,7 @@
   --aiw-orb-size: 44px;
   --aiw-gutter: 16px; /* minimum breathing room to any viewport edge */
   --aiw-menu-w: 248px; /* the orb's menu */
-  --aiw-col-list-w: 320px; /* items: list column in the split view */
+  --aiw-col-list-w: 360px; /* items: list column in the split view (fits the selection bar) */
 
   /* ---------- TYPOGRAPHY ---------- */
   /* Geist, bundled and loaded by content/loadFont.ts (OFL licence in

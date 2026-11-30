@@ -191,7 +191,7 @@ function PackView({
       {ordered.length === 0 ? (
         <PanelState
           variant="empty"
-          message="Nothing here yet. Pin items (row menu) or tick them in the Items list."
+          message="Nothing here yet. Pin items, or select them in the Items list."
         />
       ) : (
         <ol className="aiw-pack-list">
@@ -199,7 +199,7 @@ function PackView({
             <li key={item.id} className="aiw-pack-row">
               <span
                 className="aiw-pack-row-mark"
-                title={item.pinned ? "Pinned: always in the pack" : "Ticked for this pack"}
+                title={item.pinned ? "Pinned: always in the pack" : "Selected for this pack"}
               >
                 <Icon name={item.pinned ? "pin" : "check"} size={14} />
               </span>
@@ -235,7 +235,7 @@ function PackView({
                   type="button"
                   className="aiw-pack-row-remove"
                   aria-label="Remove from this pack"
-                  title="Remove from this pack (untick)"
+                  title="Remove from this pack (deselect)"
                   onClick={() => {
                     onUntick(item.id);
                     requestRender();

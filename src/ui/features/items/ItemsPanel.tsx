@@ -345,6 +345,15 @@ export function ItemsPanel({
         }
       >
         <div className="aiw-items-list-col">
+          {items.length > 0 && (
+            <SelectionBar
+              items={items}
+              selectedIds={getSelectedItemIds()}
+              moveTargets={moveTargets}
+              itemsController={itemsController}
+              onBuildContext={handleBuildContext}
+            />
+          )}
           <div
             className="aiw-items-list-scroll"
             ref={listScrollRef}
@@ -457,7 +466,8 @@ export function ItemsPanel({
               className="aiw-build-context"
               onClick={handleBuildContext}
             >
-              Build context ({packOrder(items, getSelectedItemIds()).length})
+              <Icon name="pack" size={14} />
+              Context pack ({packOrder(items, getSelectedItemIds()).length})
             </button>
           </div>
         ) : undefined
@@ -554,17 +564,20 @@ function ItemRow({
       }`}
       onClick={() => itemsController.selectItem(item.id)}
     >
-      {/* stopPropagation contract: toggling batch selection must
-          not also select the row. */}
-      {/* Pinned items are always in the pack: their box shows
-          ticked and can't be unticked (unpin from the menu). */}
+      {/* v0.13: the box is SELECTION (what the selection bar acts
+          on), for pinned items too. stopPropagation: selecting must
+          not also open the row. Shift-click selects a range. */}
       <input
         type="checkbox"
         className="aiw-item-select"
-        checked={checkboxChecked || item.pinned === true}
-        disabled={item.pinned === true}
-        title={item.pinned === true ? "Pinned: always in the pack" : undefined}
-        onChange={() => itemsController.toggleSelection(item.id)}
+        aria-label={`Select ${hasTitle ? item.title : "Untitled"}`}
+        checked={checkboxChecked}
+        onChange={(event) =>
+          itemsController.toggleSelection(
+            item.id,
+            (event.nativeEvent as globalThis.MouseEvent).shiftKey === true,
+          )
+        }
         onClick={(event) => event.stopPropagation()}
       />
 
@@ -650,6 +663,145 @@ function ItemRow({
               {target.name}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------
+// SELECTION BAR (v0.13)
+// ------------------------------------------------------------
+// Top of the list: select all / none, and with a selection, what can
+// be done to it: Build context (pinned + selected), Move, Pin or
+// Unpin, Delete. The Move picker is local UI state: it closes on a
+// pick or on its own button.
+
+type SelectionBarProps = {
+  items: Item[];
+  selectedIds: string[];
+  moveTargets: Project[];
+  itemsController: ItemsController;
+  onBuildContext: () => void;
+};
+
+function SelectionBar({
+  items,
+  selectedIds,
+  moveTargets,
+  itemsController,
+  onBuildContext,
+}: SelectionBarProps) {
+  const [moveOpen, setMoveOpen] = useState(false);
+  const count = selectedIds.length;
+  const all = count > 0 && count === items.length;
+  const allRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = count > 0 && !all;
+  }, [count, all]);
+
+  const selected = items.filter((item) => selectedIds.includes(item.id));
+  const allPinned = selected.length > 0 && selected.every((item) => item.pinned === true);
+
+  function handleDelete(): void {
+    const question =
+      count === 1
+        ? "Delete this item?"
+        : `Delete ${count} items? A safety copy is kept in Backup and restore.`;
+    if (!window.confirm(question)) return;
+    void itemsController.deleteSelected();
+  }
+
+  return (
+    <div
+      className={
+        count > 0 ? "aiw-selection-bar aiw-selection-bar--active" : "aiw-selection-bar"
+      }
+    >
+      <input
+        ref={allRef}
+        type="checkbox"
+        className="aiw-item-select aiw-selection-all"
+        aria-label={all ? "Select none" : "Select all"}
+        checked={all}
+        onChange={() =>
+          itemsController.setSelection(all ? [] : items.map((item) => item.id))
+        }
+      />
+      <span className="aiw-selection-count">
+        {count === 0
+          ? `${items.length} ${items.length === 1 ? "item" : "items"}`
+          : `${count} selected`}
+      </span>
+      {count > 0 && (
+        <div className="aiw-selection-actions">
+          <button
+            type="button"
+            className="aiw-button aiw-button--sm aiw-button--primary aiw-selection-build"
+            onClick={onBuildContext}
+          >
+            Build context
+          </button>
+          <div className="aiw-selection-move">
+            <button
+              type="button"
+              className="aiw-icon-button"
+              aria-label="Move to…"
+              title="Move to…"
+              aria-expanded={moveOpen}
+              onClick={() => setMoveOpen((open) => !open)}
+            >
+              <Icon name="move" />
+            </button>
+            {moveOpen && (
+              <div className="aiw-row-menu aiw-row-menu--picker aiw-selection-move-menu">
+                {moveTargets.length === 0 && (
+                  <div className="aiw-row-menu-empty">No other projects</div>
+                )}
+                {moveTargets.map((target) => (
+                  <button
+                    type="button"
+                    key={target.id}
+                    className="aiw-row-menu-item"
+                    onClick={() => {
+                      setMoveOpen(false);
+                      void itemsController.moveSelected(target.id, target.name);
+                    }}
+                  >
+                    {target.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className={allPinned ? "aiw-icon-button aiw-icon-button--on" : "aiw-icon-button"}
+            aria-label={allPinned ? "Unpin" : "Pin to context pack"}
+            title={allPinned ? "Unpin" : "Pin to context pack"}
+            onClick={() => void itemsController.pinSelected(!allPinned)}
+          >
+            <Icon name="pin" />
+          </button>
+          <button
+            type="button"
+            className="aiw-icon-button aiw-icon-button--danger"
+            aria-label="Delete"
+            title="Delete"
+            onClick={handleDelete}
+          >
+            <Icon name="trash" />
+          </button>
+          <button
+            type="button"
+            className="aiw-icon-button"
+            aria-label="Clear selection"
+            title="Clear selection"
+            onClick={() => itemsController.setSelection([])}
+          >
+            <Icon name="close" />
+          </button>
         </div>
       )}
     </div>

@@ -89,6 +89,10 @@ function createItemsControllerMock() {
     load: vi.fn().mockResolvedValue(undefined),
     selectItem: vi.fn(),
     closeItem: vi.fn(),
+    setSelection: vi.fn(),
+    deleteSelected: vi.fn(),
+    moveSelected: vi.fn(),
+    pinSelected: vi.fn(),
     toggleSelection: vi.fn(),
     clearSelection: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),
@@ -204,10 +208,10 @@ describe("ItemsPanel", () => {
     setSelectedProjectId("p1");
     setItems([makeItem()]);
     const { itemsController, view } = setup();
-    const checkbox = view.container.querySelector(".aiw-item-select");
+    const checkbox = view.container.querySelector(".aiw-item-row .aiw-item-select");
     if (!(checkbox instanceof HTMLInputElement)) throw new Error("no checkbox");
     fireEvent.click(checkbox);
-    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1");
+    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1", false);
     expect(itemsController.selectItem).not.toHaveBeenCalled();
   });
 
@@ -395,13 +399,13 @@ describe("ItemsPanel", () => {
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");
   });
 
-  it("shows the pack count, and Build context opens the pack view", () => {
+  it("shows the pack count, and the pack button opens the pack view", () => {
     setSelectedProjectId("p1");
     setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
     toggleItemSelection("i1");
     toggleItemSelection("i2");
     setup();
-    fireEvent.click(screen.getByText("Build context (2)"));
+    fireEvent.click(screen.getByText("Context pack (2)"));
     expect(getActivePanel()).toBe("pack");
   });
 
@@ -473,18 +477,19 @@ describe("ItemsPanel", () => {
   // PINNING (v0.11)
   // ------------------------------------------------------------
 
-  it("pins from the row menu, and shows pinned rows as always in the pack", async () => {
+  it("pins from the row menu, and counts pinned rows in the pack", async () => {
     setSelectedProjectId("p1");
     setItems([makeItem(), { ...makeItem(), id: "i2", title: "Pinned one", pinned: true }]);
     const { itemsController, view } = setup();
 
     const rows = view.container.querySelectorAll(".aiw-item-row");
+    // v0.13: the box is selection only; a pinned item isn't locked.
     const pinnedBox = rows[1].querySelector(".aiw-item-select") as HTMLInputElement;
-    expect(pinnedBox.checked).toBe(true);
-    expect(pinnedBox.disabled).toBe(true);
+    expect(pinnedBox.checked).toBe(false);
+    expect(pinnedBox.disabled).toBe(false);
     expect(rows[1].querySelector(".aiw-item-pin")).not.toBeNull();
     expect(rows[0].querySelector(".aiw-item-pin")).toBeNull();
-    expect(screen.getByText("Build context (1)")).toBeTruthy();
+    expect(screen.getByText("Context pack (1)")).toBeTruthy();
 
     fireEvent.click(rows[0].querySelector(".aiw-row-menu-trigger")!);
     fireEvent.click(screen.getByText("Pin to context pack"));
@@ -604,5 +609,77 @@ describe("ItemsPanel", () => {
     fireEvent.keyDown(titleInput, { key: "Enter" });
     await act(async () => {});
     expect(itemsController.create).toHaveBeenCalledWith("p1", "Quick add", "");
+  });
+
+  // ------------------------------------------------------------
+  // v0.13: the selection bar
+  // ------------------------------------------------------------
+
+  it("shift-click on a box asks for a range", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    const { itemsController, view } = setup();
+    fireEvent.click(view.container.querySelector(".aiw-item-row .aiw-item-select")!, {
+      shiftKey: true,
+    });
+    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1", true);
+  });
+
+  it("counts the items and selects all from the bar", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    const { itemsController } = setup();
+    expect(screen.getByText("2 items")).toBeTruthy();
+    expect(screen.queryByText("Build context")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(itemsController.setSelection).toHaveBeenCalledWith(["i1", "i2"]);
+  });
+
+  it("with a selection, offers Build context, Move, Pin, Delete and Clear", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    toggleItemSelection("i1");
+    const { itemsController } = setup();
+    expect(screen.getByText("1 selected")).toBeTruthy();
+    expect(
+      (screen.getByRole("checkbox", { name: "Select all" }) as HTMLInputElement).indeterminate,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Pin to context pack" }));
+    expect(itemsController.pinSelected).toHaveBeenCalledWith(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    fireEvent.click(screen.getByText("Beta"));
+    expect(itemsController.moveSelected).toHaveBeenCalledWith("p2", "Beta");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(itemsController.setSelection).toHaveBeenCalledWith([]);
+
+    fireEvent.click(screen.getByText("Build context"));
+    expect(getActivePanel()).toBe("pack");
+  });
+
+  it("offers Unpin when every selected item is pinned", () => {
+    setSelectedProjectId("p1");
+    setItems([{ ...makeItem({ id: "i1" }), pinned: true }]);
+    toggleItemSelection("i1");
+    const { itemsController } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
+    expect(itemsController.pinSelected).toHaveBeenCalledWith(false);
+  });
+
+  it("deletes the selection only after confirming", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    toggleItemSelection("i1");
+    toggleItemSelection("i2");
+    const { itemsController } = setup();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(confirm.mock.calls[0][0]).toContain("Delete 2 items?");
+    expect(itemsController.deleteSelected).not.toHaveBeenCalled();
+    confirm.mockReturnValueOnce(true);
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(itemsController.deleteSelected).toHaveBeenCalledOnce();
   });
 });

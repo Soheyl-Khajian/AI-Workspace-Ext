@@ -83,6 +83,8 @@ export type AutoBackupController = {
    * is not -- the caller must then ABORT the destructive import.
    */
   beforeImport: () => Promise<boolean>;
+  /** v0.13: awaited before deleting several items; false = don't delete. */
+  beforeBulkDelete: () => Promise<boolean>;
 };
 
 // ------------------------------------------------------------
@@ -251,5 +253,9 @@ export function createAutoBackupController(
     return requestSnapshot(decision.reason);
   }
 
-  return { start, stop, beforeImport };
+  async function beforeBulkDelete(): Promise<boolean> {
+    return requestSnapshot("pre-bulk-delete");
+  }
+
+  return { start, stop, beforeImport, beforeBulkDelete };
 }

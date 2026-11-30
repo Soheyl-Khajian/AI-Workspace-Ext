@@ -45,7 +45,7 @@ export const SAMPLE_PROJECT = {
   extra: {
     title: "A saved reply (example)",
     content:
-      "This is what a reply saved from a chat looks like. Tick it in the Items list to add it to a pack, or delete it.",
+      "This is what a reply saved from a chat looks like. Select it in the Items list to add it to a pack, or delete it.",
   },
 };
 

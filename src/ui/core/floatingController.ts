@@ -143,6 +143,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   const itemsController = createItemsController({
     onStateChange: renderUi,
     notify: showToast,
+    // Called later, at delete time: autoBackupController exists by then.
+    beforeBulkDelete: () => autoBackupController.beforeBulkDelete(),
   });
 
   const projectsController = createProjectsController({

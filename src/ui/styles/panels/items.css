@@ -303,3 +303,67 @@
   outline: none;
   box-shadow: var(--aiw-focus-ring);
 }
+
+/* ------------------------------------------------------------
+   SELECTION BAR (v0.13)
+------------------------------------------------------------ */
+/* Top of the list column. Quiet (select all + count) until
+   something is selected; then tinted, with the actions. */
+.aiw-selection-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
+  min-height: 40px;
+  padding: 0 var(--aiw-space-sm) 0 var(--aiw-space-sm);
+  border-bottom: 1px solid var(--aiw-separator);
+  font-size: var(--aiw-fs-sm);
+  color: var(--aiw-text-faint);
+}
+
+.aiw-selection-bar--active {
+  background: var(--aiw-surface-selection-bar);
+  color: var(--aiw-text);
+}
+
+/* The rows' checkbox column lines up with this one. */
+.aiw-selection-all {
+  margin-left: var(--aiw-space-sm);
+}
+
+.aiw-selection-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.aiw-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.aiw-selection-build {
+  margin-right: 4px;
+}
+
+.aiw-selection-move {
+  position: relative;
+}
+
+.aiw-selection-move-menu {
+  top: calc(100% + 4px);
+  right: 0;
+}
+
+.aiw-icon-button--on {
+  color: var(--aiw-accent-text);
+}
+
+.aiw-icon-button--danger:hover {
+  background: var(--aiw-danger-soft);
+  color: var(--aiw-danger-text);
+}
