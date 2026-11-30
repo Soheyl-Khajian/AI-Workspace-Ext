@@ -47,6 +47,7 @@ import {
 import {
   getCreateProjectNameDraft,
   setCreateProjectNameDraft,
+  takeCreateProjectFocus,
 } from "./projectsDraftState";
 import {
   getEditingProjectId,
@@ -250,20 +251,9 @@ function ProjectRow({
       ) : (
         <span className="aiw-project-text">{project.name}</span>
       )}
-      {selected && (
-        <button
-          type="button"
-          className="aiw-project-deselect"
-          aria-label="Deselect project"
-          title="Deselect"
-          onClick={(event) => {
-            event.stopPropagation();
-            projectsController.deselectProject();
-          }}
-        >
-          <Icon name="close" size={14} />
-        </button>
-      )}
+      {/* v0.13: no "deselect": there is always a current project (or
+          the Inbox), and picking another one is how you change it. */}
+      {selected && <span className="aiw-project-current">Current</span>}
       <button
         type="button"
         className="aiw-row-menu-trigger"
@@ -311,6 +301,11 @@ export function ProjectsPanel({
   const [createName, setCreateName] = useState(
     () => getCreateProjectNameDraft() ?? "",
   );
+  // v0.13: arriving from "New project…" puts the cursor in the field.
+  const createInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (takeCreateProjectFocus()) createInputRef.current?.focus();
+  }, []);
 
   const loading = isProjectsLoading();
   const error = getProjectsError();
@@ -381,6 +376,7 @@ export function ProjectsPanel({
       footer={
         <div className="aiw-create-project-form">
           <input
+            ref={createInputRef}
             type="text"
             className="aiw-create-project-input"
             placeholder="New project name"

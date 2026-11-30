@@ -18,7 +18,15 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--aiw-space-sm);
-  padding: var(--aiw-space-lg);
+  /* v0.13: the window body already pads; only the bottom gap here. */
+  padding: 0 0 var(--aiw-space-lg);
+}
+
+/* v0.13: Export and Import sit side by side with a gap. */
+.aiw-backup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aiw-space-sm);
 }
 
 .aiw-backup-section p {
@@ -31,21 +39,21 @@
    same from a ring snapshot): one danger-tinted treatment. */
 .aiw-backup-import,
 .aiw-backup-ring__restore {
-  padding: var(--aiw-space-sm) var(--aiw-space-lg);
+  display: inline-flex;
+  align-items: center;
+  height: var(--aiw-control-h);
+  padding: 0 var(--aiw-space-md);
   border-radius: var(--aiw-radius-control);
 
   background: var(--aiw-danger-soft);
   border: 1px solid var(--aiw-danger-border);
   color: var(--aiw-text);
 
-  font-size: var(--aiw-fs-sm);
+  font: inherit;
+  font-size: var(--aiw-fs-md);
   font-weight: 500;
-  font-family: inherit;
   cursor: pointer;
-
-  transition:
-    background-color var(--aiw-dur-fast) var(--aiw-ease),
-    transform var(--aiw-dur-fast) var(--aiw-ease);
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
 }
 
 .aiw-backup-import:hover,
@@ -53,10 +61,6 @@
   background: var(--aiw-danger-soft-hover);
 }
 
-.aiw-backup-import:active,
-.aiw-backup-ring__restore:active {
-  transform: scale(0.97);
-}
 
 .aiw-backup-import:focus-visible,
 .aiw-backup-ring__restore:focus-visible {
@@ -78,7 +82,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--aiw-space-sm);
-  padding: var(--aiw-space-lg);
+  padding: var(--aiw-space-lg) 0 0;
   border-top: 1px solid var(--aiw-separator);
 }
 

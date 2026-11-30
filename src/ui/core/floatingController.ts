@@ -29,6 +29,7 @@
 // - NO persistent storage (storage facade)
 // ------------------------------------------------------------
 
+import { requestCreateProjectFocus } from "../features/projects/projectsDraftState";
 import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../features/settings/settings";
 import { confirmDialog } from "../shared/confirmDialog";
 import type { EventBinding } from "./eventBindings";
@@ -223,6 +224,11 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
             name: project.name,
             current: project.id === getSelectedProjectId(),
           })),
+        onNewProject: () => {
+          requestCreateProjectFocus();
+          openPanel("projects");
+          renderUi();
+        },
         onChooseTarget: (projectId) => {
           if (projectId !== getSelectedProjectId()) projectsController.restoreProject(projectId);
           renderUi();

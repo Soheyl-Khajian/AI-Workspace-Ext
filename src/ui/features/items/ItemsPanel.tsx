@@ -34,6 +34,7 @@
 //   only validates, dispatches, and re-syncs
 // ------------------------------------------------------------
 
+import { moveMenuFocus } from "../../shared/menuKeys";
 import { useDismiss } from "../../shared/useDismiss";
 import { confirmDialog } from "../../shared/confirmDialog";
 import { Icon, type IconName } from "../../shared/icons";
@@ -130,6 +131,8 @@ type ItemsPanelProps = {
   packBar?: ReactNode;
   // v0.13: make another project current (the header switcher).
   onSwitchProject?: (projectId: string) => void;
+  // v0.13: "New project…": the Projects panel, name field focused.
+  onNewProject?: () => void;
 };
 
 type ItemRowProps = {
@@ -168,6 +171,7 @@ export function ItemsPanel({
   chat,
   packBar,
   onSwitchProject,
+  onNewProject,
 }: ItemsPanelProps) {
   // ----------------------------------------------------------
   // MODULE-STATE SNAPSHOT (read every render, never mirrored)
@@ -458,7 +462,10 @@ export function ItemsPanel({
               closeItemMenu();
               onSwitchProject(projectId);
             }}
-            onNewProject={handleBreadcrumbClick}
+            onNewProject={() => {
+              closeItemMenu();
+              (onNewProject ?? handleBreadcrumbClick)();
+            }}
             onManage={handleBreadcrumbClick}
           />
         ) : undefined
@@ -780,7 +787,10 @@ function SelectionBar({
               <Icon name="move" />
             </button>
             {moveOpen && (
-              <div className="aiw-row-menu aiw-row-menu--picker aiw-selection-move-menu">
+              <div
+                className="aiw-row-menu aiw-row-menu--picker aiw-selection-move-menu"
+                onKeyDown={(event) => moveMenuFocus(event, event.currentTarget)}
+              >
                 {moveTargets.length === 0 && (
                   <div className="aiw-row-menu-empty">No other projects</div>
                 )}

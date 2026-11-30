@@ -41,6 +41,7 @@ import type { Item } from "../../models/item";
 import { WindowChromeContext, type WindowChrome } from "../shared/windowChrome";
 import { PackBar } from "../features/pack/PackBar";
 import { openPanel } from "./floatingUiState";
+import { requestCreateProjectFocus } from "../features/projects/projectsDraftState";
 
 type Props = {
   activePanel: OrbPanelId | null;
@@ -89,6 +90,14 @@ export function ReactPanelHost({
   windowChrome,
   settings,
 }: Props) {
+  // "New project…" (switcher, Save ▾): the Projects panel with its
+  // name field focused.
+  function startNewProject(): void {
+    requestCreateProjectFocus();
+    openPanel("projects");
+    requestRender();
+  }
+
   const panels = (
     <div data-aiw-react="ready">
       {activePanel === "backup" ? (
@@ -115,6 +124,7 @@ export function ReactPanelHost({
           requestRender={requestRender}
           chat={chat}
           onSwitchProject={openProject}
+          onNewProject={startNewProject}
           packBar={
             pack.project !== null ? (
               <PackBar

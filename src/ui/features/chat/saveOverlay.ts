@@ -205,6 +205,8 @@ export type SaveOverlayDependencies = {
       (makes it current). Without these there is no ▾. */
   targets?: () => { id: string; name: string; current: boolean }[];
   onChooseTarget?: (projectId: string) => void;
+  /** v0.13: the picker's "New project…" (opens the Projects panel). */
+  onNewProject?: () => void;
 };
 
 export function createSaveOverlay(deps: SaveOverlayDependencies): {
@@ -462,6 +464,18 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
       empty.className = "aiw-save-picker__empty";
       empty.textContent = "No projects yet: saves go to the Inbox";
       picker.append(empty);
+    }
+    if (deps.onNewProject) {
+      const create = doc.createElement("button");
+      create.type = "button";
+      create.className = "aiw-save-picker__option aiw-save-picker__new";
+      create.setAttribute("role", "menuitem");
+      create.textContent = "New project…";
+      create.addEventListener("click", () => {
+        hide();
+        deps.onNewProject?.();
+      });
+      picker.append(create);
     }
     picker.hidden = false;
   }

@@ -20,6 +20,7 @@
 //   order, same draft instructions), so both always agree
 // ------------------------------------------------------------
 
+import { moveMenuFocus } from "../../shared/menuKeys";
 import { useRef, useState } from "react";
 import { useDismiss } from "../../shared/useDismiss";
 import type { Item } from "../../../models/item";
@@ -161,7 +162,11 @@ export function PackBar({
             <Icon name="chevronDown" size={14} />
           </button>
           {menuOpen && (
-            <div className="aiw-row-menu aiw-pack-bar__menu" role="menu">
+            <div
+                className="aiw-row-menu aiw-pack-bar__menu"
+                role="menu"
+                onKeyDown={(event) => moveMenuFocus(event, event.currentTarget)}
+              >
               {canInsertHere && (
                 <button
                   type="button"

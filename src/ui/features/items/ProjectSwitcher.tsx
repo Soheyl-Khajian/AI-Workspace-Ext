@@ -18,6 +18,7 @@
 //   stopped here so it doesn't also close the window
 // ------------------------------------------------------------
 
+import { moveMenuFocus } from "../../shared/menuKeys";
 import { useRef, useState } from "react";
 import { useDismiss } from "../../shared/useDismiss";
 import type { Project } from "../../../models/project";
@@ -43,6 +44,7 @@ export function ProjectSwitcher({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useDismiss(rootRef, open, () => setOpen(false));
 
@@ -83,11 +85,21 @@ export function ProjectSwitcher({
               onKeyDown={(event) => {
                 if (event.key === "Enter" && shown.length > 0) {
                   choose(() => onSelect(shown[0].id));
+                } else if (event.key === "ArrowDown" && listRef.current) {
+                  moveMenuFocus(event, listRef.current);
                 }
               }}
             />
           </div>
-          <div className="aiw-switcher__list" role="listbox" aria-label="Projects">
+          <div
+            ref={listRef}
+            className="aiw-switcher__list"
+            role="listbox"
+            aria-label="Projects"
+            onKeyDown={(event) => {
+              if (listRef.current) moveMenuFocus(event, listRef.current);
+            }}
+          >
             {shown.length === 0 && <div className="aiw-row-menu-empty">No matching project</div>}
             {shown.map((project) => (
               <button

@@ -30,6 +30,7 @@ import {
 } from "@testing-library/react";
 import type { Project } from "../../../models/project";
 import type { ProjectsController } from "./projectsController";
+import { requestCreateProjectFocus } from "./projectsDraftState";
 import { ProjectsPanel } from "./ProjectsPanel";
 import {
   resetSessionState,
@@ -146,10 +147,9 @@ describe("ProjectsPanel", () => {
     expect(rows[1]?.classList.contains("aiw-project-row--selected")).toBe(
       false,
     );
-    // The deselect strip renders ONLY on the selected row.
-    expect(
-      view.container.querySelectorAll(".aiw-project-deselect"),
-    ).toHaveLength(1);
+    // v0.13: the current project is labelled, with no deselect.
+    expect(view.container.querySelectorAll(".aiw-project-current")).toHaveLength(1);
+    expect(view.container.querySelector(".aiw-project-deselect")).toBeNull();
   });
 
   it("clicking a row selects the project", () => {
@@ -157,19 +157,6 @@ describe("ProjectsPanel", () => {
     const { projectsController } = setup();
     fireEvent.click(screen.getByText("Alpha"));
     expect(projectsController.selectProject).toHaveBeenCalledWith("p1");
-  });
-
-  it("clicking the deselect strip releases the selection without selecting", () => {
-    setProjects([makeProject({ id: "p1", name: "Alpha" })]);
-    setSelectedProjectId("p1");
-    const { projectsController } = setup();
-
-    fireEvent.click(screen.getByRole("button", { name: "Deselect project" }));
-
-    expect(projectsController.deselectProject).toHaveBeenCalledTimes(1);
-    // The stopPropagation contract: the strip's click must not
-    // bubble into the row's select.
-    expect(projectsController.selectProject).not.toHaveBeenCalled();
   });
 
   it("hydrates the create input from the draft and writes keystrokes through", () => {
@@ -290,5 +277,15 @@ describe("ProjectsPanel", () => {
     fireEvent.change(input, { target: { value: "Via Enter" } });
     fireEvent.keyDown(input, { key: "Enter" });
     expect(projectsController.create).toHaveBeenCalledWith("Via Enter");
+  });
+
+  // v0.13: "New project…" lands with the cursor in the name field, once.
+  it("focuses the name field when asked to, only once", () => {
+    requestCreateProjectFocus();
+    const first = setup();
+    expect(document.activeElement).toBe(first.view.container.querySelector(".aiw-create-project-input"));
+    cleanup();
+    const second = setup();
+    expect(document.activeElement).not.toBe(second.view.container.querySelector(".aiw-create-project-input"));
   });
 });

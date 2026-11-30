@@ -120,7 +120,10 @@ describe("createSaveOverlay", () => {
   function setup(
     isStreaming: (el: Element) => boolean,
     targetName?: () => string | null,
-    picker?: Pick<Parameters<typeof createSaveOverlay>[0], "targets" | "onChooseTarget" | "onSaveMessage">,
+    picker?: Pick<
+      Parameters<typeof createSaveOverlay>[0],
+      "targets" | "onChooseTarget" | "onSaveMessage" | "onNewProject"
+    >,
   ) {
     vi.useFakeTimers();
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0));
@@ -209,6 +212,22 @@ describe("createSaveOverlay", () => {
     expect(onChooseTarget).toHaveBeenCalledWith("p2");
     expect(onSaveMessage).toHaveBeenCalledOnce();
     expect(document.querySelector<HTMLElement>(".aiw-save-picker")!.hidden).toBe(true);
+  });
+
+  it("the picker's New project… opens the Projects panel instead of saving", () => {
+    const onNewProject = vi.fn();
+    const onSaveMessage = vi.fn(async () => {});
+    const { first, hover } = setup(() => false, () => "Inbox", {
+      targets: () => [{ id: "p1", name: "Inbox", current: true }],
+      onChooseTarget: vi.fn(),
+      onSaveMessage,
+      onNewProject,
+    } as never);
+    hover(first);
+    document.querySelector<HTMLButtonElement>(".aiw-save-overlay-more")!.click();
+    document.querySelector<HTMLButtonElement>(".aiw-save-picker__new")!.click();
+    expect(onNewProject).toHaveBeenCalledOnce();
+    expect(onSaveMessage).not.toHaveBeenCalled();
   });
 
   it("has no ▾ without targets", () => {

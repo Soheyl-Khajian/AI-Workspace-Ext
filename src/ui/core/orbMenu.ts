@@ -17,6 +17,7 @@
 //   clear the page's text selection
 // ------------------------------------------------------------
 
+import { moveMenuFocus } from "../shared/menuKeys";
 import { createIconElement, type IconName } from "../shared/icons";
 
 export type OrbMenuActionId =
@@ -86,6 +87,7 @@ export function createOrbMenu(
     menu.setAttribute("aria-label", "AI Workspace");
     menu.addEventListener("pointerdown", (event) => event.preventDefault());
     menu.addEventListener("mousedown", (event) => event.preventDefault());
+    menu.addEventListener("keydown", (event) => moveMenuFocus(event, menu));
 
     // The current project: where saves go, what the window opens on.
     const badge = document.createElement("span");

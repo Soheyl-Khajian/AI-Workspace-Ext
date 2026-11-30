@@ -14,10 +14,15 @@
 }
 
 .aiw-pack-section-label {
-  color: var(--aiw-text-muted);
-  font-size: var(--aiw-fs-sm);
+  margin-top: var(--aiw-space-xs);
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
+}
+
+.aiw-pack-actions-hint {
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
 }
 
 .aiw-pack-instructions {
@@ -41,8 +46,8 @@
 }
 
 .aiw-pack-tokens--large {
-  border-color: #c98a1a;
-  color: #f0b44c;
+  border-color: var(--aiw-warning-border);
+  color: var(--aiw-warning-text);
 }
 
 .aiw-pack-tokens--very-large {
@@ -65,10 +70,12 @@
   display: flex;
   align-items: center;
   gap: var(--aiw-space-xs);
-  min-height: 40px;
-  padding: 0 var(--aiw-space-xs) 0 var(--aiw-space-md);
+  min-height: var(--aiw-row-h);
+  padding: 0 4px 0 var(--aiw-space-sm);
   border-radius: var(--aiw-radius-row);
-  background: var(--aiw-surface-row);
+  /* v0.13: a raised card on the window (rows elsewhere are flat). */
+  background: var(--aiw-surface-raised);
+  border: 1px solid var(--aiw-border);
   color: var(--aiw-text);
   font-size: var(--aiw-fs-md);
 }
@@ -154,8 +161,8 @@
 }
 
 .aiw-pack-warning--large {
-  border: 1px solid #c98a1a;
-  color: #f0b44c;
+  border: 1px solid var(--aiw-warning-border);
+  color: var(--aiw-warning-text);
 }
 
 .aiw-pack-warning--very-large {
@@ -189,8 +196,10 @@
 .aiw-pack-actions {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--aiw-space-xs);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aiw-space-md);
+  background: var(--aiw-surface-selection-bar);
   padding: var(--aiw-space-md) var(--aiw-space-lg);
   border-top: 1px solid var(--aiw-separator);
 }

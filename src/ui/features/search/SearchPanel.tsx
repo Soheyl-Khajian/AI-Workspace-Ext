@@ -225,6 +225,8 @@ export function SearchPanel({ openProject }: Props) {
       pinned={
         <div className="aiw-search-bar">
           <input
+            // v0.13: Search opens ready to type.
+            autoFocus
             type="text"
             className="aiw-search-input"
             placeholder="Search projects and items"

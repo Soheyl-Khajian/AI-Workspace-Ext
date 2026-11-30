@@ -48,6 +48,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   (deleting items or a project, splitting a chat, replacing the
   workspace from a backup).
 - Toasts stay longer (4 s; 8 s when they offer Undo).
+- **The pack view matches the pack bar**: one Insert into chat, with
+  Replace prompt box, Copy and New chat in … in its menu.
+- The Projects list marks the **Current** project (the old "deselect"
+  button is gone: pick another project, or Inbox, instead).
+- "New project…" (in the header switcher and the Save ▾ menu) opens
+  Projects with the name field ready; Search opens ready to type;
+  arrow keys move through the orb menu and other menus.
 - **New look.** Light and dark themes that follow your system, the
   Geist font (bundled, no download), line icons instead of emoji,
   denser 32px controls and 36px rows.
