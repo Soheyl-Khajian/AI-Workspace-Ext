@@ -44,6 +44,9 @@ What blocks v1.0:
 | D5 | **One phase = one PR into `dev`** | Each phase is one testable block. A release (`dev` → `main`, merged by the owner) may bundle one or more phase PRs. |
 | D6 | **Local-only through v1.0** | No backend, no accounts, no API keys. |
 | D7 | **No page captured on the owner's machine goes into the repo** | Adapter fixtures are hand-written models of each site's page. Live behaviour is checked by the owner with the dev-only Alt+Shift+A adapter check, which shows results on screen only. |
+| D12 | **UI rework** (agreed for v0.13, from the owner's report and an approved mockup) | One movable, resizable window instead of a fixed centred panel, remembered per site; it stays open while you use the chat. A vertical orb menu replaces the radial fan. Two themes following the system setting. Geist bundled as the UI font (OFL) and one set of line icons, no emoji. Performance rules (D9) unchanged. |
+| D13 | **General selection** (v0.13) | The item checkbox is selection, not "ticked for the pack". A selection bar acts on it: Build context (pinned + selected), Move, Pin, Delete. Bulk edits are one transaction and one mutation each; deleting 2+ items first takes a safety auto-backup, and nothing is deleted if that fails. |
+| D14 | **A current project** (v0.13) | The selected project is remembered locally and shared by every tab. Saves go to it (else the Inbox), the Save button names it, the window opens on it, and Alt+Shift+L inserts its pack. A save can be undone from its toast. |
 | D11 | **Daily-use polish choices** (agreed for v0.12) | Shortcuts Alt+Shift+O / S / P (remappable). Alt+Shift+L inserts the standing context (instructions + pinned) of the project whose pack was last built, remembered locally. Split keeps the original conversation. The welcome shows once, only on an empty workspace, with an optional sample project. |
 | D10 | **Context pack v2 shape** (agreed for v0.11) | Pinned items first, then ticked items in tick order, with ↑ ↓ for the session (no stored order). No grouping by type; a neutral opening line. Token warnings at ≈8k (amber) and ≈32k (red). "New chat in …" opens a new tab. |
 | D9 | **Performance budget for our UI** | No live blur (`backdrop-filter`), small shadows only, fade-only entrances, no hover movement, reduced motion respected, production React in every build. Many users run Chrome with software compositing (VMs, older laptops); on the owner's VM our effects made the extension sluggish. Guarded by `styles.test.ts`. |
@@ -87,6 +90,12 @@ Nothing cross-site can work until this phase is done.
 - **Search across everything**, with filters by site and item type.
 - **Onboarding:** a first-run screen and an optional sample project.
 
+### v0.13 — UI rework
+- **The window:** move it, resize it, remembered per site; stays open while you work in the chat. Light and dark themes, Geist font, line icons.
+- **The orb menu:** vertical, with the current project, actions and shortcuts.
+- **Bulk selection:** select (and shift-select), then Build context, Move, Pin or Delete in one go.
+- **The current project:** shared across tabs; the Save button says where a save goes; Undo after saving.
+
 ### v1.0.0 — Ship
 - **Chrome Web Store listing:** screenshots, a description, and a privacy policy ("nothing leaves your browser").
 - **Permissions review:** request only the hosts and APIs we actually use.
@@ -115,5 +124,6 @@ Each of these is a reasonable later step. None of them should come before there'
 | v0.9 Foundation | done: merged into `dev`, owner-tested 2026-11-29 | #12 |
 | v0.10 Site adapters | done: merged into `dev` (v0.10.0–v0.10.2), owner-tested 2026-11-30 | #14, #15, #16 |
 | v0.11 Context pack v2 | done: merged into `dev`, owner-tested 2026-11-30 | #17 |
-| v0.12 Daily-use polish | in review (PR into `dev`) | see PR |
+| v0.12 Daily-use polish | done: merged into `dev` (v0.12.0, v0.12.1) | #19, #20 |
+| v0.13 UI rework | in review (PR into `dev`) | see PR |
 | v1.0.0 Ship | not started | — |

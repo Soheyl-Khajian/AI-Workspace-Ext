@@ -73,7 +73,7 @@ Storage is layered **client → message → server → facade → repo → idb**
 - **Shadow DOM:** the page gets exactly one element, `#aiw-host`. Its open shadow root holds the stylesheet and `#aiw-floating-root`. Because of that boundary, `document.getElementById` can't see the UI, so look elements up through `src/ui/shared/floatingHost.ts`. Document-level listeners also see `event.target` retargeted to the host, so use `event.composedPath()` for inside/outside checks.
 - `src/ui/core/mountManager.ts` keeps one live mount per document. A MutationObserver re-mounts the UI when a site's SPA navigation detaches the host. Every re-mount must call the previous controller's `destroy()` first, because document-level listeners survive root removal and would otherwise stack.
 - `src/ui/core/floatingController.ts` is the **composition root**. It builds the object graph (feature controllers, event bindings), owns `renderUi()` and the single React root, and holds the cross-feature glue such as `resolveProjectName`, `openProject`, `reloadAfterImport` and the row-menu coordinator. Dependency injection happens only here.
-- `src/ui/core/ReactPanelHost.tsx` is the single React tree. It routes `activePanel` to the Projects, Items, Search or Backup panel.
+- `src/ui/core/ReactPanelHost.tsx` is the single React tree. It routes `activePanel` to the Projects, Items, Search, Backup, Pack or Welcome panel, and provides the `WindowChromeContext` (close, move, resize).
 - Each `src/ui/features/<feature>/` folder holds the following:
   - `*Controller.ts`: async workflow orchestration. No DOM access.
   - `*State.ts`, `*DraftState.ts`, `*MenuState.ts`, `*RenameState.ts`: module-level runtime state with getters and setters.
@@ -103,7 +103,7 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
 ### Context pack (v0.11)
 
 - **Stored:** `Project.instructions` and `Item.pinned`, written only through `setProjectInstructions` and `setItemPinned`. When the value hasn't changed, these are no-ops that record no mutation, because the pack view saves on blur.
-- **Pure logic:** `src/ui/features/pack/buildPack.ts` holds `packOrder` (pinned items first, then ticks in tick order, then the session ↑ ↓ order), `buildPack` (the agreed format) and `estimateTokens` / `packSizeLevel` (about 4 characters per token, about 1 per character for CJK; warnings at 8k and 32k). Session order and instruction drafts live in `packState.ts`.
+- **Pure logic:** `src/ui/features/pack/buildPack.ts` holds `packOrder` (pinned items first, then selected items in selection order, then the session ↑ ↓ order), `buildPack` (the agreed format) and `estimateTokens` / `packSizeLevel` (about 4 characters per token, about 1 per character for CJK; warnings at 8k and 32k). Session order and instruction drafts live in `packState.ts`.
 - **The panel:** `ContextPackPanel` gets its project, items and ticks as props from `floatingController`, so the pack feature imports no sibling state. `packController` receives reloads, the `ChatBridge` and `openNewChat` by injection.
 - **New chat in …:** a tab can't write into another tab, so the flow goes through the service worker (`background/pendingPacks.ts`).
   - `OPEN_CHAT_WITH_PACK` opens the site's new-chat URL in a new tab and keeps the text in `chrome.storage.session` for 60 seconds, keyed by that tab's ID.
@@ -115,7 +115,7 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
   - `bootstrap` handles save-selection itself, through the right-click capture path.
   - The other two become the `aiw:shortcut` document event, handled in `ui/core/keyboardHandlers.ts`. That module also owns Escape: it acts only when the event comes from inside our UI, and never during an inline edit. Panels that use Escape themselves call `stopPropagation`.
   - `commands.test.ts` keeps the manifest and the code in step.
-- **Alt+Shift+L** reads `aiw_last_pack_project` from `chrome.storage.local`, set when a pack view is shown. It inserts the standing context: instructions plus pinned items.
+- **Alt+Shift+L** inserts the standing context (instructions plus pinned items) of the **current project** (v0.13); `aiw_last_pack_project`, set when a pack view is shown, is only the fallback when no project is current.
 - **Search:** `filterWorkspace(query, projects, items, filters)`. With a filter set, an empty query browses. The source title is searchable because result rows show it.
 - **Transcripts:** the format is defined once in `ui/shared/transcript.ts` (`formatTranscript` / `parseTranscript`, which round-trip exactly). Chat saves write it; Split and Trim read it. Trim state lives in `items/itemsTrimState.ts`.
 - **Welcome:** `features/welcome/`. It appears only when there are no projects and `aiw_welcome_shown` is unset, and it's marked as shown when it appears. The sample project reloads projects before opening.
@@ -127,7 +127,18 @@ The pieces are kept separate on purpose:
 - `autoBackupController.ts`: wires the policy to the mutation bus, the timers, pagehide and an **injected** transport, with no `chrome.*` calls, so tests need no stubs.
 - `buildBackup.ts` and `parseBackup.ts`: the versioned `BackupDocument` format, whose types are in `src/models/backup.ts`.
 
-Import and restore must first `await beforeImport()`, which takes an emergency snapshot. If that snapshot fails, the import is aborted.
+Import and restore must first `await beforeImport()`, which takes an emergency snapshot. If that snapshot fails, the import is aborted. Deleting 2+ items at once does the same with `beforeBulkDelete()` (reason `pre-bulk-delete`, v0.13).
+
+### UI rework (v0.13)
+
+- **The window and the orb menu are independent** (`floatingUiState`): `orbExpanded` is the small menu above the orb (`core/orbMenu.ts`, plain DOM); `activePanel !== null` is the window. Opening the window closes the menu; a page click closes only the menu, never the window. `lastPanel` (never the one-off welcome) is what Alt+Shift+O reopens. Escape closes a row menu, then the orb menu, then the window.
+- **Geometry:** `core/windowGeometry.ts` holds the pure rules (default top right, minimum size, header always reachable) and the current geometry. `FloatingPanelShell` moves and resizes by writing the element's style and listening on `window` during the gesture (pointer capture proved unreliable live), then commits **once** on release. The composition root stores it per hostname under `aiw_window_geometry`.
+- **Layout follows the window, not the screen:** Items uses a container query on the split body (side by side from 640px).
+- **Themes:** `root.css` declares dark tokens, then a `prefers-color-scheme: light` block that overrides colours and shadows only. Components use tokens only.
+- **Font:** Geist (OFL, `src/ui/fonts`), registered on the **document** as "AIW Geist" by `content/loadFont.ts`, because `@font-face` inside a shadow root is ignored.
+- **Icons:** `ui/shared/icons.tsx` (`<Icon>` for React, `createIconElement` for DOM). No emoji or text glyphs as icons; icon-only buttons carry an `aria-label`.
+- **Selection:** `itemSelectionState` is general selection with an anchor for shift-click ranges. The bar's bulk actions call `deleteItems` / `moveItems` / `setItemsPinned`: one transaction and at most one mutation each, every id checked before anything is written.
+- **Current project:** stored as `aiw_current_project` in `chrome.storage.local`. `floatingController` restores it after projects load (`projectsController.restoreProject`, which doesn't open the window), persists it from `renderUi` when the selection changes, and follows other tabs through `chrome.storage.onChanged`.
 
 ### Styles and performance
 
@@ -138,7 +149,7 @@ Our UI floats over pages that change constantly. Many users run Chrome with **so
 - **Reduced motion is respected** (rule at the end of `floatingShell.css`).
 - `src/ui/styles/styles.test.ts` enforces the first two. It reads the CSS from disk (types in `src/test/node-fs.d.ts`), because Vitest gives tests CSS imports as empty strings.
 - `build.mjs` always defines `process.env.NODE_ENV` as `"production"`, so React's dev build is never shipped.
-- **Brand identity:** anything of ours that sits over a site (panels, Save button, toasts) carries the accent: `--aiw-edge`, a brand fill, or the orb dot. That keeps it from reading as part of the site.
+- **Brand identity:** the window and menus are neutral (v0.13); what marks them as ours is the orb, the brand-blue Save button and toast bar, and one accent primary action per view. The hover Save button sits **beneath** the window (z-index), so it never draws over it.
 
 ## Conventions
 

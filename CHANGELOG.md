@@ -8,6 +8,37 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-30
+
+### Added
+
+- **A movable, resizable window.** Drag the header to move it, drag an
+  edge or a bottom corner to resize it, double-click the header to put
+  it back. Each site remembers its own placement. The window stays open
+  while you use the chat; clicking the page no longer closes it.
+- **Select several items at once.** Tick items (shift-click selects a
+  range, or select all), then Build context, Move, Pin or Delete them
+  together. Deleting several items first saves a safety copy, listed in
+  Backup and restore.
+- **A current project, shared by every tab.** The project you pick
+  stays current across pages and tabs. Saves go there (or the Inbox
+  when there's none), and the Save button says so: "Save to Website
+  redesign". **Alt+Shift+L** inserts the current project's pack.
+- **Undo after saving** from a chat, in the toast.
+
+### Changed
+
+- **New look.** Light and dark themes that follow your system, the
+  Geist font (bundled, no download), line icons instead of emoji,
+  denser 32px controls and 36px rows.
+- **The orb opens a menu** (current project, Open workspace, Search,
+  Insert context pack, Backup and restore) instead of the radial fan.
+  **Alt+Shift+O** now opens or closes the window itself.
+- **Items fit the window's width**: side by side when wide; when
+  narrow, the list or the open item.
+- The checkbox on an item is now selection; pinned items are always in
+  the pack through their pin, so their box is no longer locked.
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

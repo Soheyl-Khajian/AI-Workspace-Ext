@@ -17,39 +17,42 @@ machine.
 
 ## Features
 
-- **Floating orb UI** — an unobtrusive orb on every supported site that expands
-  into action buttons and panels, and collapses when you click away. It renders
-  in its own shadow root, so the site's styles can't change it.
+- **Floating orb and window** — a small orb on every supported site opens a
+  menu and a workspace window you can **move and resize** (each site remembers
+  its placement). The window stays open while you use the chat. Light and dark
+  themes follow your system. It renders in its own shadow root, so the site's
+  styles can't change it.
 - **One workspace, three assistants** — ChatGPT, Claude and Gemini show the same
   projects and items, and a change in one tab appears in the others live.
 - **Projects** — create, rename (inline — Enter commits, Escape cancels),
   select, and delete projects. Deleting a project cascades to its items so
   nothing is left orphaned.
-- **Always-visible context** — project-scoped panels show which project you're
-  working in via a header breadcrumb, and the selected project row carries a
-  one-click deselect control. Selection is session-only by design: a fresh
-  page starts with a clean slate.
-- **Items** — typed items (notes and more) with a title and content. Create them,
-  select them, and delete them. inside detail region, edit and save them.
+- **A current project** — the project you pick stays current across pages and
+  tabs. The orb menu and the window's header show it, saves go there, and the
+  Save button says so ("Save to Website redesign").
+- **Items** — typed items (notes, snippets, links, tasks, saved chats) with a
+  title and content: create, edit and save them. **Select several** (shift-click
+  for a range) to build context from them, move, pin or delete them together.
 - **Capture from the page** — select text on any supported site, right-click, and save
-  it as an item. It goes into your selected project, or into an auto-created
-  **Inbox** project if none is selected.
+  it as an item. It goes into your current project, or into an auto-created
+  **Inbox** project if there's none.
 - **Save from the chat** — hover a reply on ChatGPT, Claude or Gemini and click
-  **Save** (or **Save code** over a code block). It's saved as clean Markdown,
+  **Save to <project>** (or **Save code to <project>** over a code block); the
+  toast offers **Undo**. It's saved as clean Markdown,
   with the site and conversation it came from. **Save this chat** in a project's
   Items panel saves the whole conversation as one transcript.
 - **Insert into chat** — put any item's text into the site's prompt box, ready
   to send (or copied, if the prompt box can't be reached).
 - **Context pack** — each project has standing **instructions** and **pinned**
-  items that are always included; tick more items for a particular chat.
+  items that are always included; select more items for a particular chat.
   **Build context** shows the pack in order with a token estimate (and a warning
   when it's large), then **inserts it into the chat**, copies it, or opens a
   **new chat on ChatGPT, Claude or Gemini** with the pack already in the prompt
   box. Nothing is ever sent for you.
-- **Keyboard shortcuts** — **Alt+Shift+O** opens the orb, **Alt+Shift+S** saves the
-  selected text, **Alt+Shift+L** puts your last project's pack in the chat.
-  Change them at `chrome://extensions/shortcuts`. Escape closes menus, panels,
-  then the orb.
+- **Keyboard shortcuts** — **Alt+Shift+O** opens or closes the window,
+  **Alt+Shift+S** saves the selected text, **Alt+Shift+L** puts the current
+  project's pack in the chat. Change them at `chrome://extensions/shortcuts`.
+  Escape closes a menu, then the window.
 - **Search with filters** — by site (or "not from a chat") and by item type;
   pick a filter to browse without typing.
 - **Split and trim conversations** — turn a saved chat into one item per
