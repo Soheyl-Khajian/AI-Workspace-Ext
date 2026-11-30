@@ -167,6 +167,17 @@ export function PackBar({
                   type="button"
                   role="menuitem"
                   className="aiw-row-menu-item"
+                  title="Leave only the pack in the prompt box (Ctrl+Z there brings your text back)"
+                  onClick={() => run(() => packController.insertHere(text, "replace"))}
+                >
+                  Replace prompt box
+                </button>
+              )}
+              {canInsertHere && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="aiw-row-menu-item"
                   onClick={() => run(() => packController.copy(text))}
                 >
                   Copy

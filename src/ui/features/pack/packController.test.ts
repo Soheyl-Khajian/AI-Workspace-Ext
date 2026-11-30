@@ -61,7 +61,9 @@ describe("packController", () => {
   it("inserts through the chat when there is one, else copies", async () => {
     const insert = vi.fn(async () => "inserted");
     await setup({ insert }).controller.insertHere("PACK");
-    expect(insert).toHaveBeenCalledWith("PACK");
+    expect(insert).toHaveBeenCalledWith("PACK", "append");
+    await setup({ insert }).controller.insertHere("PACK", "replace");
+    expect(insert).toHaveBeenLastCalledWith("PACK", "replace");
 
     await setup(null).controller.insertHere("PACK");
     expect(copyToClipboard).toHaveBeenCalledWith("PACK");

@@ -27,6 +27,11 @@ import {
   saveMessage,
 } from "./chatActions";
 
+const toasts: { message: string; action?: { label: string; run: () => void } }[] = [];
+vi.mock("../../shared/showToast", () => ({
+  showToast: (message: string, action?: { label: string; run: () => void }) =>
+    toasts.push({ message, action }),
+}));
 vi.mock("../../shared/copyToClipboard", () => ({
   copyToClipboard: vi.fn(async () => true),
 }));
@@ -132,5 +137,30 @@ describe("insertIntoChat", () => {
       );
     });
     expect(await insertIntoChat(adapter, "Pack")).toBe("inserted");
+  });
+
+  // v0.13 (owner's request): no clearing the prompt box by hand.
+  it("adds to a box that has text, and the toast offers Replace instead", async () => {
+    const adapter = createAdapter(claudeConfig);
+    const composer = adapter.composer()!;
+    composer.textContent = "half-written question";
+    composer.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const text = (event as ClipboardEvent).clipboardData?.getData("text/plain") ?? "";
+      const range = document.getSelection()!.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(document.createTextNode(text));
+    });
+    toasts.length = 0;
+    expect(await insertIntoChat(adapter, "Pack")).toBe("inserted");
+    expect(composer.textContent).toBe("half-written questionPack");
+    expect(toasts.at(-1)?.message).toBe("Added to your message");
+    expect(toasts.at(-1)?.action?.label).toBe("Replace instead");
+
+    toasts.at(-1)!.action!.run();
+    await vi.waitFor(() => expect(composer.textContent).toBe("Pack"));
+    await vi.waitFor(() =>
+      expect(toasts.at(-1)?.message).toBe("Replaced what was in the prompt box"),
+    );
   });
 });

@@ -252,7 +252,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           }
         },
         saveConversation: () => saveConversation(adapter),
-        insert: (text) => insertIntoChat(adapter, text),
+        insert: (text, mode) => insertIntoChat(adapter, text, mode),
       }
     : null;
 

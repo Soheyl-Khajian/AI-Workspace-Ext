@@ -87,4 +87,40 @@ describe("insertIntoEditor", () => {
     expect(await insertIntoEditor(editor, "   ")).toBe(false);
     expect(execCommand).not.toHaveBeenCalled();
   });
+
+  // ------------------------------------------------------------
+  // v0.13: "replace" (owner's request: no manual clearing)
+  // ------------------------------------------------------------
+
+  // An editor that pastes over its selection, like the real ones.
+  function pasteOverSelection(): void {
+    editor.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const range = document.getSelection()!.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(document.createTextNode(pastedText(event)));
+    });
+  }
+
+  it("replace selects everything first, so the paste leaves only the new text", async () => {
+    pasteOverSelection();
+    expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(true);
+    expect(editor.textContent).toBe("The pack");
+  });
+
+  it("append still adds after what's there", async () => {
+    pasteOverSelection();
+    expect(await insertIntoEditor(editor, "The pack")).toBe(true);
+    expect(editor.textContent).toBe("ExistingThe pack");
+  });
+
+  it("a replace that leaves the old text in place is not success", async () => {
+    // This editor ignores the selection and appends anyway.
+    editor.addEventListener("paste", (event) => {
+      event.preventDefault();
+      editor.append(document.createTextNode(pastedText(event)));
+    });
+    expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(false);
+    expect(execCommand).not.toHaveBeenCalled(); // never a second insertion
+  });
 });

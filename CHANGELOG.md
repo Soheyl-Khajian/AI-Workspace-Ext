@@ -25,6 +25,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   when there's none), and the Save button says so: "Save to Website
   redesign". **Alt+Shift+L** inserts the current project's pack.
 - **Undo after saving** from a chat, in the toast.
+- **Replace what's in the prompt box.** Inserting into a box that
+  already has text adds to it, and the toast offers **Replace
+  instead**; the pack's ▾ menu also has **Replace prompt box**. Ctrl+Z
+  in the box brings your text back. Nothing is ever sent.
 - **Settings**, from the orb menu. First setting: the theme (System,
   Light or Dark), saved and shared by every tab.
 - **Switch project from the window's header.** The current project's

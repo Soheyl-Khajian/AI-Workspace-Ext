@@ -24,7 +24,7 @@ import type {
   SiteConfig,
 } from "./types";
 import { htmlToMarkdown } from "./htmlToMarkdown";
-import { insertIntoEditor } from "./insertIntoEditor";
+import { insertIntoEditor, type InsertMode } from "./insertIntoEditor";
 import { SITE_LABELS } from "../models/site";
 import { titleFrom } from "./text";
 
@@ -133,10 +133,17 @@ export function createAdapter(
     return null;
   }
 
-  async function insertIntoComposer(text: string): Promise<InsertResult> {
+  async function insertIntoComposer(
+    text: string,
+    mode: InsertMode = "append",
+  ): Promise<InsertResult> {
     const editor = composer();
     if (!editor) return "no-composer";
-    return (await insertIntoEditor(editor, text)) ? "inserted" : "failed";
+    return (await insertIntoEditor(editor, text, mode)) ? "inserted" : "failed";
+  }
+
+  function composerHasText(): boolean {
+    return (composer()?.textContent ?? "").trim().length > 0;
   }
 
   return {
@@ -149,5 +156,6 @@ export function createAdapter(
     conversation,
     composer,
     insertIntoComposer,
+    composerHasText,
   };
 }

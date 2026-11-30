@@ -61,10 +61,22 @@ function makePasteEvent(text: string): Event {
   return event;
 }
 
+/** v0.13: select everything in the box, so a paste replaces it. */
+function selectAll(editor: HTMLElement): void {
+  editor.focus();
+  const selection = editor.ownerDocument.getSelection();
+  if (!selection) return;
+  const range = editor.ownerDocument.createRange();
+  range.selectNodeContents(editor);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
 async function landed(
   editor: HTMLElement,
   before: string,
   text: string,
+  replacing = false,
 ): Promise<boolean> {
   // A long text may be shown abbreviated or wrapped; its opening is
   // enough to prove it went in.
@@ -72,27 +84,42 @@ async function landed(
   const deadline = Date.now() + VERIFY_TIMEOUT_MS;
   for (;;) {
     const now = normalize(editor.textContent ?? "");
-    if (now !== before && now.includes(probe)) return true;
+    // Replacing: the old text must be gone too (unless the new text
+    // itself contains it).
+    const oldGone =
+      !replacing || before === "" || normalize(text).includes(before) || !now.includes(before);
+    if (now !== before && now.includes(probe) && oldGone) return true;
     if (Date.now() >= deadline) return false;
     await new Promise((resolve) => setTimeout(resolve, VERIFY_INTERVAL_MS));
   }
 }
 
+/**
+ * "append" (default) adds at the end of what's there. "replace"
+ * (v0.13) selects everything first, so the same paste replaces it:
+ * the editor treats it as an ordinary paste over a selection, so
+ * Ctrl+Z in the box brings the old text back.
+ */
+export type InsertMode = "append" | "replace";
+
 export async function insertIntoEditor(
   editor: HTMLElement,
   text: string,
+  mode: InsertMode = "append",
 ): Promise<boolean> {
   if (!text.trim()) return false;
   const before = normalize(editor.textContent ?? "");
+  const replacing = mode === "replace";
+  const place = replacing ? selectAll : placeCaretAtEnd;
 
-  placeCaretAtEnd(editor);
+  place(editor);
 
   const paste = makePasteEvent(text);
   editor.dispatchEvent(paste);
-  if (await landed(editor, before, text)) return true;
+  if (await landed(editor, before, text, replacing)) return true;
   if (paste.defaultPrevented) return false;
 
-  placeCaretAtEnd(editor);
+  place(editor);
   editor.ownerDocument.execCommand("insertText", false, text);
-  return landed(editor, before, text);
+  return landed(editor, before, text, replacing);
 }
