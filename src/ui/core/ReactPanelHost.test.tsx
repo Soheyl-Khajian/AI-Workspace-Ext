@@ -25,6 +25,7 @@ function createProjectsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectProject: vi.fn(),
+    restoreProject: vi.fn(),
     deselectProject: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),
     renameProject: vi.fn().mockResolvedValue(undefined),

@@ -71,3 +71,31 @@
 #aiw-floating-root[data-orb-expanded="true"] .aiw-toast {
   right: calc(var(--aiw-edge-x) + var(--aiw-menu-w) + var(--aiw-space-sm));
 }
+
+/* v0.13: a toast with an action (Undo) is clickable. */
+.aiw-toast--action {
+  pointer-events: auto;
+  padding-right: var(--aiw-space-xs);
+}
+
+.aiw-toast__action {
+  height: 26px;
+  margin-left: var(--aiw-space-xs);
+  padding: 0 var(--aiw-space-sm);
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: var(--aiw-accent-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.aiw-toast__action:hover {
+  background: var(--aiw-surface-float-hover);
+}
+
+.aiw-toast__action:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}

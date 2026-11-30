@@ -117,7 +117,7 @@ describe("createSaveOverlay", () => {
     document.body.innerHTML = "";
   });
 
-  function setup(isStreaming: (el: Element) => boolean) {
+  function setup(isStreaming: (el: Element) => boolean, targetName?: () => string | null) {
     vi.useFakeTimers();
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => setTimeout(() => cb(0), 0));
     vi.stubGlobal("cancelAnimationFrame", (id: number) => clearTimeout(id));
@@ -153,6 +153,7 @@ describe("createSaveOverlay", () => {
       adapter,
       onSaveMessage: async () => {},
       onSaveCode: async () => {},
+      targetName,
     });
     for (const [target, type, listener, options] of overlay.bindings) {
       target.addEventListener(type, listener, options);
@@ -163,6 +164,17 @@ describe("createSaveOverlay", () => {
     };
     return { first, second, overlay, hover, messageAt, button: rootEl.querySelector("button")! };
   }
+
+  // v0.13: the button says where the save goes, and follows changes.
+  it("names the project the save goes into", () => {
+    let name: string | null = "Website redesign";
+    const { first, hover, button } = setup(() => false, () => name);
+    hover(first);
+    expect(button.textContent).toBe("Save to Website redesign");
+    name = "Inbox";
+    hover(first);
+    expect(button.textContent).toBe("Save to Inbox");
+  });
 
   // Regression (found in live Chrome on Gemini): a reply that finishes
   // while the pointer rests on it kept saying "Still writing…".

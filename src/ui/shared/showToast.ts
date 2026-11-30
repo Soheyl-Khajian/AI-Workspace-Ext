@@ -6,6 +6,9 @@
 // Responsibility:
 // - display a brief auto-dismissing message in the floating UI
 // - replace any currently active toast immediately
+// - v0.13: an optional ACTION button (e.g. "Undo" after a save); a
+//   toast with an action stays longer and is clickable, plain toasts
+//   never block the page
 //
 // IMPORTANT:
 // - NO state mutation outside this module
@@ -16,6 +19,9 @@
 import { getFloatingRoot } from "./floatingHost";
 
 const TOAST_DURATION_MS = 2000;
+const ACTION_TOAST_DURATION_MS = 6000;
+
+export type ToastAction = { label: string; run: () => void };
 
 // ------------------------------------------------------------
 // MODULE STATE
@@ -32,7 +38,7 @@ let activeTimeoutId: ReturnType<typeof setTimeout> | null = null;
 // PUBLIC API
 // ------------------------------------------------------------
 
-export function showToast(message: string): void {
+export function showToast(message: string, action?: ToastAction): void {
   // Looked up through the shadow host: document.getElementById
   // cannot see inside the shadow root.
   const rootEl = getFloatingRoot();
@@ -51,8 +57,24 @@ export function showToast(message: string): void {
 
   // Build and mount new toast.
   const toastEl = document.createElement("div");
-  toastEl.className = "aiw-toast";
-  toastEl.textContent = message;
+  toastEl.className = action ? "aiw-toast aiw-toast--action" : "aiw-toast";
+  toastEl.setAttribute("role", "status");
+  const textEl = document.createElement("span");
+  textEl.className = "aiw-toast__text";
+  textEl.textContent = message;
+  toastEl.append(textEl);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "aiw-toast__action";
+    button.textContent = action.label;
+    button.addEventListener("click", () => {
+      toastEl.remove();
+      if (activeToastEl === toastEl) activeToastEl = null;
+      action.run();
+    });
+    toastEl.append(button);
+  }
 
   rootEl.append(toastEl);
   activeToastEl = toastEl;
@@ -62,5 +84,5 @@ export function showToast(message: string): void {
     toastEl.remove();
     activeToastEl = null;
     activeTimeoutId = null;
-  }, TOAST_DURATION_MS);
+  }, action ? ACTION_TOAST_DURATION_MS : TOAST_DURATION_MS);
 }

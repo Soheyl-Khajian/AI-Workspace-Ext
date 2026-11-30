@@ -19,9 +19,12 @@
   /* The floating root is pointer-events: none; the button opts in. */
   pointer-events: auto;
 
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  /* Block, not flex, so a long project name ends in an ellipsis
+     (v0.13: the label names the target project). */
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 5px var(--aiw-space-md) 5px var(--aiw-space-sm);
   border-radius: var(--aiw-radius-pill);
 
@@ -46,7 +49,9 @@
 
 .aiw-save-overlay::before {
   content: "";
-  flex-shrink: 0;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

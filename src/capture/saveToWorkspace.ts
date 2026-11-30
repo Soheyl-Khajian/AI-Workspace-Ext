@@ -21,7 +21,7 @@
 
 import type { Project } from "../models/project";
 import type { ItemMeta, ItemType } from "../models/item";
-import { createItem, getOrCreateProjectByName } from "../storage";
+import { createItem, deleteItem, getOrCreateProjectByName } from "../storage";
 import { INBOX_PROJECT_NAME } from "../storage/mergePlan";
 import { getSelectedProjectId } from "../ui/core/sessionState";
 import { getProjects } from "../ui/features/projects/projectsState";
@@ -47,14 +47,25 @@ async function resolveTargetProject(): Promise<Project> {
 /** Save one item; resolves with the project it went into. Throws on failure. */
 export async function saveToWorkspace(request: SaveRequest): Promise<Project> {
   const target = await resolveTargetProject();
-  await createItem(
+  const item = await createItem(
     target.id,
     request.type,
     request.title,
     request.content,
     request.meta,
   );
-  showToast(`Saved to ${target.name}`);
+  // v0.13: a save is one click, so it gets an Undo.
+  showToast(`Saved to ${target.name}`, {
+    label: "Undo",
+    run: () => {
+      void deleteItem(item.id)
+        .then(() => {
+          showToast("Save undone");
+          document.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT));
+        })
+        .catch(() => showToast("Couldn't undo the save."));
+    },
+  });
   document.dispatchEvent(new CustomEvent(WORKSPACE_CHANGED_EVENT));
   return target;
 }

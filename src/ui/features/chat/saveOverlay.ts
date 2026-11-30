@@ -199,6 +199,8 @@ export type SaveOverlayDependencies = {
   adapter: SiteAdapter;
   onSaveMessage: (message: ChatMessage) => Promise<void>;
   onSaveCode: (message: ChatMessage, block: ChatCodeBlock) => Promise<void>;
+  /** v0.13: the project a save goes into, shown on the button. */
+  targetName?: () => string | null;
 };
 
 export function createSaveOverlay(deps: SaveOverlayDependencies): {
@@ -279,11 +281,9 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
     // the same message flips from streaming to finished in place.
     if (!busy) {
       const streaming = target.message.isStreaming;
-      button.textContent = streaming
-        ? "Still writing…"
-        : target.kind === "code"
-          ? "Save code"
-          : "Save";
+      const into = deps.targetName?.() ?? null;
+      const verb = target.kind === "code" ? "Save code" : "Save";
+      button.textContent = streaming ? "Still writing…" : into ? `${verb} to ${into}` : verb;
       button.disabled = streaming;
       button.title = streaming
         ? "Wait until the reply is finished"

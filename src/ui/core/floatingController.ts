@@ -63,6 +63,8 @@ import { createWelcomeController } from "../features/welcome/welcomeController";
 const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
 /** Chrome storage key: the first-run welcome has been shown (v0.12). */
 const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
+/** Chrome storage key: the CURRENT project, shared by every tab (v0.13). */
+const CURRENT_PROJECT_KEY = "aiw_current_project";
 /** Chrome storage key: the window's geometry, per site (v0.13). */
 const WINDOW_GEOMETRY_KEY = "aiw_window_geometry";
 /** The orb's tooltip names its shortcut (v0.12). */
@@ -204,6 +206,11 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         adapter,
         onSaveMessage: (message) => saveMessage(adapter, message),
         onSaveCode: (message, block) => saveCodeBlock(adapter, message, block),
+        // Where a save goes: the current project, else the Inbox.
+        targetName: () => {
+          const id = getSelectedProjectId();
+          return id !== null ? resolveProjectName(id) : "Inbox";
+        },
       })
     : null;
   const stopHealthMonitor = adapter
@@ -243,10 +250,14 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     openNewChat: openNewChatWithPack,
     setLastProjectId: (projectId) =>
       chrome.storage.local.set({ [LAST_PACK_PROJECT_KEY]: projectId }),
+    // v0.13: Alt+Shift+L inserts the CURRENT project's pack; the last
+    // pack's project is only the fallback when none is current.
     getLastProjectId: async () =>
+      getSelectedProjectId() ??
       ((await chrome.storage.local.get(LAST_PACK_PROJECT_KEY))[LAST_PACK_PROJECT_KEY] as
         | string
-        | undefined) ?? null,
+        | undefined) ??
+      null,
     openProjects: () => {
       openPanel("projects");
       renderUi();
@@ -279,7 +290,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     hasOpenRowMenu,
     closeAllRowMenus,
     insertLastPack: () => void packController.insertLastPack(),
-    defaultPanel: () => "projects",
+    defaultPanel: () => homePanel(),
   });
 
   dom.orbButtonEl.title = ORB_TITLE;
@@ -362,6 +373,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
 
   function renderUi(): void {
+    persistCurrentProject();
     const expanded = isOrbExpanded();
 
     const activePanelId = getActivePanel();
@@ -419,6 +431,11 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   // Every entry is a panel switch (row menus must not survive it)
   // and closes the menu; the window then shows the chosen view.
+  /** Where the window opens first: the current project, else the list. */
+  function homePanel(): "items" | "projects" {
+    return getSelectedProjectId() !== null ? "items" : "projects";
+  }
+
   function handleOrbMenuAction(actionId: OrbMenuActionId): void {
     closeAllRowMenus();
     switch (actionId) {
@@ -429,7 +446,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         break;
       }
       case "workspace":
-        openPanel(getLastPanel() ?? "projects");
+        openPanel(getLastPanel() ?? homePanel());
         break;
       case "search":
       case "backup":
@@ -552,6 +569,66 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   }
 
   // ----------------------------------------------------------
+  // THE CURRENT PROJECT (v0.13)
+  // ----------------------------------------------------------
+  // The selected project is remembered in chrome.storage.local and
+  // shared by every tab: saves go there, the window opens on it, and
+  // Alt+Shift+L inserts its pack. persistedProjectId mirrors what is
+  // stored; undefined until the stored value has been read, so the
+  // first render can't overwrite it with "none".
+  let persistedProjectId: string | null | undefined = undefined;
+
+  function projectExists(projectId: string): boolean {
+    return getProjects().some((project) => project.id === projectId);
+  }
+
+  async function restoreCurrentProject(): Promise<void> {
+    let stored: string | null = null;
+    try {
+      const value = (await chrome.storage.local.get(CURRENT_PROJECT_KEY))[CURRENT_PROJECT_KEY];
+      stored = typeof value === "string" ? value : null;
+    } catch {
+      stored = null;
+    }
+    persistedProjectId = stored;
+    if (stored !== null && getSelectedProjectId() === null && projectExists(stored)) {
+      projectsController.restoreProject(stored);
+    }
+    renderUi();
+  }
+
+  function persistCurrentProject(): void {
+    if (persistedProjectId === undefined) return; // not read yet
+    const selected = getSelectedProjectId();
+    if (selected === persistedProjectId) return;
+    persistedProjectId = selected;
+    const write =
+      selected === null
+        ? chrome.storage.local.remove(CURRENT_PROJECT_KEY)
+        : chrome.storage.local.set({ [CURRENT_PROJECT_KEY]: selected });
+    void write.catch(() => {});
+  }
+
+  // Another tab changed the current project: follow it.
+  function handleStorageChange(
+    changes: Record<string, chrome.storage.StorageChange>,
+    area: string,
+  ): void {
+    if (area !== "local" || !(CURRENT_PROJECT_KEY in changes)) return;
+    const next = changes[CURRENT_PROJECT_KEY].newValue;
+    const nextId = typeof next === "string" ? next : null;
+    persistedProjectId = nextId;
+    if (nextId === getSelectedProjectId()) return;
+    if (nextId !== null && projectExists(nextId)) {
+      projectsController.restoreProject(nextId);
+    } else if (nextId === null) {
+      projectsController.deselectProject();
+    }
+    renderUi();
+  }
+  chrome.storage.onChanged.addListener(handleStorageChange);
+
+  // ----------------------------------------------------------
   // EVENT BINDINGS (single source of truth for add + remove)
   //
   // One declarative table drives BOTH registration and teardown, so the two
@@ -584,13 +661,20 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // INITIAL RENDER + LOAD
   // ----------------------------------------------------------
   renderUi();
-  // The welcome decides once projects are known (empty workspace only).
-  void projectsController.load().then(() => welcomeController.maybeShow(getProjects()));
+  // Then the current project comes back (v0.13), quietly: the window
+  // doesn't open. The welcome decides once projects are known.
+  void projectsController
+    .load()
+    .then(async () => {
+      await restoreCurrentProject();
+      await welcomeController.maybeShow(getProjects());
+    });
 
   // ----------------------------------------------------------
   // CLEANUP
   // ----------------------------------------------------------
   return function destroyFloatingController(): void {
+    chrome.storage.onChanged.removeListener(handleStorageChange);
     for (const [target, type, listener, options] of eventBindings) {
       target.removeEventListener(type, listener, options);
     }

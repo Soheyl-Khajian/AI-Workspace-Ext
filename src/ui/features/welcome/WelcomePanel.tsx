@@ -29,7 +29,7 @@ const STEPS = [
 const SHORTCUTS = [
   ["Alt+Shift+O", "Open or close the workspace"],
   ["Alt+Shift+S", "Save the selected text"],
-  ["Alt+Shift+L", "Put your last project's pack in this chat"],
+  ["Alt+Shift+L", "Put the current project's pack in this chat"],
 ];
 
 export function WelcomePanel({ welcomeController }: Props) {
