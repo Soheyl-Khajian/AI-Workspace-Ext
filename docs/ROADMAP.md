@@ -44,7 +44,7 @@ What blocks v1.0:
 | D5 | **One phase = one PR into `dev`** | Each phase is one testable block. A release (`dev` → `main`, merged by the owner) may bundle one or more phase PRs. |
 | D6 | **Local-only through v1.0** | No backend, no accounts, no API keys. |
 | D7 | **No page captured on the owner's machine goes into the repo** | Adapter fixtures are hand-written models of each site's page. Live behaviour is checked by the owner with the dev-only Alt+Shift+A adapter check, which shows results on screen only. |
-| D12 | **UI rework** (agreed for v0.13, from the owner's report and an approved mockup) | One movable, resizable window instead of a fixed centred panel, remembered per site; it stays open while you use the chat. A vertical orb menu replaces the radial fan. Two themes following the system setting. Geist bundled as the UI font (OFL) and one set of line icons, no emoji. Performance rules (D9) unchanged. |
+| D12 | **UI rework** (agreed for v0.13, from the owner's report and an approved mockup) | One movable, resizable window instead of a fixed centred panel, remembered per site; it closes on a click outside or on the orb. A vertical orb menu replaces the radial fan. Two themes following the system setting. Geist bundled as the UI font (OFL) and one set of line icons, no emoji. Performance rules (D9) unchanged. |
 | D13 | **General selection** (v0.13) | The item checkbox is selection, not "ticked for the pack". A selection bar acts on it: Build context (pinned + selected), Move, Pin, Delete. Bulk edits are one transaction and one mutation each; deleting 2+ items first takes a safety auto-backup, and nothing is deleted if that fails. |
 | D14 | **A current project** (v0.13) | The selected project is remembered locally and shared by every tab. Saves go to it (else the Inbox), the Save button names it, the window opens on it, and Alt+Shift+L inserts its pack. A save can be undone from its toast. |
 | D15 | **The pack is always visible** (v0.13, owner's review) | No "build" step: a live pack bar at the bottom of the Items window (pinned + ticked + instructions, size), one main action Insert into chat (Copy, New chat in … in its menu), "Use all N items" when no item is in the pack, "Open pack" for the full view. Ticked = in the pack. |
@@ -92,7 +92,7 @@ Nothing cross-site can work until this phase is done.
 - **Onboarding:** a first-run screen and an optional sample project.
 
 ### v0.13 — UI rework
-- **The window:** move it, resize it, remembered per site; stays open while you work in the chat. Light and dark themes, Geist font, line icons.
+- **The window:** move it, resize it, remembered per site. Settings (theme: System / Light / Dark). Light and dark themes, Geist font, line icons.
 - **The orb menu:** vertical, with the current project, actions and shortcuts.
 - **Bulk selection:** select (and shift-select), then Build context, Move, Pin or Delete in one go.
 - **The current project:** shared across tabs; the Save button says where a save goes; Undo after saving.

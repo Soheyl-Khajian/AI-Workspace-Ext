@@ -137,6 +137,8 @@
   pointer-events: none;
   z-index: 2147483000;
 
+  /* Native controls (checkboxes, scrollbars) follow our theme. */
+  color-scheme: dark;
   font-family: var(--aiw-font);
   font-size: var(--aiw-fs-md);
   line-height: 1.45;
@@ -145,10 +147,50 @@
 }
 
 /* ------------------------------------------------------------
-   LIGHT THEME: follows the system setting
+   LIGHT THEME
 ------------------------------------------------------------ */
+/* v0.13 Settings: data-theme on the root is "system" (default),
+   "light" or "dark". Light applies when chosen, or with "system"
+   while the OS is in light mode. CSS can't say "chosen OR (system
+   AND light OS)" in one rule, so the token list appears twice: keep
+   both copies identical (styles.test.ts checks). */
+#aiw-floating-root[data-theme="light"] {
+  color-scheme: light;
+  --aiw-accent-text: #0d6496;
+  --aiw-danger-text: #c42b2b;
+  --aiw-warning-border: #d39a2a;
+  --aiw-warning-text: #8a5a00;
+
+  --aiw-surface-panel: #ffffff;
+  --aiw-surface-float: #ffffff;
+  --aiw-surface-float-hover: #f3f5f8;
+  --aiw-surface-raised: #ffffff;
+  --aiw-surface-row-selected: rgba(16, 112, 163, 0.09);
+  --aiw-surface-row-selected-hover: rgba(16, 112, 163, 0.14);
+  --aiw-surface-selection-bar: #eef5fa;
+  --aiw-surface-control: #ffffff;
+  --aiw-surface-button: #ffffff;
+  --aiw-surface-chip: #eef0f3;
+  --aiw-surface-hover: #f3f5f8;
+  --aiw-surface-active: #e9ecf0;
+
+  --aiw-border: #e3e6eb;
+  --aiw-border-strong: #d6dae0;
+  --aiw-separator: #eceef2;
+  --aiw-edge: #dfe2e7;
+
+  --aiw-text: #15171c;
+  --aiw-text-muted: #525a66;
+  --aiw-text-faint: #69717d;
+
+  --aiw-shadow-panel: 0 12px 28px rgba(16, 24, 40, 0.16);
+  --aiw-shadow-float: 0 4px 14px rgba(16, 24, 40, 0.14);
+  --aiw-shadow-float-hover: 0 6px 18px rgba(16, 24, 40, 0.18);
+}
+
 @media (prefers-color-scheme: light) {
-  #aiw-floating-root {
+  #aiw-floating-root:not([data-theme="dark"]):not([data-theme="light"]) {
+    color-scheme: light;
     --aiw-accent-text: #0d6496;
     --aiw-danger-text: #c42b2b;
     --aiw-warning-border: #d39a2a;

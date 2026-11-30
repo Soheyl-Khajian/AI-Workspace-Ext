@@ -29,6 +29,8 @@
 // - NO persistent storage (storage facade)
 // ------------------------------------------------------------
 
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../features/settings/settings";
+import { confirmDialog } from "../shared/confirmDialog";
 import type { EventBinding } from "./eventBindings";
 import type { AutoBackupSnapshot } from "../../models/backup";
 import type { AutoBackupSnapshotMessage } from "../../background/messages";
@@ -63,6 +65,8 @@ import { createWelcomeController } from "../features/welcome/welcomeController";
 const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
 /** Chrome storage key: the first-run welcome has been shown (v0.12). */
 const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
+/** Chrome storage key: the extension's settings (v0.13). */
+const SETTINGS_KEY = "aiw_settings";
 /** Chrome storage key: the CURRENT project, shared by every tab (v0.13). */
 const CURRENT_PROJECT_KEY = "aiw_current_project";
 /** Chrome storage key: the window's geometry, per site (v0.13). */
@@ -191,7 +195,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         []
       );
     },
-    confirmDestructive: (message) => window.confirm(message),
+    confirmDestructive: (message) =>
+      confirmDialog({ title: "Replace your workspace?", message, confirmLabel: "Replace", danger: true }),
   });
 
   // Chat-site wiring (v0.10). The adapter is the page's only door
@@ -429,6 +434,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         },
         welcomeController,
         windowChrome,
+        settings: { value: settings, onChange: changeSettings },
       }),
     );
 
@@ -461,6 +467,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         break;
       case "search":
       case "backup":
+      case "settings":
         openPanel(actionId);
         break;
       case "pack":
@@ -620,11 +627,42 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     void write.catch(() => {});
   }
 
-  // Another tab changed the current project: follow it.
+  // ----------------------------------------------------------
+  // SETTINGS (v0.13): stored in chrome.storage.local, applied to our
+  // root (the theme is a data attribute the tokens read), and followed
+  // across tabs like the current project.
+  // ----------------------------------------------------------
+  let settings: Settings = DEFAULT_SETTINGS;
+
+  function applySettings(next: Settings): void {
+    settings = next;
+    dom.rootEl.dataset.theme = next.theme;
+  }
+  applySettings(DEFAULT_SETTINGS);
+
+  void chrome.storage.local
+    .get(SETTINGS_KEY)
+    .then((stored) => {
+      applySettings(parseSettings(stored[SETTINGS_KEY]));
+      renderUi();
+    })
+    .catch(() => {});
+
+  function changeSettings(patch: Partial<Settings>): void {
+    applySettings(parseSettings({ ...settings, ...patch }));
+    renderUi();
+    void chrome.storage.local.set({ [SETTINGS_KEY]: settings }).catch(() => {});
+  }
+
+  // Another tab changed the current project (or the settings): follow it.
   function handleStorageChange(
     changes: Record<string, chrome.storage.StorageChange>,
     area: string,
   ): void {
+    if (area === "local" && SETTINGS_KEY in changes) {
+      applySettings(parseSettings(changes[SETTINGS_KEY].newValue));
+      renderUi();
+    }
     if (area !== "local" || !(CURRENT_PROJECT_KEY in changes)) return;
     const next = changes[CURRENT_PROJECT_KEY].newValue;
     const nextId = typeof next === "string" ? next : null;

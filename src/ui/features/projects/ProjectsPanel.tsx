@@ -30,6 +30,7 @@
 //   is a "somewhere else" click (in-panel menu dismissal, with
 //   no click-eating veil)
 // ------------------------------------------------------------
+import { confirmDialog } from "../../shared/confirmDialog";
 import { Icon } from "../../shared/icons";
 import type { ReactNode } from "react";
 import type { Project } from "../../../models/project";
@@ -214,7 +215,13 @@ function ProjectRow({
     closeProjectMenu();
     requestRender();
 
-    if (!window.confirm("Delete this project and all its items?")) return;
+    const ok = await confirmDialog({
+      title: "Delete this project?",
+      message: `“${project.name}” and all its items will be deleted.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
 
     await projectsController.deleteProject(project.id);
   }

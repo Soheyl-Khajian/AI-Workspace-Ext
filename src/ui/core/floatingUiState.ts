@@ -10,11 +10,9 @@
 //
 // v0.13: TWO independent things are open or closed.
 // - the ORB MENU ("orb expanded"): the small menu above the orb
-// - the WINDOW (activePanel !== null): the workspace window, which
-//   stays open while the user works in the chat (clicking outside
-//   closes only the menu)
-// Opening the window closes the menu; closing the menu never closes
-// the window. lastPanel remembers what the window showed, so it
+// - the WINDOW (activePanel !== null): the workspace window
+// Opening the window closes the menu; closing the menu alone leaves
+// the window as it is (orbHandlers closes both on an outside click). lastPanel remembers what the window showed, so it
 // reopens where it was left.
 //
 // IMPORTANT RULES:
@@ -63,7 +61,7 @@ export function expandOrb(): void {
   state.orbExpanded = true;
 }
 
-/** Close the orb's menu. The window, if open, stays open (v0.13). */
+/** Close the orb's menu only. */
 export function collapseOrb(): void {
   state.orbExpanded = false;
 }

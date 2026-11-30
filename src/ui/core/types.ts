@@ -9,7 +9,8 @@ export type OrbPanelId =
   | "backup"
   | "search"
   | "pack"
-  | "welcome";
+  | "welcome"
+  | "settings";
 
 /**
  * What the panels may do with the chat on this page. Built by the

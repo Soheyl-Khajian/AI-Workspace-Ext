@@ -1,0 +1,79 @@
+/* src/ui/styles/panels/settings.css */
+/* ------------------------------------------------------------
+   SETTINGS PANEL (v0.13)
+------------------------------------------------------------ */
+
+.aiw-settings-section + .aiw-settings-section {
+  margin-top: var(--aiw-space-xl);
+}
+
+.aiw-settings-heading {
+  margin: 0 0 var(--aiw-space-sm);
+  font-size: var(--aiw-fs-xs);
+  font-weight: 600;
+  color: var(--aiw-text-faint);
+}
+
+.aiw-settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aiw-space-lg);
+  padding: var(--aiw-space-md) 0;
+  border-top: 1px solid var(--aiw-separator);
+}
+
+.aiw-settings-label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.aiw-settings-hint {
+  font-size: var(--aiw-fs-sm);
+  font-weight: 400;
+  color: var(--aiw-text-muted);
+}
+
+/* Segmented control: one choice of a few. */
+.aiw-segmented {
+  flex-shrink: 0;
+  display: inline-flex;
+  padding: 2px;
+  background: var(--aiw-surface-control);
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+}
+
+.aiw-segmented__option {
+  height: var(--aiw-control-h-sm);
+  padding: 0 var(--aiw-space-md);
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: var(--aiw-text-muted);
+  font: inherit;
+  font-size: var(--aiw-fs-md);
+  cursor: pointer;
+  transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
+}
+
+.aiw-segmented__option:hover {
+  color: var(--aiw-text);
+}
+
+.aiw-segmented__option--on {
+  background: var(--aiw-accent);
+  color: var(--aiw-on-accent);
+}
+
+.aiw-segmented__option--on:hover {
+  color: var(--aiw-on-accent);
+}
+
+.aiw-segmented__option:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}

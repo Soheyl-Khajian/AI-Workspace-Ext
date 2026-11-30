@@ -19,8 +19,8 @@ machine.
 
 - **Floating orb and window** — a small orb on every supported site opens a
   menu and a workspace window you can **move and resize** (each site remembers
-  its placement). The window stays open while you use the chat. Light and dark
-  themes follow your system. It renders in its own shadow root, so the site's
+  its placement). Light and dark themes follow your system, or pick one in
+  **Settings**. It renders in its own shadow root, so the site's
   styles can't change it.
 - **One workspace, three assistants** — ChatGPT, Claude and Gemini show the same
   projects and items, and a change in one tab appears in the others live.

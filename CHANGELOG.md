@@ -14,8 +14,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 - **A movable, resizable window.** Drag the header to move it, drag an
   edge or a bottom corner to resize it, double-click the header to put
-  it back. Each site remembers its own placement. The window stays open
-  while you use the chat; clicking the page no longer closes it.
+  it back. Each site remembers its own placement. Clicking outside it or
+  on the orb closes it.
 - **Select several items at once.** Tick items (shift-click selects a
   range, or select all), then Build context, Move, Pin or Delete them
   together. Deleting several items first saves a safety copy, listed in
@@ -25,6 +25,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   when there's none), and the Save button says so: "Save to Website
   redesign". **Alt+Shift+L** inserts the current project's pack.
 - **Undo after saving** from a chat, in the toast.
+- **Settings**, from the orb menu. First setting: the theme (System,
+  Light or Dark), saved and shared by every tab.
 - **Switch project from the window's header.** The current project's
   name opens a list: find a project, pick one, or start a new one.
 - **Save into another project in one click** with the ▾ next to the
@@ -38,6 +40,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Confirmations are our own dialog**, not the browser's prompt
+  (deleting items or a project, splitting a chat, replacing the
+  workspace from a backup).
+- Toasts stay longer (4 s; 8 s when they offer Undo).
 - **New look.** Light and dark themes that follow your system, the
   Geist font (bundled, no download), line icons instead of emoji,
   denser 32px controls and 36px rows.

@@ -59,9 +59,9 @@ type BackupControllerDependencies = {
   // Destructive-action gate. Injected so the controller honors its
   // own "NO DOM access" law (window.confirm quietly violated it)
   // and so workflows are testable in the node environment. The
-  // composition root passes a window.confirm arrow; slice 4 may
-  // replace it with a React confirm without touching this file.
-  confirmDestructive: (message: string) => boolean;
+  // composition root passes our confirm dialog (v0.13; it was
+  // window.confirm before).
+  confirmDestructive: (message: string) => boolean | Promise<boolean>;
 };
 
 // ------------------------------------------------------------
@@ -138,7 +138,7 @@ export function createBackupController(
     }
 
     // 3) Destructive guard — only now that we know the file is good.
-    const confirmed = dependencies.confirmDestructive(
+    const confirmed = await dependencies.confirmDestructive(
       "Importing will REPLACE all current projects and items with this " +
         "backup. This can't be undone. Continue?",
     );
@@ -210,7 +210,7 @@ export function createBackupController(
     // 2) Destructive guard -- named by when it was saved, so the
     //    user confirms a specific snapshot, not an abstract action.
     const savedAtLabel = new Date(snapshot.savedAt).toLocaleString();
-    const confirmed = dependencies.confirmDestructive(
+    const confirmed = await dependencies.confirmDestructive(
       `Restoring the snapshot from ${savedAtLabel} will REPLACE all ` +
         "current projects and items. This can't be undone. Continue?",
     );

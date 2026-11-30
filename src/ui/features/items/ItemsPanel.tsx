@@ -34,6 +34,8 @@
 //   only validates, dispatches, and re-syncs
 // ------------------------------------------------------------
 
+import { useDismiss } from "../../shared/useDismiss";
+import { confirmDialog } from "../../shared/confirmDialog";
 import { Icon, type IconName } from "../../shared/icons";
 import { ProjectSwitcher } from "./ProjectSwitcher";
 import type { MouseEvent, ReactNode } from "react";
@@ -556,12 +558,18 @@ function ItemRow({
     const selectedProjectId = getSelectedProjectId();
     if (selectedProjectId === null) return;
 
-    // Close and repaint BEFORE the blocking confirm so the menu
-    // isn't frozen open behind the native dialog.
+    // Close and repaint BEFORE asking, so the menu isn't left open
+    // behind the dialog.
     closeItemMenu();
     requestRender();
 
-    if (!window.confirm("Delete this item?")) return;
+    const ok = await confirmDialog({
+      title: "Delete this item?",
+      message: hasTitle ? `“${item.title}” will be deleted.` : "This item will be deleted.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
     await itemsController.deleteItem(item.id, selectedProjectId);
   }
 
@@ -586,7 +594,14 @@ function ItemRow({
             (event.nativeEvent as globalThis.MouseEvent).shiftKey === true,
           )
         }
-        onClick={(event) => event.stopPropagation()}
+        onClick={(event) => {
+          event.stopPropagation();
+          // A tick still dismisses an open row menu.
+          if (menuPage !== null) {
+            closeItemMenu();
+            requestRender();
+          }
+        }}
       />
 
       {/* Type indicator: projected from item.type alone; the
@@ -699,7 +714,14 @@ function SelectionBar({
   itemsController,
 }: SelectionBarProps) {
   const [moveOpen, setMoveOpen] = useState(false);
+  const moveRef = useRef<HTMLDivElement>(null);
+  useDismiss(moveRef, moveOpen, () => setMoveOpen(false));
   const count = selectedIds.length;
+  // Owner's report: with the selection emptied the menu vanished with
+  // the actions, then came back on the next tick. It closes instead.
+  useEffect(() => {
+    if (count === 0) setMoveOpen(false);
+  }, [count]);
   const all = count > 0 && count === items.length;
   const allRef = useRef<HTMLInputElement>(null);
 
@@ -710,13 +732,17 @@ function SelectionBar({
   const selected = items.filter((item) => selectedIds.includes(item.id));
   const allPinned = selected.length > 0 && selected.every((item) => item.pinned === true);
 
-  function handleDelete(): void {
-    const question =
-      count === 1
-        ? "Delete this item?"
-        : `Delete ${count} items? A safety copy is kept in Backup and restore.`;
-    if (!window.confirm(question)) return;
-    void itemsController.deleteSelected();
+  async function handleDelete(): Promise<void> {
+    const ok = await confirmDialog({
+      title: count === 1 ? "Delete this item?" : `Delete ${count} items?`,
+      message:
+        count === 1
+          ? "The selected item will be deleted."
+          : "A safety copy is kept in Backup and restore.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (ok) await itemsController.deleteSelected();
   }
 
   return (
@@ -742,7 +768,7 @@ function SelectionBar({
       </span>
       {count > 0 && (
         <div className="aiw-selection-actions">
-          <div className="aiw-selection-move">
+          <div className="aiw-selection-move" ref={moveRef}>
             <button
               type="button"
               className="aiw-icon-button"
@@ -781,14 +807,14 @@ function SelectionBar({
             title={allPinned ? "Unpin" : "Pin to context pack"}
             onClick={() => void itemsController.pinSelected(!allPinned)}
           >
-            <Icon name="pin" />
+            <Icon name={allPinned ? "pinOff" : "pin"} />
           </button>
           <button
             type="button"
             className="aiw-icon-button aiw-icon-button--danger"
             aria-label="Delete"
             title="Delete"
-            onClick={handleDelete}
+            onClick={() => void handleDelete()}
           >
             <Icon name="trash" />
           </button>
@@ -945,15 +971,17 @@ function ItemDetailRegion({
               type="button"
               className="aiw-conversation-split"
               title="One snippet per message, in this project. This conversation is kept."
-              onClick={() => {
+              onClick={async () => {
                 // v0.12.1: Split adds several items at once; say exactly
                 // what will happen before doing it (owner's report).
                 const count = transcript.messages.filter((m) => m.body.trim()).length;
-                const confirmed = window.confirm(
-                  `Split this conversation into ${count} separate items?\n\n` +
-                    `Each message becomes its own snippet in this project. ` +
-                    `The conversation itself stays as it is.`,
-                );
+                const confirmed = await confirmDialog({
+                  title: `Split into ${count} items?`,
+                  message:
+                    "Each message becomes its own snippet in this project. " +
+                    "The conversation itself stays as it is.",
+                  confirmLabel: "Split",
+                });
                 if (confirmed) void itemsController.splitConversation(item, detailContent);
               }}
             >

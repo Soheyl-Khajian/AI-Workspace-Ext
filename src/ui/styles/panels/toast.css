@@ -99,3 +99,49 @@
   outline: none;
   box-shadow: var(--aiw-focus-ring);
 }
+
+/* ------------------------------------------------------------
+   CONFIRM DIALOG (v0.13; shared/confirmDialog.ts)
+------------------------------------------------------------ */
+.aiw-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10; /* above the window, orb and menus */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  background: rgba(0, 0, 0, 0.35);
+  animation: aiw-toast-enter var(--aiw-dur-med) var(--aiw-ease);
+}
+
+.aiw-confirm {
+  width: min(380px, calc(100vw - 32px));
+  padding: var(--aiw-space-lg);
+  background: var(--aiw-surface-panel);
+  border: 1px solid var(--aiw-edge);
+  border-top: 3px solid var(--aiw-accent);
+  border-radius: var(--aiw-radius-panel);
+  box-shadow: var(--aiw-shadow-panel);
+  color: var(--aiw-text);
+}
+
+.aiw-confirm__title {
+  margin: 0 0 6px;
+  font-size: var(--aiw-fs-lg);
+  font-weight: 600;
+}
+
+.aiw-confirm__message {
+  margin: 0;
+  color: var(--aiw-text-muted);
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
+.aiw-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--aiw-space-sm);
+  margin-top: var(--aiw-space-lg);
+}

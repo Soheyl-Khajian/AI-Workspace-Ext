@@ -17,6 +17,7 @@
 export const ICON_PATHS = {
   back: "M15 18l-6-6 6-6",
   chevronDown: "M6 9l6 6 6-6",
+  chevronUp: "M6 15l6-6 6 6",
   chevronRight: "M9 6l6 6-6 6",
   close: "M18 6L6 18M6 6l12 12",
   check: "M5 12l5 5 9-10",
@@ -27,6 +28,9 @@ export const ICON_PATHS = {
   inbox: "M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z",
   window: "M4 5h16v14H4zM4 9h16",
   pin: "M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z",
+  pinOff: "M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3zM3 3l18 18",
+  settings:
+    "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1",
   move: "M5 12h14M13 6l6 6-6 6",
   trash: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
   copy: "M8 8h12v12H8zM16 8V4H4v12h4",

@@ -185,3 +185,19 @@
   outline: none;
   box-shadow: var(--aiw-focus-ring);
 }
+
+/* Destructive confirm (the dialog's Delete / Replace). */
+.aiw-button--danger-solid {
+  background: var(--aiw-danger);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+.aiw-button--danger-solid:hover {
+  background: color-mix(in srgb, var(--aiw-danger) 85%, black);
+}
+
+.aiw-button--danger-solid:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-danger-ring);
+}

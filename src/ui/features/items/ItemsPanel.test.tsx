@@ -27,6 +27,7 @@
 // ------------------------------------------------------------
 import type { ChatBridge } from "../../core/types";
 import type { ReactNode } from "react";
+import { answerOpenConfirm } from "../../shared/confirmDialog";
 import { endTrim } from "./itemsTrimState";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -137,8 +138,20 @@ function setup(
   return { itemsController, notify, view, requestRender };
 }
 
+// v0.13: our confirm dialog (plain DOM, in the body in tests).
+const dialogText = () => document.querySelector(".aiw-confirm")?.textContent ?? "";
+async function answer(label: string): Promise<void> {
+  const button = Array.from(document.querySelectorAll<HTMLButtonElement>(".aiw-confirm button")).find(
+    (b) => b.textContent === label,
+  );
+  if (!button) throw new Error(`no "${label}" in the dialog`);
+  fireEvent.click(button);
+  await act(async () => {});
+}
+
 describe("ItemsPanel", () => {
   afterEach(() => {
+    answerOpenConfirm(false);
     cleanup();
     vi.restoreAllMocks();
     resetItemsState();
@@ -386,19 +399,20 @@ describe("ItemsPanel", () => {
   it("gates delete behind the confirm and closes the menu either way", async () => {
     setSelectedProjectId("p1");
     setItems([makeItem()]);
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { itemsController, view } = setup();
 
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
-    // Cancelled: menu already closed, nothing deleted.
+    // The menu closes first; then our dialog asks (v0.13: not the
+    // browser's confirm).
     expect(view.container.querySelector(".aiw-row-menu")).toBeNull();
+    expect(dialogText()).toContain("Delete this item?");
+    await answer("Cancel");
     expect(itemsController.deleteItem).not.toHaveBeenCalled();
 
-    confirmSpy.mockReturnValue(true);
     fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
-    await act(async () => {});
+    await answer("Delete");
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");
   });
 
@@ -552,24 +566,21 @@ describe("ItemsPanel", () => {
 
   it("asks first, then splits what the field shows", async () => {
     selectConversation();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const { itemsController } = setup();
     fireEvent.click(screen.getByText("Split into items"));
-    await act(async () => {});
-    expect(confirm).toHaveBeenCalledWith(
-      expect.stringContaining("Split this conversation into 3 separate items?"),
-    );
+    expect(dialogText()).toContain("Split into 3 items?");
+    await answer("Split");
     expect(itemsController.splitConversation).toHaveBeenCalledWith(
       expect.objectContaining({ id: "i1" }),
       TRANSCRIPT,
     );
   });
 
-  it("doesn't split when the confirmation is cancelled", () => {
+  it("doesn't split when the confirmation is cancelled", async () => {
     selectConversation();
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     const { itemsController } = setup();
     fireEvent.click(screen.getByText("Split into items"));
+    await answer("Cancel");
     expect(itemsController.splitConversation).not.toHaveBeenCalled();
   });
 
@@ -667,18 +678,18 @@ describe("ItemsPanel", () => {
     expect(itemsController.pinSelected).toHaveBeenCalledWith(false);
   });
 
-  it("deletes the selection only after confirming", () => {
+  it("deletes the selection only after confirming", async () => {
     setSelectedProjectId("p1");
     setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
     toggleItemSelection("i1");
     toggleItemSelection("i2");
     const { itemsController } = setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
-    expect(confirm.mock.calls[0][0]).toContain("Delete 2 items?");
+    expect(dialogText()).toContain("Delete 2 items?");
+    await answer("Cancel");
     expect(itemsController.deleteSelected).not.toHaveBeenCalled();
-    confirm.mockReturnValueOnce(true);
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await answer("Delete");
     expect(itemsController.deleteSelected).toHaveBeenCalledOnce();
   });
 
@@ -702,5 +713,25 @@ describe("ItemsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: /Alpha/ }));
     fireEvent.click(screen.getByRole("option", { name: "Beta" }));
     expect(onSwitchProject).toHaveBeenCalledWith("p2");
+  });
+
+  // Owner's report (v0.13 review): the bar's Move menu stayed open on
+  // outside clicks, and came back after deselecting and re-selecting.
+  it("closes the Move menu on a click elsewhere, and doesn't bring it back", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" })]);
+    toggleItemSelection("i1");
+    const { requestRender } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    expect(screen.getByText("Beta")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText("Beta")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    toggleItemSelection("i1"); // deselect: the actions go away
+    act(() => requestRender());
+    toggleItemSelection("i1"); // select again
+    act(() => requestRender());
+    expect(screen.queryByText("Beta")).toBeNull();
   });
 });

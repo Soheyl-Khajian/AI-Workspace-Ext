@@ -22,6 +22,8 @@
 //   the items feature must never import projectsState (sibling
 //   decoupling rule)
 // ------------------------------------------------------------
+import { SettingsPanel } from "../features/settings/SettingsPanel";
+import type { Settings } from "../features/settings/settings";
 import type { ChatBridge, OrbPanelId } from "./types";
 import type { Project } from "../../models/project";
 import type { BackupController } from "../features/backup/backupController";
@@ -65,6 +67,8 @@ type Props = {
   welcomeController: WelcomeController;
   /** v0.13: close / move / resize the window (inert when omitted). */
   windowChrome?: WindowChrome;
+  /** v0.13: the extension's settings and how to change them. */
+  settings?: { value: Settings; onChange: (patch: Partial<Settings>) => void };
 };
 
 export function ReactPanelHost({
@@ -83,6 +87,7 @@ export function ReactPanelHost({
   pack,
   welcomeController,
   windowChrome,
+  settings,
 }: Props) {
   const panels = (
     <div data-aiw-react="ready">
@@ -127,6 +132,9 @@ export function ReactPanelHost({
             ) : undefined
           }
         />
+      ) : null}
+      {activePanel === "settings" && settings ? (
+        <SettingsPanel settings={settings.value} onChange={settings.onChange} />
       ) : null}
       {activePanel === "welcome" ? (
         <WelcomePanel welcomeController={welcomeController} />

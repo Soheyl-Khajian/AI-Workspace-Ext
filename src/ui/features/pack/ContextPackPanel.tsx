@@ -217,7 +217,7 @@ function PackView({
                 disabled={index === 0}
                 onClick={() => move(item.id, -1)}
               >
-                <Icon name="chevronDown" size={14} className="aiw-icon--flip" />
+                <Icon name="chevronUp" size={14} />
               </button>
               <button
                 type="button"

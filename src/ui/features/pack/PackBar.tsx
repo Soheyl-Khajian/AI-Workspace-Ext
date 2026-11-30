@@ -20,7 +20,8 @@
 //   order, same draft instructions), so both always agree
 // ------------------------------------------------------------
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useDismiss } from "../../shared/useDismiss";
 import type { Item } from "../../../models/item";
 import type { Project } from "../../../models/project";
 import { SITE_IDS, SITE_LABELS } from "../../../models/site";
@@ -55,6 +56,8 @@ export function PackBar({
   onOpen,
 }: Props) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const splitRef = useRef<HTMLDivElement>(null);
+  useDismiss(splitRef, menuOpen, () => setMenuOpen(false));
   const instructions = getInstructionsDraft(project.id) ?? project.instructions ?? "";
   const ordered = packOrder(items, tickedIds, getSessionOrder(project.id));
   const text = buildPack({ projectName: project.name, instructions, items: ordered });
@@ -130,7 +133,7 @@ export function PackBar({
       </button>
       <div className="aiw-pack-bar__actions">
         {useAll}
-        <div className="aiw-split-button">
+        <div className="aiw-split-button" ref={splitRef}>
           {canInsertHere ? (
             <button
               type="button"

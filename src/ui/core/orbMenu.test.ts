@@ -32,6 +32,7 @@ describe("orb menu", () => {
       "Search",
       "Insert context pack",
       "Backup and restore",
+      "Settings",
     ]);
     expect(container.querySelector(".aiw-orb-menu__badge")?.textContent).toBe("W");
   });
@@ -51,6 +52,7 @@ describe("orb menu", () => {
       "search",
       "pack",
       "backup",
+      "settings",
     ]);
   });
 

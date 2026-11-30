@@ -19,7 +19,13 @@
 
 import { createIconElement, type IconName } from "../shared/icons";
 
-export type OrbMenuActionId = "project" | "workspace" | "search" | "pack" | "backup";
+export type OrbMenuActionId =
+  | "project"
+  | "workspace"
+  | "search"
+  | "pack"
+  | "backup"
+  | "settings";
 
 type OrbMenuEntry = {
   id: Exclude<OrbMenuActionId, "project">;
@@ -33,6 +39,7 @@ export const ORB_MENU_ENTRIES: readonly OrbMenuEntry[] = [
   { id: "search", label: "Search", icon: "search" },
   { id: "pack", label: "Insert context pack", icon: "pack", shortcut: "Alt+Shift+L" },
   { id: "backup", label: "Backup and restore", icon: "backup" },
+  { id: "settings", label: "Settings", icon: "settings" },
 ];
 
 export type OrbMenuView = {

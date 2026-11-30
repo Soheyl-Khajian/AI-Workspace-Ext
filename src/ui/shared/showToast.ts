@@ -18,8 +18,8 @@
 
 import { getFloatingRoot } from "./floatingHost";
 
-const TOAST_DURATION_MS = 2000;
-const ACTION_TOAST_DURATION_MS = 6000;
+const TOAST_DURATION_MS = 4000; // owner's review (v0.13): 2 s was too short
+const ACTION_TOAST_DURATION_MS = 8000;
 
 export type ToastAction = { label: string; run: () => void };
 

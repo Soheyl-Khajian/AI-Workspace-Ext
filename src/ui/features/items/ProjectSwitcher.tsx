@@ -18,7 +18,8 @@
 //   stopped here so it doesn't also close the window
 // ------------------------------------------------------------
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDismiss } from "../../shared/useDismiss";
 import type { Project } from "../../../models/project";
 import { Icon } from "../../shared/icons";
 
@@ -43,14 +44,7 @@ export function ProjectSwitcher({
   const [query, setQuery] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (rootRef.current && !event.composedPath().includes(rootRef.current)) setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown, true);
-    return () => document.removeEventListener("pointerdown", onPointerDown, true);
-  }, [open]);
+  useDismiss(rootRef, open, () => setOpen(false));
 
   const needle = query.trim().toLowerCase();
   const shown = projects.filter((p) => !needle || p.name.toLowerCase().includes(needle));
@@ -62,16 +56,7 @@ export function ProjectSwitcher({
   }
 
   return (
-    <div
-      ref={rootRef}
-      className="aiw-switcher"
-      onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          event.stopPropagation();
-          setOpen(false);
-        }
-      }}
-    >
+    <div ref={rootRef} className="aiw-switcher">
       <button
         type="button"
         className="aiw-switcher__button"
