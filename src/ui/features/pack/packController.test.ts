@@ -61,7 +61,9 @@ describe("packController", () => {
   it("inserts through the chat when there is one, else copies", async () => {
     const insert = vi.fn(async () => "inserted");
     await setup({ insert }).controller.insertHere("PACK");
-    expect(insert).toHaveBeenCalledWith("PACK");
+    expect(insert).toHaveBeenCalledWith("PACK", "append");
+    await setup({ insert }).controller.insertHere("PACK", "replace");
+    expect(insert).toHaveBeenLastCalledWith("PACK", "replace");
 
     await setup(null).controller.insertHere("PACK");
     expect(copyToClipboard).toHaveBeenCalledWith("PACK");
@@ -108,7 +110,7 @@ describe("packController", () => {
     await controller.insertLastPack();
     expect(deps.openProjects).toHaveBeenCalled();
     expect(deps.notify).toHaveBeenCalledWith(
-      "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
+      "Pick a project first; then Alt+Shift+L puts its pack in any chat",
     );
   });
 });

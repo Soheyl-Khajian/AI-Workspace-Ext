@@ -13,6 +13,7 @@
 // ------------------------------------------------------------
 
 import type { SiteId } from "../models/site";
+import type { InsertMode } from "./insertIntoEditor";
 
 export type MessageRole = "user" | "assistant";
 
@@ -57,7 +58,10 @@ export type SiteAdapter = {
    * sending it. "failed" means the editor didn't take it (callers
    * fall back to the clipboard).
    */
-  insertIntoComposer(text: string): Promise<InsertResult>;
+  /** "replace" (v0.13) replaces what's in the box instead of adding. */
+  insertIntoComposer(text: string, mode?: InsertMode): Promise<InsertResult>;
+  /** Does the prompt box have text in it now? (v0.13) */
+  composerHasText(): boolean;
 };
 
 export type InsertResult = "inserted" | "no-composer" | "failed";

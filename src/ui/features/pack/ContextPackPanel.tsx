@@ -17,7 +17,10 @@
 //   re-render never loses them; the pack text uses what you see
 // ------------------------------------------------------------
 
-import { useEffect, useState } from "react";
+import { moveMenuFocus } from "../../shared/menuKeys";
+import { Icon } from "../../shared/icons";
+import { useEffect, useRef, useState } from "react";
+import { useDismiss } from "../../shared/useDismiss";
 import type { Item } from "../../../models/item";
 import type { Project } from "../../../models/project";
 import { SITE_IDS, SITE_LABELS } from "../../../models/site";
@@ -86,6 +89,9 @@ function PackView({
   canInsertHere,
   requestRender,
 }: Props & { project: Project }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useDismiss(menuRef, menuOpen, () => setMenuOpen(false));
   const [instructions, setInstructions] = useState(
     () => getInstructionsDraft(project.id) ?? project.instructions ?? "",
   );
@@ -135,38 +141,78 @@ function PackView({
       }
       bodyClassName="aiw-pack-body"
       footer={
+        // v0.13: the same one action as the pack bar, with the rest in
+        // its menu.
         <div className="aiw-pack-actions">
-          <div className="aiw-pack-actions-row">
-            {canInsertHere && (
-              <button
-                type="button"
-                className="aiw-pack-insert"
-                onClick={() => void packController.insertHere(text)}
-              >
-                Insert into this chat
-              </button>
-            )}
+          <span className="aiw-pack-actions-hint">Nothing is sent for you.</span>
+          <div className="aiw-split-button" ref={menuRef}>
             <button
               type="button"
-              className="aiw-pack-copy"
-              onClick={() => void packController.copy(text)}
+              className="aiw-button aiw-button--primary aiw-split-button__main aiw-pack-insert"
+              onClick={() =>
+                void (canInsertHere ? packController.insertHere(text) : packController.copy(text))
+              }
             >
-              Copy
+              {canInsertHere ? "Insert into chat" : "Copy pack"}
             </button>
-          </div>
-          <div className="aiw-pack-actions-row aiw-pack-newchat">
-            <span className="aiw-pack-newchat-label">New chat in</span>
-            {SITE_IDS.map((site) => (
-              <button
-                type="button"
-                key={site}
-                className="aiw-pack-newchat-site"
-                title={`Open a new ${SITE_LABELS[site]} chat with this pack in its prompt box (not sent)`}
-                onClick={() => void packController.newChat(site, text)}
+            <button
+              type="button"
+              className="aiw-button aiw-button--primary aiw-split-button__more"
+              aria-label="More ways to use the pack"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+            >
+              <Icon name="chevronDown" size={14} />
+            </button>
+            {menuOpen && (
+              <div
+                className="aiw-row-menu aiw-pack-bar__menu"
+                role="menu"
+                onKeyDown={(event) => moveMenuFocus(event, event.currentTarget)}
               >
-                {SITE_LABELS[site]}
-              </button>
-            ))}
+                {canInsertHere && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="aiw-row-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void packController.insertHere(text, "replace");
+                    }}
+                  >
+                    Replace prompt box
+                  </button>
+                )}
+                {canInsertHere && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="aiw-row-menu-item"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void packController.copy(text);
+                    }}
+                  >
+                    Copy
+                  </button>
+                )}
+                {SITE_IDS.map((site) => (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    key={site}
+                    className="aiw-row-menu-item"
+                    title={`Open a new ${SITE_LABELS[site]} chat with this pack in its prompt box (not sent)`}
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void packController.newChat(site, text);
+                    }}
+                  >
+                    New chat in {SITE_LABELS[site]}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       }
@@ -190,7 +236,7 @@ function PackView({
       {ordered.length === 0 ? (
         <PanelState
           variant="empty"
-          message="Nothing here yet. Pin items (row menu) or tick them in the Items list."
+          message="Nothing here yet. Pin items, or select them in the Items list."
         />
       ) : (
         <ol className="aiw-pack-list">
@@ -198,9 +244,9 @@ function PackView({
             <li key={item.id} className="aiw-pack-row">
               <span
                 className="aiw-pack-row-mark"
-                title={item.pinned ? "Pinned: always in the pack" : "Ticked for this pack"}
+                title={item.pinned ? "Pinned: always in the pack" : "Selected for this pack"}
               >
-                {item.pinned ? "📌" : "✓"}
+                <Icon name={item.pinned ? "pin" : "check"} size={14} />
               </span>
               <span className="aiw-pack-row-title">
                 {item.title.trim() || "Untitled"}
@@ -216,7 +262,7 @@ function PackView({
                 disabled={index === 0}
                 onClick={() => move(item.id, -1)}
               >
-                ↑
+                <Icon name="chevronUp" size={14} />
               </button>
               <button
                 type="button"
@@ -225,7 +271,7 @@ function PackView({
                 disabled={index === ordered.length - 1}
                 onClick={() => move(item.id, 1)}
               >
-                ↓
+                <Icon name="chevronDown" size={14} />
               </button>
               {item.pinned ? (
                 <span className="aiw-pack-row-remove-spacer" />
@@ -234,13 +280,13 @@ function PackView({
                   type="button"
                   className="aiw-pack-row-remove"
                   aria-label="Remove from this pack"
-                  title="Remove from this pack (untick)"
+                  title="Remove from this pack (deselect)"
                   onClick={() => {
                     onUntick(item.id);
                     requestRender();
                   }}
                 >
-                  ✕
+                  <Icon name="close" size={14} />
                 </button>
               )}
             </li>

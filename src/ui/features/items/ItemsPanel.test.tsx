@@ -26,6 +26,8 @@
 // (renderUi → root.render) by re-rendering the same element.
 // ------------------------------------------------------------
 import type { ChatBridge } from "../../core/types";
+import type { ReactNode } from "react";
+import { answerOpenConfirm } from "../../shared/confirmDialog";
 import { endTrim } from "./itemsTrimState";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -88,6 +90,11 @@ function createItemsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectItem: vi.fn(),
+    closeItem: vi.fn(),
+    setSelection: vi.fn(),
+    deleteSelected: vi.fn(),
+    moveSelected: vi.fn(),
+    pinSelected: vi.fn(),
     toggleSelection: vi.fn(),
     clearSelection: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),
@@ -106,6 +113,7 @@ function createItemsControllerMock() {
 function setup(
   itemsController: ItemsController = createItemsControllerMock(),
   chat: ChatBridge | null = null,
+  packBar?: ReactNode,
 ) {
   const notify = vi.fn();
   const resolveProjectName = (projectId: string): string =>
@@ -120,6 +128,7 @@ function setup(
     hasActiveInlineEdit: () => false,
     requestRender: () => {},
     chat,
+    packBar,
   };
   let view: ReturnType<typeof render> | null = null;
   const requestRender = (): void => {
@@ -129,8 +138,20 @@ function setup(
   return { itemsController, notify, view, requestRender };
 }
 
+// v0.13: our confirm dialog (plain DOM, in the body in tests).
+const dialogText = () => document.querySelector(".aiw-confirm")?.textContent ?? "";
+async function answer(label: string): Promise<void> {
+  const button = Array.from(document.querySelectorAll<HTMLButtonElement>(".aiw-confirm button")).find(
+    (b) => b.textContent === label,
+  );
+  if (!button) throw new Error(`no "${label}" in the dialog`);
+  fireEvent.click(button);
+  await act(async () => {});
+}
+
 describe("ItemsPanel", () => {
   afterEach(() => {
+    answerOpenConfirm(false);
     cleanup();
     vi.restoreAllMocks();
     resetItemsState();
@@ -203,10 +224,10 @@ describe("ItemsPanel", () => {
     setSelectedProjectId("p1");
     setItems([makeItem()]);
     const { itemsController, view } = setup();
-    const checkbox = view.container.querySelector(".aiw-item-select");
+    const checkbox = view.container.querySelector(".aiw-item-row .aiw-item-select");
     if (!(checkbox instanceof HTMLInputElement)) throw new Error("no checkbox");
     fireEvent.click(checkbox);
-    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1");
+    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1", false);
     expect(itemsController.selectItem).not.toHaveBeenCalled();
   });
 
@@ -215,7 +236,7 @@ describe("ItemsPanel", () => {
     setSelectedItemId("i1");
     setItems([makeItem()]);
     setup();
-    fireEvent.click(screen.getByText("←"));
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(getActivePanel()).toBe("projects");
     expect(getSelectedItemId()).toBeNull();
   });
@@ -353,7 +374,7 @@ describe("ItemsPanel", () => {
     setItems([makeItem()]);
     const { itemsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     expect(screen.getByText("Move to…")).not.toBeNull();
     expect(screen.getByText("Delete")).not.toBeNull();
 
@@ -378,30 +399,30 @@ describe("ItemsPanel", () => {
   it("gates delete behind the confirm and closes the menu either way", async () => {
     setSelectedProjectId("p1");
     setItems([makeItem()]);
-    const confirmSpy = vi.spyOn(window, "confirm").mockReturnValue(false);
     const { itemsController, view } = setup();
 
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
-    // Cancelled: menu already closed, nothing deleted.
+    // The menu closes first; then our dialog asks (v0.13: not the
+    // browser's confirm).
     expect(view.container.querySelector(".aiw-row-menu")).toBeNull();
+    expect(dialogText()).toContain("Delete this item?");
+    await answer("Cancel");
     expect(itemsController.deleteItem).not.toHaveBeenCalled();
 
-    confirmSpy.mockReturnValue(true);
-    fireEvent.click(screen.getByText("…"));
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
     fireEvent.click(screen.getByText("Delete"));
-    await act(async () => {});
+    await answer("Delete");
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");
   });
 
-  it("shows the pack count, and Build context opens the pack view", () => {
+  it("shows the pack bar it is given at the bottom of the window (v0.13)", () => {
     setSelectedProjectId("p1");
-    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
-    toggleItemSelection("i1");
-    toggleItemSelection("i2");
-    setup();
-    fireEvent.click(screen.getByText("Build context (2)"));
-    expect(getActivePanel()).toBe("pack");
+    setItems([makeItem()]);
+    const { view } = setup(undefined, null, <div className="pack-bar-probe" />);
+    const panel = view.container.querySelector(".aiw-floating-panel")!;
+    expect(panel.querySelector(":scope > .pack-bar-probe")).not.toBeNull();
+    expect(screen.queryByText(/Context pack \(/)).toBeNull();
   });
 
   it("restores the list scroll position from state and captures scrolling", () => {
@@ -472,18 +493,18 @@ describe("ItemsPanel", () => {
   // PINNING (v0.11)
   // ------------------------------------------------------------
 
-  it("pins from the row menu, and shows pinned rows as always in the pack", async () => {
+  it("pins from the row menu, and counts pinned rows in the pack", async () => {
     setSelectedProjectId("p1");
     setItems([makeItem(), { ...makeItem(), id: "i2", title: "Pinned one", pinned: true }]);
     const { itemsController, view } = setup();
 
     const rows = view.container.querySelectorAll(".aiw-item-row");
+    // v0.13: the box is selection only; a pinned item isn't locked.
     const pinnedBox = rows[1].querySelector(".aiw-item-select") as HTMLInputElement;
-    expect(pinnedBox.checked).toBe(true);
-    expect(pinnedBox.disabled).toBe(true);
+    expect(pinnedBox.checked).toBe(false);
+    expect(pinnedBox.disabled).toBe(false);
     expect(rows[1].querySelector(".aiw-item-pin")).not.toBeNull();
     expect(rows[0].querySelector(".aiw-item-pin")).toBeNull();
-    expect(screen.getByText("Build context (1)")).toBeTruthy();
 
     fireEvent.click(rows[0].querySelector(".aiw-row-menu-trigger")!);
     fireEvent.click(screen.getByText("Pin to context pack"));
@@ -545,24 +566,21 @@ describe("ItemsPanel", () => {
 
   it("asks first, then splits what the field shows", async () => {
     selectConversation();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const { itemsController } = setup();
     fireEvent.click(screen.getByText("Split into items"));
-    await act(async () => {});
-    expect(confirm).toHaveBeenCalledWith(
-      expect.stringContaining("Split this conversation into 3 separate items?"),
-    );
+    expect(dialogText()).toContain("Split into 3 items?");
+    await answer("Split");
     expect(itemsController.splitConversation).toHaveBeenCalledWith(
       expect.objectContaining({ id: "i1" }),
       TRANSCRIPT,
     );
   });
 
-  it("doesn't split when the confirmation is cancelled", () => {
+  it("doesn't split when the confirmation is cancelled", async () => {
     selectConversation();
-    vi.spyOn(window, "confirm").mockReturnValue(false);
     const { itemsController } = setup();
     fireEvent.click(screen.getByText("Split into items"));
+    await answer("Cancel");
     expect(itemsController.splitConversation).not.toHaveBeenCalled();
   });
 
@@ -603,5 +621,117 @@ describe("ItemsPanel", () => {
     fireEvent.keyDown(titleInput, { key: "Enter" });
     await act(async () => {});
     expect(itemsController.create).toHaveBeenCalledWith("p1", "Quick add", "");
+  });
+
+  // ------------------------------------------------------------
+  // v0.13: the selection bar
+  // ------------------------------------------------------------
+
+  it("shift-click on a box asks for a range", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    const { itemsController, view } = setup();
+    fireEvent.click(view.container.querySelector(".aiw-item-row .aiw-item-select")!, {
+      shiftKey: true,
+    });
+    expect(itemsController.toggleSelection).toHaveBeenCalledWith("i1", true);
+  });
+
+  it("counts the items and selects all from the bar", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    const { itemsController } = setup();
+    expect(screen.getByText("2 items")).toBeTruthy();
+    expect(screen.queryByText("Build context")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
+    expect(itemsController.setSelection).toHaveBeenCalledWith(["i1", "i2"]);
+  });
+
+  it("with a selection, offers Move, Pin, Delete and Clear", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    toggleItemSelection("i1");
+    const { itemsController } = setup();
+    expect(screen.getByText("1 selected")).toBeTruthy();
+    expect(
+      (screen.getByRole("checkbox", { name: "Select all" }) as HTMLInputElement).indeterminate,
+    ).toBe(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Pin to context pack" }));
+    expect(itemsController.pinSelected).toHaveBeenCalledWith(true);
+
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    fireEvent.click(screen.getByText("Beta"));
+    expect(itemsController.moveSelected).toHaveBeenCalledWith("p2", "Beta");
+
+    fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
+    expect(itemsController.setSelection).toHaveBeenCalledWith([]);
+    expect(screen.queryByText("Build context")).toBeNull();
+  });
+
+  it("offers Unpin when every selected item is pinned", () => {
+    setSelectedProjectId("p1");
+    setItems([{ ...makeItem({ id: "i1" }), pinned: true }]);
+    toggleItemSelection("i1");
+    const { itemsController } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
+    expect(itemsController.pinSelected).toHaveBeenCalledWith(false);
+  });
+
+  it("deletes the selection only after confirming", async () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
+    toggleItemSelection("i1");
+    toggleItemSelection("i2");
+    const { itemsController } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(dialogText()).toContain("Delete 2 items?");
+    await answer("Cancel");
+    expect(itemsController.deleteSelected).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    await answer("Delete");
+    expect(itemsController.deleteSelected).toHaveBeenCalledOnce();
+  });
+
+  it("shows the project switcher in the header and switches project (v0.13)", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem()]);
+    const onSwitchProject = vi.fn();
+    const props = {
+      itemsController: createItemsControllerMock(),
+      projects: PROJECTS,
+      projectName: "Alpha",
+      notify: vi.fn(),
+      resolveProjectName: () => "Alpha",
+      hasActiveInlineEdit: () => false,
+      requestRender: () => {},
+      chat: null,
+      onSwitchProject,
+    };
+    render(<ItemsPanel {...props} />);
+    expect(screen.getByRole("heading", { name: "Items" })).toBeTruthy(); // still the heading
+    fireEvent.click(screen.getByRole("button", { name: /Alpha/ }));
+    fireEvent.click(screen.getByRole("option", { name: "Beta" }));
+    expect(onSwitchProject).toHaveBeenCalledWith("p2");
+  });
+
+  // Owner's report (v0.13 review): the bar's Move menu stayed open on
+  // outside clicks, and came back after deselecting and re-selecting.
+  it("closes the Move menu on a click elsewhere, and doesn't bring it back", () => {
+    setSelectedProjectId("p1");
+    setItems([makeItem({ id: "i1" })]);
+    toggleItemSelection("i1");
+    const { requestRender } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    expect(screen.getByText("Beta")).toBeTruthy();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText("Beta")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Move to…" }));
+    toggleItemSelection("i1"); // deselect: the actions go away
+    act(() => requestRender());
+    toggleItemSelection("i1"); // select again
+    act(() => requestRender());
+    expect(screen.queryByText("Beta")).toBeNull();
   });
 });

@@ -25,6 +25,7 @@ function createProjectsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectProject: vi.fn(),
+    restoreProject: vi.fn(),
     deselectProject: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),
     renameProject: vi.fn().mockResolvedValue(undefined),
@@ -36,6 +37,11 @@ function createItemsControllerMock() {
   return {
     load: vi.fn().mockResolvedValue(undefined),
     selectItem: vi.fn(),
+    closeItem: vi.fn(),
+    setSelection: vi.fn(),
+    deleteSelected: vi.fn(),
+    moveSelected: vi.fn(),
+    pinSelected: vi.fn(),
     toggleSelection: vi.fn(),
     clearSelection: vi.fn(),
     create: vi.fn().mockResolvedValue(undefined),

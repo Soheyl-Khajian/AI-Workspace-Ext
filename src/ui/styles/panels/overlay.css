@@ -11,14 +11,20 @@
 
 .aiw-save-overlay {
   position: fixed;
-  z-index: 2;
+  /* Below the window (z-index 1 on #aiw-react-panels, v0.13): the
+     window covers that part of the page, so a Save button for a
+     message behind it stays behind it too. */
+  z-index: 0;
 
   /* The floating root is pointer-events: none; the button opts in. */
   pointer-events: auto;
 
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  /* Block, not flex, so a long project name ends in an ellipsis
+     (v0.13: the label names the target project). */
+  display: inline-block;
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
   padding: 5px var(--aiw-space-md) 5px var(--aiw-space-sm);
   border-radius: var(--aiw-radius-pill);
 
@@ -43,7 +49,9 @@
 
 .aiw-save-overlay::before {
   content: "";
-  flex-shrink: 0;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -122,4 +130,85 @@
   box-shadow: var(--aiw-shadow-panel);
   color: var(--aiw-text);
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* v0.13: "▾" beside the pill, and the project picker under it. */
+.aiw-save-overlay-more {
+  padding: 5px 8px;
+  border-left-color: color-mix(in srgb, var(--aiw-on-accent) 35%, var(--aiw-accent));
+}
+
+.aiw-save-overlay-more::before {
+  display: none;
+}
+
+.aiw-save-picker {
+  position: fixed;
+  z-index: 0; /* beneath the window, like the button */
+  pointer-events: auto;
+  min-width: 200px;
+  max-width: 280px;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+  background: var(--aiw-surface-float);
+  border: 1px solid var(--aiw-edge);
+  border-top: 3px solid var(--aiw-accent);
+  border-radius: var(--aiw-radius-control);
+  box-shadow: var(--aiw-shadow-float);
+}
+
+.aiw-save-picker[hidden] {
+  display: none;
+}
+
+.aiw-save-picker__option {
+  display: block;
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--aiw-space-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: var(--aiw-text);
+  font: inherit;
+  font-size: var(--aiw-fs-md);
+  text-align: left;
+  cursor: pointer;
+}
+
+.aiw-save-picker__option:hover {
+  background: var(--aiw-surface-float-hover);
+}
+
+.aiw-save-picker__option[data-current="true"] {
+  color: var(--aiw-accent-text);
+  font-weight: 600;
+}
+
+.aiw-save-picker__empty {
+  padding: var(--aiw-space-sm);
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+}
+
+/* Pill + ▾ read as one split pill. */
+.aiw-save-overlay--split {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.aiw-save-overlay-more {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.aiw-save-picker__new {
+  margin-top: 4px;
+  border-top: 1px solid var(--aiw-separator);
+  border-radius: 0 0 var(--aiw-radius-sm) var(--aiw-radius-sm);
+  color: var(--aiw-text-muted);
 }

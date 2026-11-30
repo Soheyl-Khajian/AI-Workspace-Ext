@@ -66,6 +66,8 @@ type ProjectsControllerDependencies = {
 export type ProjectsController = {
   load: () => Promise<void>;
   selectProject: (projectId: string) => void;
+  /** v0.13: make a project current WITHOUT opening the window. */
+  restoreProject: (projectId: string) => void;
   deselectProject: () => void;
   create: (name: string) => Promise<void>;
   renameProject: (projectId: string, name: string) => Promise<void>;
@@ -102,6 +104,12 @@ export function createProjectsController(
     openPanel("items");
     itemsController.clearSelection();
     itemsController.load(projectId);
+  }
+
+  function restoreProject(projectId: string): void {
+    setSelectedProjectId(projectId);
+    itemsController.clearSelection();
+    void itemsController.load(projectId);
   }
 
   // ----------------------------------------------------------
@@ -186,6 +194,7 @@ export function createProjectsController(
   return {
     load,
     selectProject,
+    restoreProject,
     deselectProject,
     create,
     renameProject,

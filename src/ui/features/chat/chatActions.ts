@@ -17,6 +17,7 @@
 // ------------------------------------------------------------
 
 import type { ChatCodeBlock, ChatMessage, SiteAdapter } from "../../../sites/types";
+import type { InsertMode } from "../../../sites/insertIntoEditor";
 import type { ItemMeta } from "../../../models/item";
 import type { SiteId } from "../../../models/site";
 import type {
@@ -137,14 +138,29 @@ export function saveConversation(adapter: SiteAdapter): Promise<void> {
  * Put `text` into the chat's prompt box. Falls back to the clipboard
  * when there's no adapter, no prompt box, or the editor didn't take
  * it. Resolves with what happened, for the caller's UI.
+ *
+ * v0.13: "append" adds after what's there; when the box wasn't empty,
+ * the toast offers "Replace instead". "replace" leaves only `text`
+ * (Ctrl+Z in the box brings the old text back). Nothing is sent.
  */
 export async function insertIntoChat(
   adapter: SiteAdapter | null,
   text: string,
+  mode: InsertMode = "append",
 ): Promise<"inserted" | "copied" | "failed"> {
-  const result = adapter ? await adapter.insertIntoComposer(text) : "no-composer";
+  const hadText = adapter?.composerHasText() ?? false;
+  const result = adapter ? await adapter.insertIntoComposer(text, mode) : "no-composer";
   if (result === "inserted") {
-    showToast("Inserted into the chat");
+    if (mode === "replace") {
+      showToast(hadText ? "Replaced what was in the prompt box" : "Inserted into the chat");
+    } else if (hadText) {
+      showToast("Added to your message", {
+        label: "Replace instead",
+        run: () => void insertIntoChat(adapter, text, "replace"),
+      });
+    } else {
+      showToast("Inserted into the chat");
+    }
     return "inserted";
   }
   if (await copyToClipboard(text)) {

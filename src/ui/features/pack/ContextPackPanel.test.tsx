@@ -70,7 +70,7 @@ describe("ContextPackPanel", () => {
     const { controller } = setup();
     fireEvent.click(screen.getByText("Preview"));
     const preview = screen.getByText(/Here is context/).textContent;
-    fireEvent.click(screen.getByText("Insert into this chat"));
+    fireEvent.click(screen.getByText("Insert into chat"));
     expect(controller.insertHere).toHaveBeenCalledWith(preview);
     expect(preview).toContain("## Instructions\n\nBe brief.");
     expect(preview!.indexOf("### Item a")).toBeLessThan(preview!.indexOf("### Item c"));
@@ -103,14 +103,15 @@ describe("ContextPackPanel", () => {
 
   it("opens a new chat on the chosen site with the pack", () => {
     const { controller } = setup();
-    fireEvent.click(screen.getByText("Claude"));
+    fireEvent.click(screen.getByRole("button", { name: "More ways to use the pack" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "New chat in Claude" }));
     expect(controller.newChat).toHaveBeenCalledWith("claude", expect.stringContaining('from my project "Website"'));
   });
 
   it("offers Copy but not Insert on pages without a chat", () => {
     setup({ canInsertHere: false });
-    expect(screen.queryByText("Insert into this chat")).toBeNull();
-    expect(screen.getByText("Copy")).toBeTruthy();
+    expect(screen.queryByText("Insert into chat")).toBeNull();
+    expect(screen.getByText("Copy pack")).toBeTruthy();
   });
 
   it("shows the token estimate and warns when the pack is large", () => {
@@ -129,5 +130,13 @@ describe("ContextPackPanel", () => {
     const { view } = setup();
     fireEvent.click(view.container.querySelector(".aiw-panel-back-button")!);
     expect(getActivePanel()).toBe("items");
+  });
+
+  // v0.13: the pack view offers what the pack bar offers.
+  it("replaces the prompt box from the menu", () => {
+    const { controller } = setup();
+    fireEvent.click(screen.getByRole("button", { name: "More ways to use the pack" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Replace prompt box" }));
+    expect(controller.insertHere).toHaveBeenCalledWith(expect.any(String), "replace");
   });
 });

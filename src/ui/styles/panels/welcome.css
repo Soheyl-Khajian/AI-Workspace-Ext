@@ -100,9 +100,9 @@
 
 .aiw-welcome-actions > .aiw-welcome-sample {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-welcome-actions > .aiw-welcome-empty {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }

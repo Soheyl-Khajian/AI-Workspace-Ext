@@ -13,10 +13,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { EventBinding } from "./eventBindings";
 import { createOrbHandlers } from "./orbHandlers";
-import { expandOrb, isOrbExpanded, resetState } from "./floatingUiState";
+import { expandOrb, getActivePanel, openPanel, isOrbExpanded, resetState } from "./floatingUiState";
 
 let bindings: EventBinding[] = [];
 let insideButton: HTMLButtonElement;
+let orbButton: HTMLButtonElement;
 
 beforeEach(() => {
   resetState();
@@ -26,6 +27,7 @@ beforeEach(() => {
 
   const rootEl = document.createElement("div");
   const orbButtonEl = document.createElement("button");
+  orbButton = orbButtonEl;
   insideButton = document.createElement("button");
   rootEl.append(orbButtonEl, insideButton);
   shadow.append(rootEl);
@@ -65,5 +67,29 @@ describe("outside-click collapse through a shadow root", () => {
     document.body.append(pageEl);
     pageEl.dispatchEvent(pointerDown());
     expect(isOrbExpanded()).toBe(false);
+  });
+
+  // Owner's review (v0.13): outside clicks close the window too.
+  it("closes the window for a click on the page", () => {
+    openPanel("projects");
+    const pageEl = document.createElement("p");
+    document.body.append(pageEl);
+    pageEl.dispatchEvent(pointerDown());
+    expect(getActivePanel()).toBeNull();
+  });
+
+  it("keeps the window open for a click inside it", () => {
+    openPanel("projects");
+    insideButton.dispatchEvent(pointerDown());
+    expect(getActivePanel()).toBe("projects");
+  });
+
+  it("a click on the orb closes an open window", () => {
+    openPanel("projects");
+    orbButton.click();
+    expect(getActivePanel()).toBeNull();
+    expect(isOrbExpanded()).toBe(false);
+    orbButton.click(); // then the orb opens its menu again
+    expect(isOrbExpanded()).toBe(true);
   });
 });

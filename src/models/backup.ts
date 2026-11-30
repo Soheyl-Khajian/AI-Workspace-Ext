@@ -42,7 +42,8 @@ export type SnapshotReason =
   | "debounce"
   | "pagehide"
   | "pre-import"
-  | "pre-migration";
+  | "pre-migration"
+  | "pre-bulk-delete"; // v0.13: before deleting several items at once
 
 /**
  * One stored auto-backup: a slot in the service worker's ring

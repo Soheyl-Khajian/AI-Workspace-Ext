@@ -34,6 +34,11 @@
 //   only validates, dispatches, and re-syncs
 // ------------------------------------------------------------
 
+import { moveMenuFocus } from "../../shared/menuKeys";
+import { useDismiss } from "../../shared/useDismiss";
+import { confirmDialog } from "../../shared/confirmDialog";
+import { Icon, type IconName } from "../../shared/icons";
+import { ProjectSwitcher } from "./ProjectSwitcher";
 import type { MouseEvent, ReactNode } from "react";
 import type { Item, ItemType } from "../../../models/item";
 import type { Project } from "../../../models/project";
@@ -85,22 +90,21 @@ import {
 } from "./itemsMenuState";
 import { getSelectedItemIds, isItemSelected } from "./itemSelectionState";
 // Pure function only (no pack state): what's in the pack and its size.
-import { packOrder } from "../pack/buildPack";
 
 // ------------------------------------------------------------
 // TYPE GLYPHS
 //
-// One glyph per item type. Record<ItemType, string> keeps this
+// One icon per item type. Record<ItemType, IconName> keeps this
 // map TOTAL: adding an item type refuses to compile until the
-// new type gets a glyph.
+// new type gets an icon.
 // ------------------------------------------------------------
 
-const ITEM_TYPE_GLYPHS: Record<ItemType, string> = {
-  note: "✎",
-  snippet: "❝",
-  task: "✓",
-  link: "↗",
-  conversation: "☰",
+const ITEM_TYPE_ICONS: Record<ItemType, IconName> = {
+  note: "note",
+  snippet: "snippet",
+  task: "task",
+  link: "link",
+  conversation: "conversation",
 };
 
 // ------------------------------------------------------------
@@ -122,6 +126,13 @@ type ItemsPanelProps = {
   // Chat actions for this page (save the conversation, insert into
   // the prompt box); null where there is no chat site adapter.
   chat: ChatBridge | null;
+  // v0.13: the live context pack bar, composed by ReactPanelHost
+  // (the pack feature's component; this feature never imports it).
+  packBar?: ReactNode;
+  // v0.13: make another project current (the header switcher).
+  onSwitchProject?: (projectId: string) => void;
+  // v0.13: "New project…": the Projects panel, name field focused.
+  onNewProject?: () => void;
 };
 
 type ItemRowProps = {
@@ -158,6 +169,9 @@ export function ItemsPanel({
   hasActiveInlineEdit,
   requestRender,
   chat,
+  packBar,
+  onSwitchProject,
+  onNewProject,
 }: ItemsPanelProps) {
   // ----------------------------------------------------------
   // MODULE-STATE SNAPSHOT (read every render, never mirrored)
@@ -222,15 +236,6 @@ export function ItemsPanel({
     // closes the open row menu (the shell forwards, nothing more).
     if (getOpenItemMenu() === null) return;
     closeItemMenu();
-    requestRender();
-  }
-
-  // v0.11: opens the pack view (instructions, order, size, insert,
-  // copy, new chat) instead of copying straight to the clipboard.
-  function handleBuildContext(): void {
-    if (selectedProjectId === null) return;
-    closeItemMenu();
-    openPanel("pack");
     requestRender();
   }
 
@@ -336,8 +341,22 @@ export function ItemsPanel({
     }
 
     body = (
-      <div className="aiw-items-layout">
+      <div
+        className={
+          detailItem !== undefined
+            ? "aiw-items-layout aiw-items-layout--open"
+            : "aiw-items-layout"
+        }
+      >
         <div className="aiw-items-list-col">
+          {items.length > 0 && (
+            <SelectionBar
+              items={items}
+              selectedIds={getSelectedItemIds()}
+              moveTargets={moveTargets}
+              itemsController={itemsController}
+            />
+          )}
           <div
             className="aiw-items-list-scroll"
             ref={listScrollRef}
@@ -385,6 +404,18 @@ export function ItemsPanel({
             its draft-hydrating initializers re-run for the new
             item and unsaved local typing can never leak across. */}
         <div className="aiw-item-detail-col">
+          {detailItem !== undefined && (
+            // Shown only when the window is too narrow for the side-by-
+            // side layout (items.css container query).
+            <button
+              type="button"
+              className="aiw-item-detail-back"
+              onClick={() => itemsController.closeItem()}
+            >
+              <Icon name="back" size={14} />
+              All items
+            </button>
+          )}
           {detailItem !== undefined ? (
             <ItemDetailRegion
               key={detailItem.id}
@@ -414,9 +445,30 @@ export function ItemsPanel({
     <FloatingPanelShell
       title="Items"
       context={
-        selectedProjectId !== null
-          ? { label: projectName ?? "Untitled project", muted: false }
-          : { label: "Select a project", muted: true }
+        selectedProjectId !== null && onSwitchProject
+          ? undefined
+          : selectedProjectId !== null
+            ? { label: projectName ?? "Untitled project", muted: false }
+            : { label: "Select a project", muted: true }
+      }
+      leading={
+        selectedProjectId !== null && onSwitchProject ? (
+          <ProjectSwitcher
+            projects={projects}
+            currentId={selectedProjectId}
+            currentName={projectName ?? "Untitled project"}
+            onSelect={(projectId) => {
+              if (projectId === selectedProjectId) return;
+              closeItemMenu();
+              onSwitchProject(projectId);
+            }}
+            onNewProject={() => {
+              closeItemMenu();
+              (onNewProject ?? handleBreadcrumbClick)();
+            }}
+            onManage={handleBreadcrumbClick}
+          />
+        ) : undefined
       }
       onBackClick={handleBackClick}
       onContextClick={handleBreadcrumbClick}
@@ -433,16 +485,10 @@ export function ItemsPanel({
                 Save this chat
               </button>
             )}
-            <button
-              type="button"
-              className="aiw-build-context"
-              onClick={handleBuildContext}
-            >
-              Build context ({packOrder(items, getSelectedItemIds()).length})
-            </button>
           </div>
         ) : undefined
       }
+      footer={selectedProjectId !== null ? packBar : undefined}
       bodyClassName={
         selectedProjectId !== null
           ? "aiw-floating-panel__body--split"
@@ -519,12 +565,18 @@ function ItemRow({
     const selectedProjectId = getSelectedProjectId();
     if (selectedProjectId === null) return;
 
-    // Close and repaint BEFORE the blocking confirm so the menu
-    // isn't frozen open behind the native dialog.
+    // Close and repaint BEFORE asking, so the menu isn't left open
+    // behind the dialog.
     closeItemMenu();
     requestRender();
 
-    if (!window.confirm("Delete this item?")) return;
+    const ok = await confirmDialog({
+      title: "Delete this item?",
+      message: hasTitle ? `“${item.title}” will be deleted.` : "This item will be deleted.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
     await itemsController.deleteItem(item.id, selectedProjectId);
   }
 
@@ -535,18 +587,28 @@ function ItemRow({
       }`}
       onClick={() => itemsController.selectItem(item.id)}
     >
-      {/* stopPropagation contract: toggling batch selection must
-          not also select the row. */}
-      {/* Pinned items are always in the pack: their box shows
-          ticked and can't be unticked (unpin from the menu). */}
+      {/* v0.13: the box is SELECTION (what the selection bar acts
+          on), for pinned items too. stopPropagation: selecting must
+          not also open the row. Shift-click selects a range. */}
       <input
         type="checkbox"
         className="aiw-item-select"
-        checked={checkboxChecked || item.pinned === true}
-        disabled={item.pinned === true}
-        title={item.pinned === true ? "Pinned: always in the pack" : undefined}
-        onChange={() => itemsController.toggleSelection(item.id)}
-        onClick={(event) => event.stopPropagation()}
+        aria-label={`Select ${hasTitle ? item.title : "Untitled"}`}
+        checked={checkboxChecked}
+        onChange={(event) =>
+          itemsController.toggleSelection(
+            item.id,
+            (event.nativeEvent as globalThis.MouseEvent).shiftKey === true,
+          )
+        }
+        onClick={(event) => {
+          event.stopPropagation();
+          // A tick still dismisses an open row menu.
+          if (menuPage !== null) {
+            closeItemMenu();
+            requestRender();
+          }
+        }}
       />
 
       {/* Type indicator: projected from item.type alone; the
@@ -555,7 +617,7 @@ function ItemRow({
         className={`aiw-item-type aiw-item-type--${item.type}`}
         title={item.type}
       >
-        {ITEM_TYPE_GLYPHS[item.type]}
+        <Icon name={ITEM_TYPE_ICONS[item.type]} size={15} />
       </span>
 
       <span
@@ -568,16 +630,17 @@ function ItemRow({
 
       {item.pinned === true && (
         <span className="aiw-item-pin" title="Pinned: always in the pack">
-          📌
+          <Icon name="pin" size={14} />
         </span>
       )}
 
       <button
         type="button"
         className="aiw-row-menu-trigger"
+        aria-label="More actions"
         onClick={handleMenuTriggerClick}
       >
-        …
+        <Icon name="more" />
       </button>
 
       {/* Row menu: PROJECTED from itemsMenuState, never toggled in
@@ -630,6 +693,150 @@ function ItemRow({
               {target.name}
             </button>
           ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------
+// SELECTION BAR (v0.13)
+// ------------------------------------------------------------
+// Top of the list: select all / none, and with a selection, what can
+// be done to it: Move, Pin or Unpin, Delete. Ticked items are also in
+// the context pack (the pack bar at the bottom shows it live). The Move picker is local UI state: it closes on a
+// pick or on its own button.
+
+type SelectionBarProps = {
+  items: Item[];
+  selectedIds: string[];
+  moveTargets: Project[];
+  itemsController: ItemsController;
+};
+
+function SelectionBar({
+  items,
+  selectedIds,
+  moveTargets,
+  itemsController,
+}: SelectionBarProps) {
+  const [moveOpen, setMoveOpen] = useState(false);
+  const moveRef = useRef<HTMLDivElement>(null);
+  useDismiss(moveRef, moveOpen, () => setMoveOpen(false));
+  const count = selectedIds.length;
+  // Owner's report: with the selection emptied the menu vanished with
+  // the actions, then came back on the next tick. It closes instead.
+  useEffect(() => {
+    if (count === 0) setMoveOpen(false);
+  }, [count]);
+  const all = count > 0 && count === items.length;
+  const allRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (allRef.current) allRef.current.indeterminate = count > 0 && !all;
+  }, [count, all]);
+
+  const selected = items.filter((item) => selectedIds.includes(item.id));
+  const allPinned = selected.length > 0 && selected.every((item) => item.pinned === true);
+
+  async function handleDelete(): Promise<void> {
+    const ok = await confirmDialog({
+      title: count === 1 ? "Delete this item?" : `Delete ${count} items?`,
+      message:
+        count === 1
+          ? "The selected item will be deleted."
+          : "A safety copy is kept in Backup and restore.",
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (ok) await itemsController.deleteSelected();
+  }
+
+  return (
+    <div
+      className={
+        count > 0 ? "aiw-selection-bar aiw-selection-bar--active" : "aiw-selection-bar"
+      }
+    >
+      <input
+        ref={allRef}
+        type="checkbox"
+        className="aiw-item-select aiw-selection-all"
+        aria-label={all ? "Select none" : "Select all"}
+        checked={all}
+        onChange={() =>
+          itemsController.setSelection(all ? [] : items.map((item) => item.id))
+        }
+      />
+      <span className="aiw-selection-count">
+        {count === 0
+          ? `${items.length} ${items.length === 1 ? "item" : "items"}`
+          : `${count} selected`}
+      </span>
+      {count > 0 && (
+        <div className="aiw-selection-actions">
+          <div className="aiw-selection-move" ref={moveRef}>
+            <button
+              type="button"
+              className="aiw-icon-button"
+              aria-label="Move to…"
+              title="Move to…"
+              aria-expanded={moveOpen}
+              onClick={() => setMoveOpen((open) => !open)}
+            >
+              <Icon name="move" />
+            </button>
+            {moveOpen && (
+              <div
+                className="aiw-row-menu aiw-row-menu--picker aiw-selection-move-menu"
+                onKeyDown={(event) => moveMenuFocus(event, event.currentTarget)}
+              >
+                {moveTargets.length === 0 && (
+                  <div className="aiw-row-menu-empty">No other projects</div>
+                )}
+                {moveTargets.map((target) => (
+                  <button
+                    type="button"
+                    key={target.id}
+                    className="aiw-row-menu-item"
+                    onClick={() => {
+                      setMoveOpen(false);
+                      void itemsController.moveSelected(target.id, target.name);
+                    }}
+                  >
+                    {target.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className={allPinned ? "aiw-icon-button aiw-icon-button--on" : "aiw-icon-button"}
+            aria-label={allPinned ? "Unpin" : "Pin to context pack"}
+            title={allPinned ? "Unpin" : "Pin to context pack"}
+            onClick={() => void itemsController.pinSelected(!allPinned)}
+          >
+            <Icon name={allPinned ? "pinOff" : "pin"} />
+          </button>
+          <button
+            type="button"
+            className="aiw-icon-button aiw-icon-button--danger"
+            aria-label="Delete"
+            title="Delete"
+            onClick={() => void handleDelete()}
+          >
+            <Icon name="trash" />
+          </button>
+          <button
+            type="button"
+            className="aiw-icon-button"
+            aria-label="Clear selection"
+            title="Clear selection"
+            onClick={() => itemsController.setSelection([])}
+          >
+            <Icon name="close" />
+          </button>
         </div>
       )}
     </div>
@@ -774,15 +981,17 @@ function ItemDetailRegion({
               type="button"
               className="aiw-conversation-split"
               title="One snippet per message, in this project. This conversation is kept."
-              onClick={() => {
+              onClick={async () => {
                 // v0.12.1: Split adds several items at once; say exactly
                 // what will happen before doing it (owner's report).
                 const count = transcript.messages.filter((m) => m.body.trim()).length;
-                const confirmed = window.confirm(
-                  `Split this conversation into ${count} separate items?\n\n` +
-                    `Each message becomes its own snippet in this project. ` +
-                    `The conversation itself stays as it is.`,
-                );
+                const confirmed = await confirmDialog({
+                  title: `Split into ${count} items?`,
+                  message:
+                    "Each message becomes its own snippet in this project. " +
+                    "The conversation itself stays as it is.",
+                  confirmLabel: "Split",
+                });
                 if (confirmed) void itemsController.splitConversation(item, detailContent);
               }}
             >
@@ -822,7 +1031,7 @@ function ItemDetailRegion({
                       requestRender();
                     }}
                   >
-                    {removed ? "↺" : "✕"}
+                    <Icon name={removed ? "undo" : "close"} size={14} />
                   </button>
                 </li>
               );

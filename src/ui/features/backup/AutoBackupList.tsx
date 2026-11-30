@@ -35,6 +35,7 @@ const reasonLabels: Record<SnapshotReason, string> = {
   pagehide: "When you left the page",
   "pre-import": "Safety copy before a restore or import",
   "pre-migration": "Your workspace as it was before moving to v0.9",
+  "pre-bulk-delete": "Safety copy before deleting several items",
 };
 
 export function AutoBackupList({ backupController }: Props) {

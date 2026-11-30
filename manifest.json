@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Workspace",
-  "version": "0.12.1",
+  "version": "0.13.0",
   "description": "Your local AI Workspace",
   "permissions": ["storage", "contextMenus"],
   "host_permissions": [
@@ -32,7 +32,8 @@
         "dist/ui/orb.css",
         "dist/ui/actions.css",
         "dist/ui/panels/*.css",
-        "dist/ui/animations.css"
+        "dist/ui/animations.css",
+        "dist/ui/fonts/Geist-Variable.woff2"
       ],
       "matches": [
         "https://chatgpt.com/*",

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EventBinding } from "./eventBindings";
 import { createKeyboardHandlers } from "./keyboardHandlers";
 import {
+  expandOrb,
   getActivePanel,
   isOrbExpanded,
   openPanel,
@@ -23,6 +24,7 @@ const deps = {
     menuOpen = false;
   }),
   insertLastPack: vi.fn(),
+  defaultPanel: () => "projects" as const,
 };
 
 beforeEach(() => {
@@ -57,12 +59,23 @@ const escapeFrom = (el: Element) =>
   el.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
 
 describe("shortcuts", () => {
-  it("toggle-orb opens and closes the orb", () => {
+  it("toggle-orb opens and closes the window, reopening the last view", () => {
     shortcut("toggle-orb");
-    expect(isOrbExpanded()).toBe(true);
+    expect(getActivePanel()).toBe("projects");
     shortcut("toggle-orb");
-    expect(isOrbExpanded()).toBe(false);
-    expect(deps.requestRender).toHaveBeenCalledTimes(2);
+    expect(getActivePanel()).toBeNull();
+    openPanel("search");
+    shortcut("toggle-orb");
+    shortcut("toggle-orb");
+    expect(getActivePanel()).toBe("search");
+    expect(deps.requestRender).toHaveBeenCalledTimes(4);
+  });
+
+  it("toggle-orb never reopens on the one-off welcome", () => {
+    openPanel("welcome");
+    shortcut("toggle-orb"); // closes
+    shortcut("toggle-orb"); // reopens
+    expect(getActivePanel()).toBe("projects");
   });
 
   it("insert-pack inserts the last pack", () => {
@@ -72,20 +85,21 @@ describe("shortcuts", () => {
 });
 
 describe("Escape inside our UI", () => {
-  it("closes the menu, then the panel, then the orb", () => {
+  it("closes a row menu, then the orb's menu, then the window", () => {
     openPanel("projects");
+    expandOrb();
     menuOpen = true;
 
     escapeFrom(insideButton);
     expect(deps.closeAllRowMenus).toHaveBeenCalledOnce();
-    expect(getActivePanel()).toBe("projects");
-
-    escapeFrom(insideButton);
-    expect(getActivePanel()).toBeNull();
     expect(isOrbExpanded()).toBe(true);
 
     escapeFrom(insideButton);
     expect(isOrbExpanded()).toBe(false);
+    expect(getActivePanel()).toBe("projects");
+
+    escapeFrom(insideButton);
+    expect(getActivePanel()).toBeNull();
   });
 
   it("leaves Escape pressed in the site's page alone", () => {

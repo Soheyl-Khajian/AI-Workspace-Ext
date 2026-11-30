@@ -8,19 +8,16 @@
 // - Controls floating UI visibility state
 // - Provides safe getters/setters
 //
+// v0.13: TWO independent things are open or closed.
+// - the ORB MENU ("orb expanded"): the small menu above the orb
+// - the WINDOW (activePanel !== null): the workspace window
+// Opening the window closes the menu; closing the menu alone leaves
+// the window as it is (orbHandlers closes both on an outside click). lastPanel remembers what the window showed, so it
+// reopens where it was left.
+//
 // IMPORTANT RULES:
-// - NO DOM access
-// - NO rendering
-// - NO IndexedDB access
-// - NO async logic
-// - NO business logic
-//
-// This module is ONLY responsible for:
-// "what is the current UI state?"
-//
-// NOT:
-// "how should UI render?"
-// "what should clicking do?"
+// - NO DOM access, NO rendering, NO storage, NO async, NO business
+//   logic: "what is the current UI state?" and nothing else
 // ------------------------------------------------------------
 
 import type { OrbPanelId } from "./types";
@@ -28,67 +25,75 @@ import type { OrbPanelId } from "./types";
 type FloatingUiState = {
   orbExpanded: boolean;
   activePanel: OrbPanelId | null;
+  lastPanel: OrbPanelId | null;
 };
-
-// ----------------------------------------------------------
-// PRIVATE STATE
-// ----------------------------------------------------------
 
 const state: FloatingUiState = {
   orbExpanded: false,
   activePanel: null,
+  lastPanel: null,
 };
 
 // ----------------------------------------------------------
-// GETTERS
+// READ
 // ----------------------------------------------------------
 
+/** Is the orb's menu open? */
 export function isOrbExpanded(): boolean {
   return state.orbExpanded;
 }
 
+/** The window's current view, or null when the window is closed. */
 export function getActivePanel(): OrbPanelId | null {
   return state.activePanel;
 }
 
+/** What the window showed when it was last open. */
+export function getLastPanel(): OrbPanelId | null {
+  return state.lastPanel;
+}
+
 // ----------------------------------------------------------
-// MUTATIONS
+// THE ORB MENU
 // ----------------------------------------------------------
 
 export function expandOrb(): void {
   state.orbExpanded = true;
 }
 
+/** Close the orb's menu only. */
 export function collapseOrb(): void {
   state.orbExpanded = false;
-  state.activePanel = null;
 }
 
+// ----------------------------------------------------------
+// THE WINDOW
+// ----------------------------------------------------------
+
+/** Show `panel` in the window (opening it if closed); closes the menu. */
 export function openPanel(panel: OrbPanelId): void {
   state.activePanel = panel;
-  state.orbExpanded = true;
+  // The welcome is one-off: never the view the window reopens on.
+  if (panel !== "welcome") state.lastPanel = panel;
+  state.orbExpanded = false;
 }
 
+/** Close the window. */
 export function closePanel(): void {
   state.activePanel = null;
 }
 
+/** Same panel again closes the window; another panel switches to it. */
 export function togglePanel(panel: OrbPanelId): void {
-  const current = state.activePanel;
-
-  if (current === panel) {
+  if (state.activePanel === panel) {
     state.activePanel = null;
   } else {
-    state.activePanel = panel;
-    state.orbExpanded = true;
+    openPanel(panel);
   }
 }
-
-// ------------------------------------------------------------
-// RESET
-// ------------------------------------------------------------
 
 export function resetState(): void {
   state.orbExpanded = false;
   state.activePanel = null;
+  state.lastPanel = null;
 }

@@ -8,6 +8,66 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-30
+
+### Added
+
+- **A movable, resizable window.** Drag the header to move it, drag an
+  edge or a bottom corner to resize it, double-click the header to put
+  it back. Each site remembers its own placement. Clicking outside it or
+  on the orb closes it.
+- **Select several items at once.** Tick items (shift-click selects a
+  range, or select all), then Build context, Move, Pin or Delete them
+  together. Deleting several items first saves a safety copy, listed in
+  Backup and restore.
+- **A current project, shared by every tab.** The project you pick
+  stays current across pages and tabs. Saves go there (or the Inbox
+  when there's none), and the Save button says so: "Save to Website
+  redesign". **Alt+Shift+L** inserts the current project's pack.
+- **Undo after saving** from a chat, in the toast.
+- **Replace what's in the prompt box.** Inserting into a box that
+  already has text adds to it, and the toast offers **Replace
+  instead**; the pack's ▾ menu also has **Replace prompt box**. Ctrl+Z
+  in the box brings your text back. Nothing is ever sent.
+- **Settings**, from the orb menu. First setting: the theme (System,
+  Light or Dark), saved and shared by every tab.
+- **Switch project from the window's header.** The current project's
+  name opens a list: find a project, pick one, or start a new one.
+- **Save into another project in one click** with the ▾ next to the
+  Save button; that project becomes the current one.
+- **The context pack is always in view.** A bar at the bottom of a
+  project's window shows what's in the pack (pinned and ticked items,
+  instructions) and its size, live as you tick. **Insert into chat** is
+  one click; its menu has Copy and "New chat in ChatGPT / Claude /
+  Gemini". With no items in the pack, **Use all N items** builds one in
+  a click. "Open pack" shows the instructions, order and preview.
+
+### Changed
+
+- **Confirmations are our own dialog**, not the browser's prompt
+  (deleting items or a project, splitting a chat, replacing the
+  workspace from a backup).
+- Toasts stay longer (4 s; 8 s when they offer Undo).
+- **The pack view matches the pack bar**: one Insert into chat, with
+  Replace prompt box, Copy and New chat in … in its menu.
+- The Projects list marks the **Current** project (the old "deselect"
+  button is gone: pick another project, or Inbox, instead).
+- "New project…" (in the header switcher and the Save ▾ menu) opens
+  Projects with the name field ready; Search opens ready to type;
+  arrow keys move through the orb menu and other menus.
+- **New look.** Light and dark themes that follow your system, the
+  Geist font (bundled, no download), line icons instead of emoji,
+  denser 32px controls and 36px rows.
+- **The orb opens a menu** (current project, Open workspace, Search,
+  Insert context pack, Backup and restore) instead of the radial fan.
+  **Alt+Shift+O** now opens or closes the window itself.
+- **Items fit the window's width**: side by side when wide; when
+  narrow, the list or the open item.
+- The checkbox on an item is now selection, and a ticked item is in the
+  pack; pinned items are always in it through their pin, so their box is
+  no longer locked. The separate "Build context" and "Context pack (n)"
+  buttons are gone: the pack bar replaces both.
+
 ## [0.12.1] - 2026-11-30
 
 ### Fixed

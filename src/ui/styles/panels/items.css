@@ -27,6 +27,54 @@
   grid-template-columns: minmax(240px, var(--aiw-col-list-w)) minmax(0, 1fr);
 }
 
+/* v0.13: the window is resizable, so the layout follows ITS width
+   (container query on the body), not the screen's. Narrow: one
+   column; the list, or the open item with an "All items" button. */
+.aiw-floating-panel__body--split {
+  container-type: inline-size;
+}
+
+.aiw-item-detail-back {
+  display: none;
+}
+
+@container (max-width: 639px) {
+  .aiw-items-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .aiw-items-list-col {
+    border-right: none;
+  }
+
+  .aiw-items-layout:not(.aiw-items-layout--open) .aiw-item-detail-col,
+  .aiw-items-layout--open .aiw-items-list-col {
+    display: none;
+  }
+
+  .aiw-item-detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: flex-start;
+    height: var(--aiw-control-h-sm);
+    margin: var(--aiw-space-sm) var(--aiw-space-md) 0;
+    padding: 0 var(--aiw-space-sm) 0 4px;
+    background: none;
+    border: none;
+    border-radius: var(--aiw-radius-sm);
+    color: var(--aiw-text-muted);
+    font: inherit;
+    font-size: var(--aiw-fs-sm);
+    cursor: pointer;
+  }
+
+  .aiw-item-detail-back:hover {
+    background: var(--aiw-surface-hover);
+    color: var(--aiw-text);
+  }
+}
+
 .aiw-items-list-col {
   display: flex;
   flex-direction: column;
@@ -41,7 +89,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--aiw-space-lg);
+  padding: var(--aiw-space-sm);
 }
 
 .aiw-item-detail-col {
@@ -77,7 +125,7 @@
   /* The type glyph now supplies the left inset for ITEM rows, so
    inline padding drops to space-md HERE (one-off override); the
    shared rows.css rule keeps space-lg for projects and search. */
-  padding: var(--aiw-space-md) var(--aiw-space-md);
+  padding: 0 var(--aiw-space-sm);
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -125,8 +173,8 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: var(--aiw-space-sm) var(--aiw-space-lg) 0;
-  font-size: 12px;
+  padding: var(--aiw-space-md) var(--aiw-space-lg) 0;
+  font-size: var(--aiw-fs-sm);
   color: var(--aiw-text-muted);
 }
 
@@ -137,7 +185,7 @@
 }
 
 .aiw-item-detail-source-link {
-  color: color-mix(in srgb, var(--aiw-accent) 60%, white);
+  color: var(--aiw-accent-text);
   text-decoration: none;
 }
 
@@ -159,7 +207,7 @@
 .aiw-item-detail-title,
 .aiw-item-detail-insert,
 .aiw-item-detail-save {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 /* ------------------------------------------------------------
@@ -173,7 +221,7 @@
 }
 
 .aiw-conversation-actions > button {
-  min-height: 36px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-trim-save {
@@ -213,7 +261,7 @@
   flex-shrink: 0;
   width: 64px;
   padding-top: 6px;
-  color: var(--aiw-accent);
+  color: var(--aiw-accent-text);
   font-weight: 600;
 }
 
@@ -254,4 +302,68 @@
 .aiw-trim-toggle:focus-visible {
   outline: none;
   box-shadow: var(--aiw-focus-ring);
+}
+
+/* ------------------------------------------------------------
+   SELECTION BAR (v0.13)
+------------------------------------------------------------ */
+/* Top of the list column. Quiet (select all + count) until
+   something is selected; then tinted, with the actions. */
+.aiw-selection-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
+  min-height: 40px;
+  padding: 0 var(--aiw-space-sm) 0 var(--aiw-space-sm);
+  border-bottom: 1px solid var(--aiw-separator);
+  font-size: var(--aiw-fs-sm);
+  color: var(--aiw-text-faint);
+}
+
+.aiw-selection-bar--active {
+  background: var(--aiw-surface-selection-bar);
+  color: var(--aiw-text);
+}
+
+/* The rows' checkbox column lines up with this one. */
+.aiw-selection-all {
+  margin-left: var(--aiw-space-sm);
+}
+
+.aiw-selection-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.aiw-selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.aiw-selection-build {
+  margin-right: 4px;
+}
+
+.aiw-selection-move {
+  position: relative;
+}
+
+.aiw-selection-move-menu {
+  top: calc(100% + 4px);
+  right: 0;
+}
+
+.aiw-icon-button--on {
+  color: var(--aiw-accent-text);
+}
+
+.aiw-icon-button--danger:hover {
+  background: var(--aiw-danger-soft);
+  color: var(--aiw-danger-text);
 }

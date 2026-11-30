@@ -29,8 +29,9 @@
 // - NO persistent storage (storage facade)
 // ------------------------------------------------------------
 
-import type { OrbActionId } from "./types";
-import type { OrbActionContext } from "./orbActionRouter";
+import { requestCreateProjectFocus } from "../features/projects/projectsDraftState";
+import { DEFAULT_SETTINGS, parseSettings, type Settings } from "../features/settings/settings";
+import { confirmDialog } from "../shared/confirmDialog";
 import type { EventBinding } from "./eventBindings";
 import type { AutoBackupSnapshot } from "../../models/backup";
 import type { AutoBackupSnapshotMessage } from "../../background/messages";
@@ -39,16 +40,16 @@ import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { ReactPanelHost } from "./ReactPanelHost";
 import { createFloatingDom } from "./floatingDom";
-import { handleOrbAction } from "./orbActionRouter";
-import { getOrbActions } from "./orbActions";
-import { renderOrbActions } from "./renderOrbActions";
+import { createOrbMenu, type OrbMenuActionId } from "./orbMenu";
+import { createIconElement } from "../shared/icons";
 
 import {
   closePanel,
+  collapseOrb,
   getActivePanel,
+  getLastPanel,
   isOrbExpanded,
   openPanel,
-  togglePanel,
 } from "./floatingUiState";
 import {
   getSelectedProjectId,
@@ -65,6 +66,12 @@ import { createWelcomeController } from "../features/welcome/welcomeController";
 const LAST_PACK_PROJECT_KEY = "aiw_last_pack_project";
 /** Chrome storage key: the first-run welcome has been shown (v0.12). */
 const WELCOME_SHOWN_KEY = "aiw_welcome_shown";
+/** Chrome storage key: the extension's settings (v0.13). */
+const SETTINGS_KEY = "aiw_settings";
+/** Chrome storage key: the CURRENT project, shared by every tab (v0.13). */
+const CURRENT_PROJECT_KEY = "aiw_current_project";
+/** Chrome storage key: the window's geometry, per site (v0.13). */
+const WINDOW_GEOMETRY_KEY = "aiw_window_geometry";
 /** The orb's tooltip names its shortcut (v0.12). */
 export const ORB_TITLE = "AI Workspace (Alt+Shift+O)";
 
@@ -120,6 +127,15 @@ import {
   saveMessage,
 } from "../features/chat/chatActions";
 
+import {
+  getGeometry,
+  isGeometry,
+  resetGeometry,
+  setGeometry,
+  type Geometry,
+} from "./windowGeometry";
+import type { WindowChrome } from "../shared/windowChrome";
+
 export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
   // CONSTRUCTION (dom → controllers → handler factories)
@@ -134,6 +150,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   const itemsController = createItemsController({
     onStateChange: renderUi,
     notify: showToast,
+    // Called later, at delete time: autoBackupController exists by then.
+    beforeBulkDelete: () => autoBackupController.beforeBulkDelete(),
   });
 
   const projectsController = createProjectsController({
@@ -178,7 +196,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         []
       );
     },
-    confirmDestructive: (message) => window.confirm(message),
+    confirmDestructive: (message) =>
+      confirmDialog({ title: "Replace your workspace?", message, confirmLabel: "Replace", danger: true }),
   });
 
   // Chat-site wiring (v0.10). The adapter is the page's only door
@@ -193,6 +212,27 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         adapter,
         onSaveMessage: (message) => saveMessage(adapter, message),
         onSaveCode: (message, block) => saveCodeBlock(adapter, message, block),
+        // Where a save goes: the current project, else the Inbox.
+        targetName: () => {
+          const id = getSelectedProjectId();
+          return id !== null ? resolveProjectName(id) : "Inbox";
+        },
+        // ▾: save into another project, which becomes current.
+        targets: () =>
+          getProjects().map((project) => ({
+            id: project.id,
+            name: project.name,
+            current: project.id === getSelectedProjectId(),
+          })),
+        onNewProject: () => {
+          requestCreateProjectFocus();
+          openPanel("projects");
+          renderUi();
+        },
+        onChooseTarget: (projectId) => {
+          if (projectId !== getSelectedProjectId()) projectsController.restoreProject(projectId);
+          renderUi();
+        },
       })
     : null;
   const stopHealthMonitor = adapter
@@ -218,7 +258,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           }
         },
         saveConversation: () => saveConversation(adapter),
-        insert: (text) => insertIntoChat(adapter, text),
+        insert: (text, mode) => insertIntoChat(adapter, text, mode),
       }
     : null;
 
@@ -232,10 +272,14 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     openNewChat: openNewChatWithPack,
     setLastProjectId: (projectId) =>
       chrome.storage.local.set({ [LAST_PACK_PROJECT_KEY]: projectId }),
+    // v0.13: Alt+Shift+L inserts the CURRENT project's pack; the last
+    // pack's project is only the fallback when none is current.
     getLastProjectId: async () =>
+      getSelectedProjectId() ??
       ((await chrome.storage.local.get(LAST_PACK_PROJECT_KEY))[LAST_PACK_PROJECT_KEY] as
         | string
-        | undefined) ?? null,
+        | undefined) ??
+      null,
     openProjects: () => {
       openPanel("projects");
       renderUi();
@@ -268,9 +312,12 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     hasOpenRowMenu,
     closeAllRowMenus,
     insertLastPack: () => void packController.insertLastPack(),
+    defaultPanel: () => homePanel(),
   });
 
   dom.orbButtonEl.title = ORB_TITLE;
+  dom.orbButtonEl.setAttribute("aria-label", "AI Workspace");
+  dom.orbButtonEl.replaceChildren(createIconElement("orb", 22));
 
   const orbBindings = createOrbHandlers({
     rootEl: dom.rootEl,
@@ -281,9 +328,64 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     closeAllRowMenus,
   });
 
-  const actionsContext: OrbActionContext = {
-    togglePanel: toggleFloatingPanel,
+  // ----------------------------------------------------------
+  // THE WINDOW (v0.13): close, move, resize; geometry per site
+  // ----------------------------------------------------------
+  // One storage key holds { [hostname]: Geometry }, so each site
+  // remembers its own placement (the chat column differs per site).
+  const siteKey = location.hostname;
+
+  async function readGeometries(): Promise<Record<string, unknown>> {
+    const stored = (await chrome.storage.local.get(WINDOW_GEOMETRY_KEY))[WINDOW_GEOMETRY_KEY];
+    return typeof stored === "object" && stored !== null ? (stored as Record<string, unknown>) : {};
+  }
+
+  async function writeGeometry(geometry: Geometry | null): Promise<void> {
+    const all = await readGeometries();
+    if (geometry) all[siteKey] = geometry;
+    else delete all[siteKey];
+    await chrome.storage.local.set({ [WINDOW_GEOMETRY_KEY]: all });
+  }
+
+  const windowChrome: WindowChrome = {
+    close: () => {
+      closeAllRowMenus();
+      closePanel();
+      renderUi();
+    },
+    commitGeometry: (geometry) => {
+      setGeometry(geometry);
+      renderUi();
+      void writeGeometry(getGeometry()).catch(() => {});
+    },
+    resetGeometry: () => {
+      resetGeometry();
+      renderUi();
+      void writeGeometry(null).catch(() => {});
+    },
   };
+
+  void readGeometries()
+    .then((all) => {
+      const saved = all[siteKey];
+      if (isGeometry(saved)) {
+        setGeometry(saved);
+        renderUi();
+      }
+    })
+    .catch(() => {});
+
+  // The window re-fits when the browser window shrinks.
+  let resizeFrame = 0;
+  function handleViewportResize(): void {
+    if (resizeFrame !== 0 || getActivePanel() === null) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      renderUi();
+    });
+  }
+
+  const orbMenu = createOrbMenu(dom.orbActionsEl, handleOrbMenuAction);
 
   // ----------------------------------------------------------
   // RENDER
@@ -293,8 +395,8 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // ----------------------------------------------------------
 
   function renderUi(): void {
+    persistCurrentProject();
     const expanded = isOrbExpanded();
-    const orbActions = getOrbActions();
 
     const activePanelId = getActivePanel();
 
@@ -337,35 +439,49 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
           controller: packController,
         },
         welcomeController,
+        windowChrome,
+        settings: { value: settings, onChange: changeSettings },
       }),
     );
 
     dom.rootEl.dataset.orbExpanded = String(expanded);
 
-    renderOrbActions(
-      dom.orbActionsEl,
-      expanded,
-      orbActions,
-      handleOrbActionClick,
-    );
+    orbMenu.render({ expanded, projectName });
   }
 
   // ----------------------------------------------------------
-  // ORB ACTION WIRING (render callbacks — not table bindings)
-  //
-  // Handed to renderOrbActions on every render; these listeners
-  // live and die with the rendered buttons, not with the table.
+  // ORB MENU ACTIONS (v0.13)
   // ----------------------------------------------------------
-  function toggleFloatingPanel(panelId: OrbActionId): void {
-    // Panel switch door: open row menus must not survive it
+  // Every entry is a panel switch (row menus must not survive it)
+  // and closes the menu; the window then shows the chosen view.
+  /** Where the window opens first: the current project, else the list. */
+  function homePanel(): "items" | "projects" {
+    return getSelectedProjectId() !== null ? "items" : "projects";
+  }
+
+  function handleOrbMenuAction(actionId: OrbMenuActionId): void {
     closeAllRowMenus();
-    togglePanel(panelId);
-
+    switch (actionId) {
+      case "project": {
+        const projectId = getSelectedProjectId();
+        if (projectId !== null) openProject(projectId);
+        else openPanel("projects");
+        break;
+      }
+      case "workspace":
+        openPanel(getLastPanel() ?? homePanel());
+        break;
+      case "search":
+      case "backup":
+      case "settings":
+        openPanel(actionId);
+        break;
+      case "pack":
+        collapseOrb();
+        void packController.insertLastPack();
+        break;
+    }
     renderUi();
-  }
-
-  function handleOrbActionClick(actionId: OrbActionId): void {
-    handleOrbAction(actionId, actionsContext);
   }
 
   // ----------------------------------------------------------
@@ -477,6 +593,97 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   }
 
   // ----------------------------------------------------------
+  // THE CURRENT PROJECT (v0.13)
+  // ----------------------------------------------------------
+  // The selected project is remembered in chrome.storage.local and
+  // shared by every tab: saves go there, the window opens on it, and
+  // Alt+Shift+L inserts its pack. persistedProjectId mirrors what is
+  // stored; undefined until the stored value has been read, so the
+  // first render can't overwrite it with "none".
+  let persistedProjectId: string | null | undefined = undefined;
+
+  function projectExists(projectId: string): boolean {
+    return getProjects().some((project) => project.id === projectId);
+  }
+
+  async function restoreCurrentProject(): Promise<void> {
+    let stored: string | null = null;
+    try {
+      const value = (await chrome.storage.local.get(CURRENT_PROJECT_KEY))[CURRENT_PROJECT_KEY];
+      stored = typeof value === "string" ? value : null;
+    } catch {
+      stored = null;
+    }
+    persistedProjectId = stored;
+    if (stored !== null && getSelectedProjectId() === null && projectExists(stored)) {
+      projectsController.restoreProject(stored);
+    }
+    renderUi();
+  }
+
+  function persistCurrentProject(): void {
+    if (persistedProjectId === undefined) return; // not read yet
+    const selected = getSelectedProjectId();
+    if (selected === persistedProjectId) return;
+    persistedProjectId = selected;
+    const write =
+      selected === null
+        ? chrome.storage.local.remove(CURRENT_PROJECT_KEY)
+        : chrome.storage.local.set({ [CURRENT_PROJECT_KEY]: selected });
+    void write.catch(() => {});
+  }
+
+  // ----------------------------------------------------------
+  // SETTINGS (v0.13): stored in chrome.storage.local, applied to our
+  // root (the theme is a data attribute the tokens read), and followed
+  // across tabs like the current project.
+  // ----------------------------------------------------------
+  let settings: Settings = DEFAULT_SETTINGS;
+
+  function applySettings(next: Settings): void {
+    settings = next;
+    dom.rootEl.dataset.theme = next.theme;
+  }
+  applySettings(DEFAULT_SETTINGS);
+
+  void chrome.storage.local
+    .get(SETTINGS_KEY)
+    .then((stored) => {
+      applySettings(parseSettings(stored[SETTINGS_KEY]));
+      renderUi();
+    })
+    .catch(() => {});
+
+  function changeSettings(patch: Partial<Settings>): void {
+    applySettings(parseSettings({ ...settings, ...patch }));
+    renderUi();
+    void chrome.storage.local.set({ [SETTINGS_KEY]: settings }).catch(() => {});
+  }
+
+  // Another tab changed the current project (or the settings): follow it.
+  function handleStorageChange(
+    changes: Record<string, chrome.storage.StorageChange>,
+    area: string,
+  ): void {
+    if (area === "local" && SETTINGS_KEY in changes) {
+      applySettings(parseSettings(changes[SETTINGS_KEY].newValue));
+      renderUi();
+    }
+    if (area !== "local" || !(CURRENT_PROJECT_KEY in changes)) return;
+    const next = changes[CURRENT_PROJECT_KEY].newValue;
+    const nextId = typeof next === "string" ? next : null;
+    persistedProjectId = nextId;
+    if (nextId === getSelectedProjectId()) return;
+    if (nextId !== null && projectExists(nextId)) {
+      projectsController.restoreProject(nextId);
+    } else if (nextId === null) {
+      projectsController.deselectProject();
+    }
+    renderUi();
+  }
+  chrome.storage.onChanged.addListener(handleStorageChange);
+
+  // ----------------------------------------------------------
   // EVENT BINDINGS (single source of truth for add + remove)
   //
   // One declarative table drives BOTH registration and teardown, so the two
@@ -493,6 +700,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     ...keyboardBindings,
     ...(saveOverlay?.bindings ?? []),
     ...(devAdapterCheck?.bindings ?? []),
+    [window, "resize", asListener(handleViewportResize)],
     [
       document,
       WORKSPACE_CHANGED_EVENT,
@@ -508,17 +716,25 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
   // INITIAL RENDER + LOAD
   // ----------------------------------------------------------
   renderUi();
-  // The welcome decides once projects are known (empty workspace only).
-  void projectsController.load().then(() => welcomeController.maybeShow(getProjects()));
+  // Then the current project comes back (v0.13), quietly: the window
+  // doesn't open. The welcome decides once projects are known.
+  void projectsController
+    .load()
+    .then(async () => {
+      await restoreCurrentProject();
+      await welcomeController.maybeShow(getProjects());
+    });
 
   // ----------------------------------------------------------
   // CLEANUP
   // ----------------------------------------------------------
   return function destroyFloatingController(): void {
+    chrome.storage.onChanged.removeListener(handleStorageChange);
     for (const [target, type, listener, options] of eventBindings) {
       target.removeEventListener(type, listener, options);
     }
 
+    cancelAnimationFrame(resizeFrame);
     root.unmount();
     saveOverlay?.destroy();
     stopHealthMonitor?.();

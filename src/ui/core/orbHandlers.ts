@@ -25,7 +25,13 @@
 
 import type { EventBinding } from "./eventBindings";
 import { asListener } from "./eventBindings";
-import { collapseOrb, expandOrb, isOrbExpanded } from "./floatingUiState";
+import {
+  closePanel,
+  collapseOrb,
+  expandOrb,
+  getActivePanel,
+  isOrbExpanded,
+} from "./floatingUiState";
 
 type OrbHandlersDependencies = {
   rootEl: HTMLElement;
@@ -48,21 +54,31 @@ export function createOrbHandlers(
   }
 
   function setOrbCollapsed(): void {
-    // collapseOrb() also nulls the active panel, so every collapse
-    // is a panel switch: open row menus must not survive it.
     deps.closeAllRowMenus();
     collapseOrb();
     deps.requestRender();
   }
 
+  // Owner's review (v0.13): the orb closes whatever is open. With the
+  // window open, a click on the orb closes it (and the menu); else it
+  // opens or closes the menu.
   function toggleOrbVisibility(): void {
-    const expanded = isOrbExpanded();
-
-    if (expanded) {
+    if (getActivePanel() !== null) {
+      closeEverything();
+      return;
+    }
+    if (isOrbExpanded()) {
       setOrbCollapsed();
     } else {
       setOrbExpanded();
     }
+  }
+
+  function closeEverything(): void {
+    deps.closeAllRowMenus();
+    collapseOrb();
+    closePanel();
+    deps.requestRender();
   }
 
   // ----------------------------------------------------------
@@ -92,7 +108,9 @@ export function createOrbHandlers(
       return;
     }
 
-    setOrbCollapsed();
+    // Owner's review (v0.13): a click outside our UI closes the menu
+    // AND the window.
+    if (isOrbExpanded() || getActivePanel() !== null) closeEverything();
   }
 
   // ----------------------------------------------------------

@@ -73,7 +73,7 @@ Storage is layered **client → message → server → facade → repo → idb**
 - **Shadow DOM:** the page gets exactly one element, `#aiw-host`. Its open shadow root holds the stylesheet and `#aiw-floating-root`. Because of that boundary, `document.getElementById` can't see the UI, so look elements up through `src/ui/shared/floatingHost.ts`. Document-level listeners also see `event.target` retargeted to the host, so use `event.composedPath()` for inside/outside checks.
 - `src/ui/core/mountManager.ts` keeps one live mount per document. A MutationObserver re-mounts the UI when a site's SPA navigation detaches the host. Every re-mount must call the previous controller's `destroy()` first, because document-level listeners survive root removal and would otherwise stack.
 - `src/ui/core/floatingController.ts` is the **composition root**. It builds the object graph (feature controllers, event bindings), owns `renderUi()` and the single React root, and holds the cross-feature glue such as `resolveProjectName`, `openProject`, `reloadAfterImport` and the row-menu coordinator. Dependency injection happens only here.
-- `src/ui/core/ReactPanelHost.tsx` is the single React tree. It routes `activePanel` to the Projects, Items, Search or Backup panel.
+- `src/ui/core/ReactPanelHost.tsx` is the single React tree. It routes `activePanel` to the Projects, Items, Search, Backup, Pack or Welcome panel, and provides the `WindowChromeContext` (close, move, resize).
 - Each `src/ui/features/<feature>/` folder holds the following:
   - `*Controller.ts`: async workflow orchestration. No DOM access.
   - `*State.ts`, `*DraftState.ts`, `*MenuState.ts`, `*RenameState.ts`: module-level runtime state with getters and setters.
@@ -90,7 +90,7 @@ Rules the code enforces through structure:
 Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`src/sites/types.ts`), chosen by hostname in `src/sites/registry.ts`.
 - **Per-site config:** each site's `src/sites/<site>/selectors.ts` is a `SiteConfig` of selectors and a few small functions. Messages come from `messageSchemes`, one marker scheme per entry, tried in order and never mixed. A match that contains other matches is a container, not a message. Message, role, streaming, code-block, exclusion and prompt-box hooks all live there, and a comment at the top lists what was observed on the live site. `createAdapter.ts` holds the shared logic, so **a site redesign is fixed in that site's `selectors.ts` only**.
 - **Markdown conversion:** `htmlToMarkdown.ts` works on a clone of the message and never on the page. It uses Turndown + GFM. Code blocks are swapped for the adapter's raw code, and KaTeX goes through placeholder tokens, because Turndown escapes backslashes.
-- **Inserting text:** `insertIntoEditor.ts` sends a synthetic paste, falls back to `execCommand("insertText")` only when nothing handled the paste, and verifies the result with whitespace removed (editors make one `<p>` per line). It **never retries a paste that was handled**, which prevents duplicate text.
+- **Inserting text:** `insertIntoEditor.ts` sends a synthetic paste, falls back to `execCommand("insertText")` only when nothing handled the paste, and verifies the result with whitespace removed (editors make one `<p>` per line). It **never retries a paste that was handled**, which prevents duplicate text. Mode `"replace"` (v0.13) selects the whole box first so the same paste replaces it (the editor's own Ctrl+Z restores the old text), and verification also requires the old text to be gone. `insertIntoChat` appends by default and, when the box had text, offers "Replace instead" in the toast.
 - **Fixtures** in `src/sites/<site>/__fixtures__/` are **hand-written** models of each page. They are not captures: the owner's rule is that nothing captured on their machine goes into the repo. `adapters.test.ts` runs one shared contract against all three sites.
 - **UI** (`src/ui/features/chat/`):
   - `saveOverlay.ts` is the hover Save / Save code button. It lives in our shadow root and never inserts into the page. Text: beside the line under the pointer (text-node line boxes via `Range.getClientRects`, never element boxes). Code and tables: inside the bottom-right corner. It re-reads `document.elementFromPoint` rather than holding elements, because sites replace message nodes when streaming ends. Any `requestAnimationFrame` it schedules must reset `frame` when it runs.
@@ -103,7 +103,8 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
 ### Context pack (v0.11)
 
 - **Stored:** `Project.instructions` and `Item.pinned`, written only through `setProjectInstructions` and `setItemPinned`. When the value hasn't changed, these are no-ops that record no mutation, because the pack view saves on blur.
-- **Pure logic:** `src/ui/features/pack/buildPack.ts` holds `packOrder` (pinned items first, then ticks in tick order, then the session ↑ ↓ order), `buildPack` (the agreed format) and `estimateTokens` / `packSizeLevel` (about 4 characters per token, about 1 per character for CJK; warnings at 8k and 32k). Session order and instruction drafts live in `packState.ts`.
+- **Pure logic:** `src/ui/features/pack/buildPack.ts` holds `packOrder` (pinned items first, then selected items in selection order, then the session ↑ ↓ order), `buildPack` (the agreed format) and `estimateTokens` / `packSizeLevel` (about 4 characters per token, about 1 per character for CJK; warnings at 8k and 32k). Session order and instruction drafts live in `packState.ts`.
+- **The pack bar (v0.13):** `pack/PackBar.tsx` is the live pack at the bottom of the Items window: summary, Insert into chat (Copy / New chat in … in its menu), "Use all N items" when no item is in the pack, and "Open pack" for the full view. `ReactPanelHost` composes it into `ItemsPanel`'s `packBar` prop, so items never imports the pack feature. It builds its text exactly as the pack view does (same `packOrder`, session order and instruction draft).
 - **The panel:** `ContextPackPanel` gets its project, items and ticks as props from `floatingController`, so the pack feature imports no sibling state. `packController` receives reloads, the `ChatBridge` and `openNewChat` by injection.
 - **New chat in …:** a tab can't write into another tab, so the flow goes through the service worker (`background/pendingPacks.ts`).
   - `OPEN_CHAT_WITH_PACK` opens the site's new-chat URL in a new tab and keeps the text in `chrome.storage.session` for 60 seconds, keyed by that tab's ID.
@@ -115,7 +116,7 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
   - `bootstrap` handles save-selection itself, through the right-click capture path.
   - The other two become the `aiw:shortcut` document event, handled in `ui/core/keyboardHandlers.ts`. That module also owns Escape: it acts only when the event comes from inside our UI, and never during an inline edit. Panels that use Escape themselves call `stopPropagation`.
   - `commands.test.ts` keeps the manifest and the code in step.
-- **Alt+Shift+L** reads `aiw_last_pack_project` from `chrome.storage.local`, set when a pack view is shown. It inserts the standing context: instructions plus pinned items.
+- **Alt+Shift+L** inserts the standing context (instructions plus pinned items) of the **current project** (v0.13); `aiw_last_pack_project`, set when a pack view is shown, is only the fallback when no project is current.
 - **Search:** `filterWorkspace(query, projects, items, filters)`. With a filter set, an empty query browses. The source title is searchable because result rows show it.
 - **Transcripts:** the format is defined once in `ui/shared/transcript.ts` (`formatTranscript` / `parseTranscript`, which round-trip exactly). Chat saves write it; Split and Trim read it. Trim state lives in `items/itemsTrimState.ts`.
 - **Welcome:** `features/welcome/`. It appears only when there are no projects and `aiw_welcome_shown` is unset, and it's marked as shown when it appears. The sample project reloads projects before opening.
@@ -127,7 +128,21 @@ The pieces are kept separate on purpose:
 - `autoBackupController.ts`: wires the policy to the mutation bus, the timers, pagehide and an **injected** transport, with no `chrome.*` calls, so tests need no stubs.
 - `buildBackup.ts` and `parseBackup.ts`: the versioned `BackupDocument` format, whose types are in `src/models/backup.ts`.
 
-Import and restore must first `await beforeImport()`, which takes an emergency snapshot. If that snapshot fails, the import is aborted.
+Import and restore must first `await beforeImport()`, which takes an emergency snapshot. If that snapshot fails, the import is aborted. Deleting 2+ items at once does the same with `beforeBulkDelete()` (reason `pre-bulk-delete`, v0.13).
+
+### UI rework (v0.13)
+
+- **The window and the orb menu are independent** (`floatingUiState`): `orbExpanded` is the small menu above the orb (`core/orbMenu.ts`, plain DOM); `activePanel !== null` is the window. Opening the window closes the menu. A click outside our UI closes both, and a click on the orb closes an open window (owner's review); small menus inside the window close through `ui/shared/useDismiss.ts`. `lastPanel` (never the one-off welcome) is what Alt+Shift+O reopens. Escape closes a row menu, then the orb menu, then the window.
+- **Geometry:** `core/windowGeometry.ts` holds the pure rules (default top right, minimum size, header always reachable) and the current geometry. `FloatingPanelShell` moves and resizes by writing the element's style and listening on `window` during the gesture (pointer capture proved unreliable live), then commits **once** on release. The composition root stores it per hostname under `aiw_window_geometry`.
+- **Layout follows the window, not the screen:** Items uses a container query on the split body (side by side from 640px).
+- **Themes:** `root.css` declares dark tokens, then a `prefers-color-scheme: light` block that overrides colours and shadows only. Components use tokens only.
+- **Font:** Geist (OFL, `src/ui/fonts`), registered on the **document** as "AIW Geist" by `content/loadFont.ts`, because `@font-face` inside a shadow root is ignored.
+- **Icons:** `ui/shared/icons.tsx` (`<Icon>` for React, `createIconElement` for DOM). No emoji or text glyphs as icons; icon-only buttons carry an `aria-label`.
+- **Confirmations:** always `ui/shared/confirmDialog.ts` (our dialog, awaited), never `window.confirm`.
+- **Settings:** `features/settings/` (`parseSettings` defaults unknown fields), stored as `aiw_settings` in `chrome.storage.local`, applied by the composition root (`data-theme` on the root: system / light / dark) and followed across tabs. The light tokens appear twice in `root.css` (chosen Light, and System in light mode); `styles.test.ts` keeps the copies identical.
+- **Selection:** `itemSelectionState` is general selection with an anchor for shift-click ranges. The bar's bulk actions call `deleteItems` / `moveItems` / `setItemsPinned`: one transaction and at most one mutation each, every id checked before anything is written.
+- **Switching:** `items/ProjectSwitcher.tsx` sits in the window header (`FloatingPanelShell`'s `leading` slot; the title stays as the accessible heading). The hover Save button's ▾ (`saveOverlay` deps `targets` / `onChooseTarget`) makes the picked project current, then saves. Both go through `projectsController` (`selectProject` / `restoreProject`).
+- **Current project:** stored as `aiw_current_project` in `chrome.storage.local`. `floatingController` restores it after projects load (`projectsController.restoreProject`, which doesn't open the window), persists it from `renderUi` when the selection changes, and follows other tabs through `chrome.storage.onChanged`.
 
 ### Styles and performance
 
@@ -138,7 +153,7 @@ Our UI floats over pages that change constantly. Many users run Chrome with **so
 - **Reduced motion is respected** (rule at the end of `floatingShell.css`).
 - `src/ui/styles/styles.test.ts` enforces the first two. It reads the CSS from disk (types in `src/test/node-fs.d.ts`), because Vitest gives tests CSS imports as empty strings.
 - `build.mjs` always defines `process.env.NODE_ENV` as `"production"`, so React's dev build is never shipped.
-- **Brand identity:** anything of ours that sits over a site (panels, Save button, toasts) carries the accent: `--aiw-edge`, a brand fill, or the orb dot. That keeps it from reading as part of the site.
+- **Brand identity:** the window and menus are neutral (v0.13); what marks them as ours is the orb, the brand-blue Save button and toast bar, and one accent primary action per view. The hover Save button sits **beneath** the window (z-index), so it never draws over it.
 
 ## Conventions
 

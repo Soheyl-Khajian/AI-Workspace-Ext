@@ -14,10 +14,15 @@
 }
 
 .aiw-pack-section-label {
-  color: var(--aiw-text-muted);
-  font-size: var(--aiw-fs-sm);
+  margin-top: var(--aiw-space-xs);
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-xs);
   font-weight: 600;
-  letter-spacing: 0.02em;
+}
+
+.aiw-pack-actions-hint {
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
 }
 
 .aiw-pack-instructions {
@@ -41,8 +46,8 @@
 }
 
 .aiw-pack-tokens--large {
-  border-color: #c98a1a;
-  color: #f0b44c;
+  border-color: var(--aiw-warning-border);
+  color: var(--aiw-warning-text);
 }
 
 .aiw-pack-tokens--very-large {
@@ -65,10 +70,12 @@
   display: flex;
   align-items: center;
   gap: var(--aiw-space-xs);
-  min-height: 40px;
-  padding: 0 var(--aiw-space-xs) 0 var(--aiw-space-md);
+  min-height: var(--aiw-row-h);
+  padding: 0 4px 0 var(--aiw-space-sm);
   border-radius: var(--aiw-radius-row);
-  background: var(--aiw-surface-row);
+  /* v0.13: a raised card on the window (rows elsewhere are flat). */
+  background: var(--aiw-surface-raised);
+  border: 1px solid var(--aiw-border);
   color: var(--aiw-text);
   font-size: var(--aiw-fs-md);
 }
@@ -78,7 +85,7 @@
   width: 18px;
   text-align: center;
   font-size: 12px;
-  color: var(--aiw-accent);
+  color: var(--aiw-accent-text);
 }
 
 .aiw-pack-row-title {
@@ -154,8 +161,8 @@
 }
 
 .aiw-pack-warning--large {
-  border: 1px solid #c98a1a;
-  color: #f0b44c;
+  border: 1px solid var(--aiw-warning-border);
+  color: var(--aiw-warning-text);
 }
 
 .aiw-pack-warning--very-large {
@@ -189,8 +196,10 @@
 .aiw-pack-actions {
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
-  gap: var(--aiw-space-xs);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--aiw-space-md);
+  background: var(--aiw-surface-selection-bar);
   padding: var(--aiw-space-md) var(--aiw-space-lg);
   border-top: 1px solid var(--aiw-separator);
 }
@@ -203,11 +212,11 @@
 
 .aiw-pack-actions-row > .aiw-pack-insert {
   flex: 1;
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-pack-actions-row > .aiw-pack-copy {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-pack-newchat-label {
@@ -217,5 +226,128 @@
 }
 
 .aiw-pack-newchat-site {
-  min-height: 36px;
+  min-height: var(--aiw-control-h);
+}
+
+/* ------------------------------------------------------------
+   PACK BAR (v0.13): the bottom of the Items window
+------------------------------------------------------------ */
+.aiw-pack-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-md);
+  min-height: 56px;
+  padding: var(--aiw-space-sm) var(--aiw-space-md);
+  border-top: 1px solid var(--aiw-separator);
+  background: var(--aiw-surface-selection-bar);
+}
+
+.aiw-pack-bar__summary {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+/* The summary is the "Open pack" door when there is a pack. */
+.aiw-pack-bar__open {
+  margin: -4px 0 -4px -6px;
+  padding: 4px 6px;
+  background: none;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.aiw-pack-bar__open:hover {
+  background: var(--aiw-surface-hover);
+}
+
+.aiw-pack-bar__open:focus-visible {
+  outline: none;
+  box-shadow: var(--aiw-focus-ring);
+}
+
+.aiw-pack-bar__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--aiw-text);
+}
+
+.aiw-pack-bar__title .aiw-icon {
+  color: var(--aiw-accent-text);
+}
+
+.aiw-pack-bar__meta {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--aiw-fs-sm);
+  color: var(--aiw-text-muted);
+}
+
+.aiw-pack-bar__tokens--large {
+  color: var(--aiw-warning-text);
+}
+
+.aiw-pack-bar__tokens--very-large {
+  color: var(--aiw-danger-text);
+}
+
+.aiw-pack-bar__open-hint {
+  display: inline-flex;
+  align-items: center;
+  margin-left: var(--aiw-space-sm);
+  color: var(--aiw-accent-text);
+  vertical-align: bottom;
+}
+
+.aiw-pack-bar__actions {
+  flex-shrink: 0;
+}
+
+.aiw-pack-bar__use-all {
+  flex-shrink: 0;
+}
+
+/* Split button: main action + ▾ menu, one pill. */
+.aiw-split-button {
+  position: relative;
+  display: inline-flex;
+}
+
+.aiw-split-button__main {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.aiw-split-button__more {
+  width: 30px;
+  padding: 0;
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  border-left: 1px solid color-mix(in srgb, var(--aiw-on-accent) 30%, transparent);
+}
+
+/* Opens upward: the bar is at the window's bottom edge. */
+.aiw-pack-bar__menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+  right: 0;
+  min-width: 200px;
+}
+
+.aiw-pack-bar__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
 }

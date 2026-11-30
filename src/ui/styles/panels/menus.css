@@ -39,14 +39,16 @@
 */
 
 .aiw-row-menu-trigger {
-  align-self: stretch;
-  width: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
   flex-shrink: 0;
-
   background: transparent;
   border: none;
-  border-left: 1px solid var(--aiw-separator);
-  border-radius: 0 var(--aiw-radius-row) var(--aiw-radius-row) 0;
+  border-radius: var(--aiw-radius-sm);
 
   color: var(--aiw-text-faint);
   font-size: var(--aiw-fs-md);
@@ -84,8 +86,8 @@
   right: 0;
   z-index: 2;
 
-  min-width: 160px;
-  padding: var(--aiw-space-xs);
+  min-width: 180px;
+  padding: 4px;
 
   display: flex;
   flex-direction: column;
@@ -106,16 +108,15 @@
   width: 100%;
   text-align: left;
 
-  padding: var(--aiw-space-sm) var(--aiw-space-md);
-
+  height: 32px;
+  padding: 0 var(--aiw-space-sm);
   background: transparent;
   border: none;
-  border-radius: var(--aiw-radius-control);
-
+  border-radius: var(--aiw-radius-sm);
   color: var(--aiw-text);
+  font: inherit;
   font-size: var(--aiw-fs-md);
-  font-family: inherit;
-  line-height: 1.2;
+  line-height: 32px;
   cursor: pointer;
 
   transition: background-color var(--aiw-dur-fast) var(--aiw-ease);
@@ -177,5 +178,5 @@
    last vanilla consumer (row minimums live in rows.css). */
 
 .aiw-row-menu-item {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }

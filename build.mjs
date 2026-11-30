@@ -81,3 +81,8 @@ fs.cpSync(path.resolve("src/ui/styles"), path.resolve(uiDestDir), {
   filter: (source) =>
     fs.statSync(source).isDirectory() || source.endsWith(".css"),
 });
+
+// The bundled UI font (v0.13) and its licence.
+fs.cpSync(path.resolve("src/ui/fonts"), path.resolve(uiDestDir, "fonts"), {
+  recursive: true,
+});

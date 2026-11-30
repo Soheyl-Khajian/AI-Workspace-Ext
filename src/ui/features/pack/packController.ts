@@ -45,7 +45,7 @@ export type PackControllerDependencies = {
 export type PackController = {
   saveInstructions: (projectId: string, text: string) => Promise<void>;
   copy: (text: string) => Promise<void>;
-  insertHere: (text: string) => Promise<void>;
+  insertHere: (text: string, mode?: "append" | "replace") => Promise<void>;
   newChat: (site: SiteId, text: string) => Promise<void>;
   /** The pack view was shown for this project (remembered for Alt+Shift+L). */
   remember: (projectId: string) => void;
@@ -86,9 +86,9 @@ export function createPackController(deps: PackControllerDependencies): PackCont
     );
   }
 
-  async function insertHere(text: string): Promise<void> {
+  async function insertHere(text: string, mode: "append" | "replace" = "append"): Promise<void> {
     if (nothingToSend(text)) return;
-    if (deps.chat) await deps.chat.insert(text);
+    if (deps.chat) await deps.chat.insert(text, mode);
     else await copy(text);
   }
 
@@ -114,7 +114,7 @@ export function createPackController(deps: PackControllerDependencies): PackCont
       if (!project) {
         deps.openProjects();
         deps.notify(
-          "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
+          "Pick a project first; then Alt+Shift+L puts its pack in any chat",
         );
         return;
       }

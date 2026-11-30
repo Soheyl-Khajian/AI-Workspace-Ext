@@ -25,11 +25,27 @@
 
 type ProjectsDraftState = {
   createName: string | null;
+  // v0.13: "New project…" elsewhere asks for the name field's focus;
+  // the panel takes it once.
+  focusCreate: boolean;
 };
 
 const state: ProjectsDraftState = {
   createName: null,
+  focusCreate: false,
 };
+
+/** Ask the Projects panel to focus its name field when it shows. */
+export function requestCreateProjectFocus(): void {
+  state.focusCreate = true;
+}
+
+/** Read and clear the request (the panel focuses once). */
+export function takeCreateProjectFocus(): boolean {
+  const requested = state.focusCreate;
+  state.focusCreate = false;
+  return requested;
+}
 
 // ------------------------------------------------------------
 // CREATE-PROJECT DRAFT
@@ -53,4 +69,5 @@ export function clearCreateProjectNameDraft(): void {
 
 export function resetProjectsDraftState(): void {
   state.createName = null;
+  state.focusCreate = false;
 }

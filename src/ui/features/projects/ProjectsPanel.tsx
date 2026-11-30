@@ -30,6 +30,8 @@
 //   is a "somewhere else" click (in-panel menu dismissal, with
 //   no click-eating veil)
 // ------------------------------------------------------------
+import { confirmDialog } from "../../shared/confirmDialog";
+import { Icon } from "../../shared/icons";
 import type { ReactNode } from "react";
 import type { Project } from "../../../models/project";
 import type { ProjectsController } from "./projectsController";
@@ -45,6 +47,7 @@ import {
 import {
   getCreateProjectNameDraft,
   setCreateProjectNameDraft,
+  takeCreateProjectFocus,
 } from "./projectsDraftState";
 import {
   getEditingProjectId,
@@ -213,7 +216,13 @@ function ProjectRow({
     closeProjectMenu();
     requestRender();
 
-    if (!window.confirm("Delete this project and all its items?")) return;
+    const ok = await confirmDialog({
+      title: "Delete this project?",
+      message: `“${project.name}” and all its items will be deleted.`,
+      confirmLabel: "Delete",
+      danger: true,
+    });
+    if (!ok) return;
 
     await projectsController.deleteProject(project.id);
   }
@@ -242,24 +251,16 @@ function ProjectRow({
       ) : (
         <span className="aiw-project-text">{project.name}</span>
       )}
-      {selected && (
-        <button
-          type="button"
-          className="aiw-project-deselect"
-          onClick={(event) => {
-            event.stopPropagation();
-            projectsController.deselectProject();
-          }}
-        >
-          ⏏
-        </button>
-      )}
+      {/* v0.13: no "deselect": there is always a current project (or
+          the Inbox), and picking another one is how you change it. */}
+      {selected && <span className="aiw-project-current">Current</span>}
       <button
         type="button"
         className="aiw-row-menu-trigger"
+        aria-label="More actions"
         onClick={handleMenuToggle}
       >
-        …
+        <Icon name="more" />
       </button>
       {menuOpen && (
         // stopPropagation on the surface: clicks on menu padding
@@ -300,6 +301,11 @@ export function ProjectsPanel({
   const [createName, setCreateName] = useState(
     () => getCreateProjectNameDraft() ?? "",
   );
+  // v0.13: arriving from "New project…" puts the cursor in the field.
+  const createInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (takeCreateProjectFocus()) createInputRef.current?.focus();
+  }, []);
 
   const loading = isProjectsLoading();
   const error = getProjectsError();
@@ -370,6 +376,7 @@ export function ProjectsPanel({
       footer={
         <div className="aiw-create-project-form">
           <input
+            ref={createInputRef}
             type="text"
             className="aiw-create-project-input"
             placeholder="New project name"

@@ -47,6 +47,9 @@ import {
   moveItemToProject as storageMoveItem,
   setItemPinned as storageSetItemPinned,
   updateItem as storageUpdateItem,
+  deleteItems as storageDeleteItems,
+  moveItems as storageMoveItems,
+  setItemsPinned as storageSetItemsPinned,
 } from "../../../storage";
 import {
   getSelectedItemId,
@@ -56,8 +59,13 @@ import {
 import { toErrorMessage } from "../../shared/toErrorMessage";
 import {
   clearItemSelection,
+  getSelectedItemIds,
+  pruneItemSelection,
+  selectItemRange,
+  setItemSelection,
   toggleItemSelection,
 } from "./itemSelectionState";
+import { getItems } from "./itemsState";
 import { clearCreateItemDraft, clearItemDetailDraft } from "./itemsDraftState";
 import { parseTranscript } from "../../shared/transcript";
 import { titleFrom } from "../../../sites/text";
@@ -80,6 +88,8 @@ const LOADING_INDICATOR_DELAY_MS = 150;
 type ItemsControllerDependencies = {
   onStateChange: () => void;
   notify: (message: string) => void;
+  /** v0.13: awaited before deleting 2+ items; false = don't delete. */
+  beforeBulkDelete?: () => Promise<boolean>;
 };
 
 // ------------------------------------------------------------
@@ -89,8 +99,17 @@ type ItemsControllerDependencies = {
 export type ItemsController = {
   load: (projectId: string) => Promise<void>;
   selectItem: (itemId: string) => void;
-  toggleSelection: (itemId: string) => void;
+  /** Close the open item (narrow window: back to the list). */
+  closeItem: () => void;
+  /** Toggle one item; with `range` (shift-click), select from the anchor. */
+  toggleSelection: (itemId: string, range?: boolean) => void;
+  /** Select every listed item, or none. */
+  setSelection: (itemIds: string[]) => void;
   clearSelection: () => void;
+  // v0.13 selection bar
+  deleteSelected: () => Promise<void>;
+  moveSelected: (targetProjectId: string, targetProjectName: string) => Promise<void>;
+  pinSelected: (pinned: boolean) => Promise<void>;
   create: (
     projectId: string,
     title: string,
@@ -199,14 +218,103 @@ export function createItemsController(
     onStateChange();
   }
 
+  function closeItem(): void {
+    setSelectedItemId(null);
+    onStateChange();
+  }
+
   // ----------------------------------------------------------
   // TOGGLE ITEM SELECTION WORKFLOW
   // ----------------------------------------------------------
 
-  function toggleSelection(itemId: string): void {
-    toggleItemSelection(itemId);
+  function toggleSelection(itemId: string, range = false): void {
+    if (range) {
+      selectItemRange(
+        itemId,
+        getItems().map((item) => item.id),
+      );
+    } else {
+      toggleItemSelection(itemId);
+    }
 
     onStateChange();
+  }
+
+  function setSelection(itemIds: string[]): void {
+    setItemSelection(itemIds);
+    onStateChange();
+  }
+
+  // ----------------------------------------------------------
+  // SELECTION BAR WORKFLOWS (v0.13)
+  // ----------------------------------------------------------
+  // One storage call each (one transaction, one mutation), then one
+  // reload. The panel confirms a delete before calling.
+
+  async function afterBulkEdit(projectId: string): Promise<void> {
+    await loadItems(projectId);
+    pruneItemSelection(getItems().map((item) => item.id));
+    const open = getSelectedItemId();
+    if (open !== null && !getItems().some((item) => item.id === open)) {
+      setSelectedItemId(null);
+    }
+    onStateChange();
+  }
+
+  const plural = (n: number) => (n === 1 ? "1 item" : `${n} items`);
+
+  async function deleteSelected(): Promise<void> {
+    const projectId = getSelectedProjectId();
+    const ids = getSelectedItemIds();
+    if (projectId === null || ids.length === 0) return;
+
+    // A safety copy first when deleting several at once; if it can't
+    // be made, nothing is deleted.
+    if (ids.length >= 2 && dependencies.beforeBulkDelete) {
+      const safe = await dependencies.beforeBulkDelete();
+      if (!safe) {
+        notify("Couldn't make a safety copy, so nothing was deleted.");
+        return;
+      }
+    }
+
+    try {
+      await storageDeleteItems(ids);
+    } catch (error) {
+      notify(toErrorMessage(error, "Couldn't delete the items."));
+      return;
+    }
+    for (const id of ids) clearItemDetailDraft(id);
+    notify(`Deleted ${plural(ids.length)}`);
+    await afterBulkEdit(projectId);
+  }
+
+  async function moveSelected(targetProjectId: string, targetProjectName: string): Promise<void> {
+    const projectId = getSelectedProjectId();
+    const ids = getSelectedItemIds();
+    if (projectId === null || ids.length === 0) return;
+    try {
+      await storageMoveItems(ids, targetProjectId);
+    } catch (error) {
+      notify(toErrorMessage(error, "Couldn't move the items."));
+      return;
+    }
+    notify(`Moved ${plural(ids.length)} to ${targetProjectName}`);
+    await afterBulkEdit(projectId);
+  }
+
+  async function pinSelected(pinned: boolean): Promise<void> {
+    const projectId = getSelectedProjectId();
+    const ids = getSelectedItemIds();
+    if (projectId === null || ids.length === 0) return;
+    try {
+      await storageSetItemsPinned(ids, pinned);
+    } catch (error) {
+      notify(toErrorMessage(error, "Couldn't change the pins."));
+      return;
+    }
+    notify(pinned ? `Pinned ${plural(ids.length)}` : `Unpinned ${plural(ids.length)}`);
+    await afterBulkEdit(projectId);
   }
 
   // ----------------------------------------------------------
@@ -404,8 +512,13 @@ export function createItemsController(
   return {
     load,
     selectItem,
+    closeItem,
     toggleSelection,
+    setSelection,
     clearSelection,
+    deleteSelected,
+    moveSelected,
+    pinSelected,
     create,
     updateItem,
     moveItem,

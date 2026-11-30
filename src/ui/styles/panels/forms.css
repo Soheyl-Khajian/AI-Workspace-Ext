@@ -26,8 +26,7 @@
   /* Never shrink — always visible */
   flex-shrink: 0;
   padding: var(--aiw-space-md) var(--aiw-space-lg);
-
-  /* Visual separator from content above */
+  background: var(--aiw-surface-panel);
   border-top: 1px solid var(--aiw-separator);
 }
 
@@ -53,18 +52,19 @@
 .aiw-item-detail-content,
 .aiw-pack-instructions,
 .aiw-search-input {
-  padding: var(--aiw-space-sm) var(--aiw-space-md);
+  min-height: var(--aiw-control-h);
+  padding: 6px var(--aiw-space-sm);
   border-radius: var(--aiw-radius-control);
-  border: 1px solid var(--aiw-border);
+  border: 1px solid var(--aiw-border-strong);
   background: var(--aiw-surface-control);
-
   color: var(--aiw-text);
-  font-size: var(--aiw-fs-sm);
-  font-family: inherit;
-
-  /* Focus is signaled via border-color, not outline */
+  font: inherit;
+  font-size: var(--aiw-fs-md);
+  line-height: 1.45;
   outline: none;
-  transition: border-color var(--aiw-dur-fast) var(--aiw-ease);
+  transition:
+    border-color var(--aiw-dur-fast) var(--aiw-ease),
+    box-shadow var(--aiw-dur-fast) var(--aiw-ease);
 }
 
 .aiw-create-project-input::placeholder,
@@ -84,7 +84,8 @@
 .aiw-item-detail-content:focus,
 .aiw-pack-instructions:focus,
 .aiw-search-input:focus {
-  border-color: var(--aiw-accent-border);
+  border-color: var(--aiw-accent);
+  box-shadow: var(--aiw-focus-ring);
 }
 
 /* Single-line inputs take the remaining row/column width. */

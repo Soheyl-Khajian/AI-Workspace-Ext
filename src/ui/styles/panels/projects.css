@@ -1,6 +1,7 @@
 /* src/ui/styles/panels/projects.css */
 /*
-  Projects panel one-offs: deselect strip, inline rename input.
+  Projects panel one-offs: the "Current" label (v0.13; it replaced
+  the deselect strip), inline rename input.
   (The rename/delete strips moved into the shared row menu — see
   panels/menus.css.)
 
@@ -10,44 +11,6 @@
   Files mirror the original panels.css section order; import
   order in floatingShell.css must match.
 */
-
-/* ------------------------------------------------------------
-   PROJECT DESELECT STRIP (selected row only)
------------------------------------------------------------- */
-/*
-  Same strip anatomy as the menu trigger (see panels/menus.css).
-  Accent-tinted feedback because it acts on SELECTION, not on the
-  project itself — it removes the inset accent bar, so its hover
-  tint matches what it takes away.
-*/
-
-.aiw-project-deselect {
-  align-self: stretch;
-  width: 36px;
-  flex-shrink: 0;
-
-  background: transparent;
-  border: none;
-  border-left: 1px solid var(--aiw-separator);
-
-  color: var(--aiw-text-faint);
-  font-size: var(--aiw-fs-md);
-  line-height: 1;
-  cursor: pointer;
-
-  transition:
-    background-color var(--aiw-dur-fast) var(--aiw-ease),
-    color var(--aiw-dur-fast) var(--aiw-ease);
-}
-
-.aiw-project-deselect:hover {
-  background: var(--aiw-accent-soft);
-  color: var(--aiw-text);
-}
-
-.aiw-project-deselect:active {
-  background: var(--aiw-accent-soft-hover);
-}
 
 /* ------------------------------------------------------------
    PROJECT RENAME INPUT (inline edit)
@@ -81,9 +44,21 @@
 */
 
 .aiw-create-project-input {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
 }
 
 .aiw-create-project-submit {
-  min-height: 44px;
+  min-height: var(--aiw-control-h);
+}
+
+/* v0.13: the current project's row says so. */
+.aiw-project-current {
+  flex-shrink: 0;
+  margin-right: var(--aiw-space-xs);
+  padding: 1px 8px;
+  border-radius: var(--aiw-radius-pill);
+  background: var(--aiw-accent-soft);
+  color: var(--aiw-accent-text);
+  font-size: var(--aiw-fs-xs);
+  font-weight: 600;
 }

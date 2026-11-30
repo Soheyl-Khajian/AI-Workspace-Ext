@@ -3,15 +3,14 @@
 // TYPES
 // ------------------------------------------------------------
 
-export type OrbActionId = "projects" | "backup" | "search";
-
 export type OrbPanelId =
   | "projects"
   | "items"
   | "backup"
   | "search"
   | "pack"
-  | "welcome";
+  | "welcome"
+  | "settings";
 
 /**
  * What the panels may do with the chat on this page. Built by the
@@ -25,6 +24,7 @@ export type ChatBridge = {
   /** Is there a conversation on this page to save right now? */
   canSaveConversation: () => boolean;
   saveConversation: () => Promise<void>;
-  /** Insert into the prompt box, or copy as a fallback. */
-  insert: (text: string) => Promise<unknown>;
+  /** Insert into the prompt box, or copy as a fallback. "replace"
+      (v0.13) replaces what's in the box instead of adding to it. */
+  insert: (text: string, mode?: "append" | "replace") => Promise<unknown>;
 };
