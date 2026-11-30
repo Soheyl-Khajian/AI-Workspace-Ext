@@ -22,7 +22,7 @@ const STEPS = [
   },
   {
     title: "Reuse anywhere",
-    text: "Build context, then New chat in ChatGPT, Claude or Gemini: the project's context is already in the prompt box.",
+    text: "Tick items and the context pack at the bottom of the window fills up. Insert it into this chat, or start a new chat in ChatGPT, Claude or Gemini with it already in the prompt box.",
   },
 ];
 

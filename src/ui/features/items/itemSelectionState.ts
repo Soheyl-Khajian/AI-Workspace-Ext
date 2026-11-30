@@ -6,7 +6,7 @@
 // Responsibility:
 //
 // - own the ephemeral set of SELECTED item IDs: what the selection
-//   bar acts on (Build context, Move, Pin, Delete). Before v0.13
+//   bar acts on (Move, Pin, Delete) AND what joins the context pack. Before v0.13
 //   this was "ticked for the context pack" only.
 // - the ANCHOR: the last item toggled, where a shift-click range
 //   starts

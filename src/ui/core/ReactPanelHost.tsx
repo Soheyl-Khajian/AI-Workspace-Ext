@@ -37,6 +37,8 @@ import type { WelcomeController } from "../features/welcome/welcomeController";
 import type { PackController } from "../features/pack/packController";
 import type { Item } from "../../models/item";
 import { WindowChromeContext, type WindowChrome } from "../shared/windowChrome";
+import { PackBar } from "../features/pack/PackBar";
+import { openPanel } from "./floatingUiState";
 
 type Props = {
   activePanel: OrbPanelId | null;
@@ -107,6 +109,22 @@ export function ReactPanelHost({
           hasActiveInlineEdit={hasActiveInlineEdit}
           requestRender={requestRender}
           chat={chat}
+          packBar={
+            pack.project !== null ? (
+              <PackBar
+                project={pack.project}
+                items={pack.items}
+                tickedIds={pack.tickedIds}
+                packController={pack.controller}
+                canInsertHere={chat !== null}
+                onUseAll={(itemIds) => itemsController.setSelection(itemIds)}
+                onOpen={() => {
+                  openPanel("pack");
+                  requestRender();
+                }}
+              />
+            ) : undefined
+          }
         />
       ) : null}
       {activePanel === "welcome" ? (

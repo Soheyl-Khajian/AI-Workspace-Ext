@@ -47,6 +47,7 @@ What blocks v1.0:
 | D12 | **UI rework** (agreed for v0.13, from the owner's report and an approved mockup) | One movable, resizable window instead of a fixed centred panel, remembered per site; it stays open while you use the chat. A vertical orb menu replaces the radial fan. Two themes following the system setting. Geist bundled as the UI font (OFL) and one set of line icons, no emoji. Performance rules (D9) unchanged. |
 | D13 | **General selection** (v0.13) | The item checkbox is selection, not "ticked for the pack". A selection bar acts on it: Build context (pinned + selected), Move, Pin, Delete. Bulk edits are one transaction and one mutation each; deleting 2+ items first takes a safety auto-backup, and nothing is deleted if that fails. |
 | D14 | **A current project** (v0.13) | The selected project is remembered locally and shared by every tab. Saves go to it (else the Inbox), the Save button names it, the window opens on it, and Alt+Shift+L inserts its pack. A save can be undone from its toast. |
+| D15 | **The pack is always visible** (v0.13, owner's review) | No "build" step: a live pack bar at the bottom of the Items window (pinned + ticked + instructions, size), one main action Insert into chat (Copy, New chat in … in its menu), "Use all N items" when no item is in the pack, "Open pack" for the full view. Ticked = in the pack. |
 | D11 | **Daily-use polish choices** (agreed for v0.12) | Shortcuts Alt+Shift+O / S / P (remappable). Alt+Shift+L inserts the standing context (instructions + pinned) of the project whose pack was last built, remembered locally. Split keeps the original conversation. The welcome shows once, only on an empty workspace, with an optional sample project. |
 | D10 | **Context pack v2 shape** (agreed for v0.11) | Pinned items first, then ticked items in tick order, with ↑ ↓ for the session (no stored order). No grouping by type; a neutral opening line. Token warnings at ≈8k (amber) and ≈32k (red). "New chat in …" opens a new tab. |
 | D9 | **Performance budget for our UI** | No live blur (`backdrop-filter`), small shadows only, fade-only entrances, no hover movement, reduced motion respected, production React in every build. Many users run Chrome with software compositing (VMs, older laptops); on the owner's VM our effects made the extension sluggish. Guarded by `styles.test.ts`. |
@@ -95,6 +96,7 @@ Nothing cross-site can work until this phase is done.
 - **The orb menu:** vertical, with the current project, actions and shortcuts.
 - **Bulk selection:** select (and shift-select), then Build context, Move, Pin or Delete in one go.
 - **The current project:** shared across tabs; the Save button says where a save goes; Undo after saving.
+- **The pack bar:** the context pack always in view at the bottom of a project, live, with Insert into chat in one click.
 
 ### v1.0.0 — Ship
 - **Chrome Web Store listing:** screenshots, a description, and a privacy policy ("nothing leaves your browser").

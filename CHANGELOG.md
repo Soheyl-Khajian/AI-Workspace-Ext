@@ -25,6 +25,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   when there's none), and the Save button says so: "Save to Website
   redesign". **Alt+Shift+L** inserts the current project's pack.
 - **Undo after saving** from a chat, in the toast.
+- **The context pack is always in view.** A bar at the bottom of a
+  project's window shows what's in the pack (pinned and ticked items,
+  instructions) and its size, live as you tick. **Insert into chat** is
+  one click; its menu has Copy and "New chat in ChatGPT / Claude /
+  Gemini". With no items in the pack, **Use all N items** builds one in
+  a click. "Open pack" shows the instructions, order and preview.
 
 ### Changed
 
@@ -36,8 +42,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   **Alt+Shift+O** now opens or closes the window itself.
 - **Items fit the window's width**: side by side when wide; when
   narrow, the list or the open item.
-- The checkbox on an item is now selection; pinned items are always in
-  the pack through their pin, so their box is no longer locked.
+- The checkbox on an item is now selection, and a ticked item is in the
+  pack; pinned items are always in it through their pin, so their box is
+  no longer locked. The separate "Build context" and "Context pack (n)"
+  buttons are gone: the pack bar replaces both.
 
 ## [0.12.1] - 2026-11-30
 

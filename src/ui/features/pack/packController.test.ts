@@ -108,7 +108,7 @@ describe("packController", () => {
     await controller.insertLastPack();
     expect(deps.openProjects).toHaveBeenCalled();
     expect(deps.notify).toHaveBeenCalledWith(
-      "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
+      "Pick a project first; then Alt+Shift+L puts its pack in any chat",
     );
   });
 });

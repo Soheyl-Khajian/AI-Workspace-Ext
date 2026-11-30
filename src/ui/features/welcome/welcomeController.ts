@@ -10,7 +10,7 @@
 // - mark it as seen the moment it's shown, so closing it any way
 //   (Escape, the orb) never brings it back on the next page
 // - create the optional sample project: instructions, two pinned
-//   notes and one snippet, so Build context -> New chat can be
+//   notes and one snippet, so the pack bar shows a real pack and can be
 //   tried straight away. Ordinary data; delete it like any project.
 //
 // IMPORTANT:
@@ -101,7 +101,7 @@ export function createWelcomeController(deps: WelcomeDependencies): WelcomeContr
       // pack view said "Select a project first").
       await deps.reloadProjects();
       deps.openProject(project.id);
-      deps.notify("Sample project ready: try Build context, then New chat");
+      deps.notify("Sample project ready: its context pack is at the bottom of the window");
     } catch (error) {
       deps.notify(toErrorMessage(error, "Couldn't create the sample project."));
     }

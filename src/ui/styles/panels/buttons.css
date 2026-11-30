@@ -12,7 +12,6 @@
    PRIMARY
 ------------------------------------------------------------ */
 .aiw-create-project-submit,
-.aiw-create-item-submit,
 .aiw-item-detail-save,
 .aiw-pack-insert,
 .aiw-welcome-sample {
@@ -36,7 +35,6 @@
 }
 
 .aiw-create-project-submit:hover,
-.aiw-create-item-submit:hover,
 .aiw-item-detail-save:hover,
 .aiw-pack-insert:hover,
 .aiw-welcome-sample:hover {
@@ -44,7 +42,6 @@
 }
 
 .aiw-create-project-submit:disabled,
-.aiw-create-item-submit:disabled,
 .aiw-item-detail-save:disabled,
 .aiw-pack-insert:disabled,
 .aiw-welcome-sample:disabled {
@@ -56,6 +53,7 @@
    SECONDARY
 ------------------------------------------------------------ */
 .aiw-build-context,
+.aiw-create-item-submit,
 .aiw-save-chat,
 .aiw-item-detail-insert,
 .aiw-conversation-split,
@@ -85,6 +83,7 @@
 }
 
 .aiw-build-context:hover,
+.aiw-create-item-submit:hover,
 .aiw-save-chat:hover,
 .aiw-item-detail-insert:hover,
 .aiw-conversation-split:hover,
@@ -99,6 +98,7 @@
 }
 
 .aiw-build-context:disabled,
+.aiw-create-item-submit:disabled,
 .aiw-save-chat:disabled,
 .aiw-item-detail-insert:disabled,
 .aiw-pack-copy:disabled,
@@ -118,7 +118,7 @@
   font-size: var(--aiw-fs-sm);
 }
 
-/* A primary in the secondary family (Build context in the bar). */
+/* A primary in the secondary family (e.g. the pack bar's actions). */
 .aiw-button--primary {
   background: var(--aiw-accent);
   border-color: transparent;
@@ -166,11 +166,11 @@
    FOCUS (all buttons above)
 ------------------------------------------------------------ */
 .aiw-create-project-submit:focus-visible,
-.aiw-create-item-submit:focus-visible,
 .aiw-item-detail-save:focus-visible,
 .aiw-pack-insert:focus-visible,
 .aiw-welcome-sample:focus-visible,
 .aiw-build-context:focus-visible,
+.aiw-create-item-submit:focus-visible,
 .aiw-save-chat:focus-visible,
 .aiw-item-detail-insert:focus-visible,
 .aiw-conversation-split:focus-visible,

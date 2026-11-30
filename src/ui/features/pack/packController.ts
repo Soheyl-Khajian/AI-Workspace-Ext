@@ -114,7 +114,7 @@ export function createPackController(deps: PackControllerDependencies): PackCont
       if (!project) {
         deps.openProjects();
         deps.notify(
-          "Build a project's pack once (Build context); then Alt+Shift+L puts it in any chat",
+          "Pick a project first; then Alt+Shift+L puts its pack in any chat",
         );
         return;
       }

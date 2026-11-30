@@ -26,6 +26,7 @@
 // (renderUi → root.render) by re-rendering the same element.
 // ------------------------------------------------------------
 import type { ChatBridge } from "../../core/types";
+import type { ReactNode } from "react";
 import { endTrim } from "./itemsTrimState";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -111,6 +112,7 @@ function createItemsControllerMock() {
 function setup(
   itemsController: ItemsController = createItemsControllerMock(),
   chat: ChatBridge | null = null,
+  packBar?: ReactNode,
 ) {
   const notify = vi.fn();
   const resolveProjectName = (projectId: string): string =>
@@ -125,6 +127,7 @@ function setup(
     hasActiveInlineEdit: () => false,
     requestRender: () => {},
     chat,
+    packBar,
   };
   let view: ReturnType<typeof render> | null = null;
   const requestRender = (): void => {
@@ -399,14 +402,13 @@ describe("ItemsPanel", () => {
     expect(itemsController.deleteItem).toHaveBeenCalledWith("i1", "p1");
   });
 
-  it("shows the pack count, and the pack button opens the pack view", () => {
+  it("shows the pack bar it is given at the bottom of the window (v0.13)", () => {
     setSelectedProjectId("p1");
-    setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
-    toggleItemSelection("i1");
-    toggleItemSelection("i2");
-    setup();
-    fireEvent.click(screen.getByText("Context pack (2)"));
-    expect(getActivePanel()).toBe("pack");
+    setItems([makeItem()]);
+    const { view } = setup(undefined, null, <div className="pack-bar-probe" />);
+    const panel = view.container.querySelector(".aiw-floating-panel")!;
+    expect(panel.querySelector(":scope > .pack-bar-probe")).not.toBeNull();
+    expect(screen.queryByText(/Context pack \(/)).toBeNull();
   });
 
   it("restores the list scroll position from state and captures scrolling", () => {
@@ -489,7 +491,6 @@ describe("ItemsPanel", () => {
     expect(pinnedBox.disabled).toBe(false);
     expect(rows[1].querySelector(".aiw-item-pin")).not.toBeNull();
     expect(rows[0].querySelector(".aiw-item-pin")).toBeNull();
-    expect(screen.getByText("Context pack (1)")).toBeTruthy();
 
     fireEvent.click(rows[0].querySelector(".aiw-row-menu-trigger")!);
     fireEvent.click(screen.getByText("Pin to context pack"));
@@ -635,7 +636,7 @@ describe("ItemsPanel", () => {
     expect(itemsController.setSelection).toHaveBeenCalledWith(["i1", "i2"]);
   });
 
-  it("with a selection, offers Build context, Move, Pin, Delete and Clear", () => {
+  it("with a selection, offers Move, Pin, Delete and Clear", () => {
     setSelectedProjectId("p1");
     setItems([makeItem({ id: "i1" }), makeItem({ id: "i2", title: "Two" })]);
     toggleItemSelection("i1");
@@ -654,9 +655,7 @@ describe("ItemsPanel", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Clear selection" }));
     expect(itemsController.setSelection).toHaveBeenCalledWith([]);
-
-    fireEvent.click(screen.getByText("Build context"));
-    expect(getActivePanel()).toBe("pack");
+    expect(screen.queryByText("Build context")).toBeNull();
   });
 
   it("offers Unpin when every selected item is pinned", () => {

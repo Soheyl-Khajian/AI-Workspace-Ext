@@ -86,7 +86,6 @@ import {
 } from "./itemsMenuState";
 import { getSelectedItemIds, isItemSelected } from "./itemSelectionState";
 // Pure function only (no pack state): what's in the pack and its size.
-import { packOrder } from "../pack/buildPack";
 
 // ------------------------------------------------------------
 // TYPE GLYPHS
@@ -123,6 +122,9 @@ type ItemsPanelProps = {
   // Chat actions for this page (save the conversation, insert into
   // the prompt box); null where there is no chat site adapter.
   chat: ChatBridge | null;
+  // v0.13: the live context pack bar, composed by ReactPanelHost
+  // (the pack feature's component; this feature never imports it).
+  packBar?: ReactNode;
 };
 
 type ItemRowProps = {
@@ -159,6 +161,7 @@ export function ItemsPanel({
   hasActiveInlineEdit,
   requestRender,
   chat,
+  packBar,
 }: ItemsPanelProps) {
   // ----------------------------------------------------------
   // MODULE-STATE SNAPSHOT (read every render, never mirrored)
@@ -223,15 +226,6 @@ export function ItemsPanel({
     // closes the open row menu (the shell forwards, nothing more).
     if (getOpenItemMenu() === null) return;
     closeItemMenu();
-    requestRender();
-  }
-
-  // v0.11: opens the pack view (instructions, order, size, insert,
-  // copy, new chat) instead of copying straight to the clipboard.
-  function handleBuildContext(): void {
-    if (selectedProjectId === null) return;
-    closeItemMenu();
-    openPanel("pack");
     requestRender();
   }
 
@@ -351,7 +345,6 @@ export function ItemsPanel({
               selectedIds={getSelectedItemIds()}
               moveTargets={moveTargets}
               itemsController={itemsController}
-              onBuildContext={handleBuildContext}
             />
           )}
           <div
@@ -461,17 +454,10 @@ export function ItemsPanel({
                 Save this chat
               </button>
             )}
-            <button
-              type="button"
-              className="aiw-build-context"
-              onClick={handleBuildContext}
-            >
-              <Icon name="pack" size={14} />
-              Context pack ({packOrder(items, getSelectedItemIds()).length})
-            </button>
           </div>
         ) : undefined
       }
+      footer={selectedProjectId !== null ? packBar : undefined}
       bodyClassName={
         selectedProjectId !== null
           ? "aiw-floating-panel__body--split"
@@ -673,8 +659,8 @@ function ItemRow({
 // SELECTION BAR (v0.13)
 // ------------------------------------------------------------
 // Top of the list: select all / none, and with a selection, what can
-// be done to it: Build context (pinned + selected), Move, Pin or
-// Unpin, Delete. The Move picker is local UI state: it closes on a
+// be done to it: Move, Pin or Unpin, Delete. Ticked items are also in
+// the context pack (the pack bar at the bottom shows it live). The Move picker is local UI state: it closes on a
 // pick or on its own button.
 
 type SelectionBarProps = {
@@ -682,7 +668,6 @@ type SelectionBarProps = {
   selectedIds: string[];
   moveTargets: Project[];
   itemsController: ItemsController;
-  onBuildContext: () => void;
 };
 
 function SelectionBar({
@@ -690,7 +675,6 @@ function SelectionBar({
   selectedIds,
   moveTargets,
   itemsController,
-  onBuildContext,
 }: SelectionBarProps) {
   const [moveOpen, setMoveOpen] = useState(false);
   const count = selectedIds.length;
@@ -736,13 +720,6 @@ function SelectionBar({
       </span>
       {count > 0 && (
         <div className="aiw-selection-actions">
-          <button
-            type="button"
-            className="aiw-button aiw-button--sm aiw-button--primary aiw-selection-build"
-            onClick={onBuildContext}
-          >
-            Build context
-          </button>
           <div className="aiw-selection-move">
             <button
               type="button"
