@@ -127,5 +127,5 @@ Each of these is a reasonable later step. None of them should come before there'
 | v0.10 Site adapters | done: merged into `dev` (v0.10.0–v0.10.2), owner-tested 2026-11-30 | #14, #15, #16 |
 | v0.11 Context pack v2 | done: merged into `dev`, owner-tested 2026-11-30 | #17 |
 | v0.12 Daily-use polish | done: merged into `dev` (v0.12.0, v0.12.1) | #19, #20 |
-| v0.13 UI rework | in review (PR into `dev`) | see PR |
+| v0.13 UI rework | done: merged into `dev`, owner-tested 2026-11-30 | #21 |
 | v1.0.0 Ship | not started | — |
