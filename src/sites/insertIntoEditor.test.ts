@@ -123,4 +123,39 @@ describe("insertIntoEditor", () => {
     expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(false);
     expect(execCommand).not.toHaveBeenCalled(); // never a second insertion
   });
+
+  // Owner's report (ChatGPT, Claude): replace appended. ProseMirror
+  // only learns the selection from `selectionchange`, which the browser
+  // fires a moment AFTER the selection changes; a paste sent at once
+  // used the old caret. Modelled here: the editor pastes over the
+  // selection it last SAW, and sightings arrive asynchronously.
+  it("replace waits until a ProseMirror-like editor has seen the selection", async () => {
+    // Like ProseMirror: the editor reads the selection ON selectionchange.
+    let seen: Range | null = null;
+    const onChange = () => {
+      const selection = document.getSelection();
+      if (selection && selection.rangeCount > 0) seen = selection.getRangeAt(0).cloneRange();
+    };
+    document.addEventListener("selectionchange", onChange);
+    // Like the browser: selectionchange arrives a moment later.
+    const selection = document.getSelection()!;
+    const addRange = selection.addRange.bind(selection);
+    vi.spyOn(selection, "addRange").mockImplementation((range: Range) => {
+      addRange(range);
+      setTimeout(() => document.dispatchEvent(new Event("selectionchange")), 10);
+    });
+    editor.addEventListener("paste", (event) => {
+      event.preventDefault();
+      const range = seen ?? document.createRange();
+      if (!seen) {
+        range.selectNodeContents(editor);
+        range.collapse(false); // never saw a selection: its old caret, the end
+      }
+      range.deleteContents();
+      range.insertNode(document.createTextNode(pastedText(event)));
+    });
+    expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(true);
+    expect(editor.textContent).toBe("The pack");
+    document.removeEventListener("selectionchange", onChange);
+  });
 });

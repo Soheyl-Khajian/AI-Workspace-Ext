@@ -72,6 +72,27 @@ function selectAll(editor: HTMLElement): void {
   selection.addRange(range);
 }
 
+/**
+ * Wait until the editor has seen a selection we just set. ProseMirror
+ * (ChatGPT, Claude) reads the page's selection only on the
+ * `selectionchange` event, which arrives a moment later; a paste
+ * dispatched before that lands at its OLD caret, i.e. appended
+ * (owner's report, reproduced against real ProseMirror). Quill
+ * (Gemini) reads it at paste time, so the wait is harmless there.
+ */
+function selectionSettled(doc: Document, maxMs = 120): Promise<void> {
+  return new Promise((resolve) => {
+    const done = () => {
+      doc.removeEventListener("selectionchange", done);
+      clearTimeout(timer);
+      // The editor's own listener ran first (it was added earlier).
+      setTimeout(resolve, 0);
+    };
+    const timer = setTimeout(done, maxMs);
+    doc.addEventListener("selectionchange", done);
+  });
+}
+
 async function landed(
   editor: HTMLElement,
   before: string,
@@ -113,6 +134,7 @@ export async function insertIntoEditor(
   const place = replacing ? selectAll : placeCaretAtEnd;
 
   place(editor);
+  if (replacing) await selectionSettled(editor.ownerDocument);
 
   const paste = makePasteEvent(text);
   editor.dispatchEvent(paste);
@@ -120,6 +142,7 @@ export async function insertIntoEditor(
   if (paste.defaultPrevented) return false;
 
   place(editor);
+  if (replacing) await selectionSettled(editor.ownerDocument);
   editor.ownerDocument.execCommand("insertText", false, text);
   return landed(editor, before, text, replacing);
 }
