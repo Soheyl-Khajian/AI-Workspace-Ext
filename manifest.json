@@ -32,7 +32,8 @@
         "dist/ui/orb.css",
         "dist/ui/actions.css",
         "dist/ui/panels/*.css",
-        "dist/ui/animations.css"
+        "dist/ui/animations.css",
+        "dist/ui/fonts/Geist-Variable.woff2"
       ],
       "matches": [
         "https://chatgpt.com/*",

@@ -16,6 +16,7 @@
 //     page CSS cannot reach the UI and our CSS cannot reach the page.
 // ------------------------------------------------------------
 
+import { loadUiFont } from "./loadFont";
 import {
   FLOATING_HOST_ID,
   FLOATING_ROOT_ID,
@@ -46,6 +47,7 @@ function loadStylesheet(shadow: ShadowRoot): Promise<void> {
 }
 
 export async function injectFloatingAssets(): Promise<HTMLElement> {
+  loadUiFont();
   let host = document.getElementById(FLOATING_HOST_ID);
   if (!host) {
     host = document.createElement("div");
