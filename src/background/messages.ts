@@ -124,7 +124,7 @@ export type TakePendingPackMessage = {
 };
 
 /** The keyboard shortcuts (manifest "commands"), v0.12. */
-export type ShortcutCommand = "toggle-orb" | "save-selection" | "insert-pack";
+export type ShortcutCommand = "toggle-orb" | "save-selection" | "insert-pack" | "ask-all";
 
 /**
  * Service worker -> the tab a shortcut was pressed in (v0.12): "do
@@ -135,12 +135,112 @@ export type RunCommandMessage = {
   command: ShortcutCommand;
 };
 
+// ------------------------------------------------------------
+// COMPARE (v0.14, docs/design/v0.14-compare.md)
+// ------------------------------------------------------------
+// The Compare tab (an extension page) opens one chat tab per site and
+// drives it through these. The service worker is not involved: an
+// extension page receives runtime messages from content scripts
+// directly, and stays alive for the whole session (D23).
+
+/** One prompt for one site's chat, in one round of a Compare session. */
+export type CompareJob = {
+  sessionId: string;
+  round: number;
+  site: SiteId;
+  text: string;
+};
+
+/** Why a column has no (complete) answer. */
+export type CompareProblem =
+  | "not-logged-in"
+  | "site-check"
+  | "no-composer"
+  | "insert-failed"
+  | "no-send-button"
+  | "not-sent"
+  | "no-reply"
+  | "stalled";
+
+export type CompareStatus = "sending" | "writing" | "done" | "problem";
+
+/**
+ * Chat tab -> Compare tab, on load: "is there a job for this tab?"
+ * Answered (with a CompareJob or null) only by the Compare tab that
+ * opened it.
+ */
+export type CompareTakeJobMessage = {
+  type: "COMPARE_TAKE_JOB";
+};
+
+/** Compare tab -> an already open chat tab: the next round's prompt. */
+export type CompareRunMessage = {
+  type: "COMPARE_RUN";
+  job: CompareJob;
+};
+
+/**
+ * Compare tab -> a chat tab (D24, "Continue with only …"): put this in
+ * the prompt box, replacing what's there. NEVER sends.
+ */
+export type CompareInsertMessage = {
+  type: "COMPARE_INSERT";
+  text: string;
+};
+
+/** Chat tab -> Compare tab: how this site's answer is going. */
+export type CompareProgressMessage = {
+  type: "COMPARE_PROGRESS";
+  sessionId: string;
+  round: number;
+  site: SiteId;
+  status: CompareStatus;
+  /** The answer so far, as Markdown ("" until it starts). */
+  markdown: string;
+  chatUrl: string;
+  problem?: CompareProblem;
+  /** Was the chat tab hidden when this was sent? (measures throttling) */
+  hidden: boolean;
+  /**
+   * "done", but the site still marks the reply as being written: only
+   * seen in hidden tabs (Gemini finishes rendering when shown, live Dec
+   * 2026). The text may still change; opening the chat settles it.
+   */
+  unsettled?: boolean;
+  /** Development builds only: what the tab saw, for the test bench. */
+  debug?: string;
+};
+
+/**
+ * Content script -> service worker: open the Compare tab next to this
+ * one, optionally with a prompt (Alt+Shift+C takes the prompt box's text).
+ */
+export type OpenCompareMessage = {
+  type: "OPEN_COMPARE";
+  prompt?: string;
+  /** Development builds only (live test bench): ask at once. */
+  devAutostart?: boolean;
+  /** Development builds only: which sites to ask (default all). */
+  devSites?: SiteId[];
+};
+
 /**
  * Content script -> service worker, DEVELOPMENT BUILDS ONLY (B0 test
  * bench): "reload the extension" (Alt+Shift+R, content/devReload.ts).
  */
 export type DevReloadMessage = {
   type: "DEV_RELOAD";
+};
+
+/**
+ * DEVELOPMENT BUILDS ONLY (test bench): drive an open Compare tab from
+ * a chat tab, since Claude in Chrome can't click in extension pages.
+ */
+export type DevCompareActionMessage = {
+  type: "DEV_COMPARE_ACTION";
+  action: "pick" | "again" | "only" | "retry";
+  site?: SiteId;
+  prompt?: string;
 };
 
 export type AiwMessage =
@@ -153,4 +253,10 @@ export type AiwMessage =
   | OpenChatWithPackMessage
   | TakePendingPackMessage
   | RunCommandMessage
-  | DevReloadMessage;
+  | DevReloadMessage
+  | CompareTakeJobMessage
+  | CompareRunMessage
+  | CompareInsertMessage
+  | CompareProgressMessage
+  | OpenCompareMessage
+  | DevCompareActionMessage;

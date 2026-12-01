@@ -15,6 +15,7 @@
 //                      .code-block-decoration, code in
 //                      code[data-test-id="code-content"]
 // - prompt box:        rich-textarea .ql-editor (a Quill editor)
+// - send button:       button[aria-label="Send message"] (Dec 2026)
 // ------------------------------------------------------------
 
 import type { SiteConfig } from "../types";
@@ -70,6 +71,11 @@ export const geminiConfig: SiteConfig = {
   composer: [
     "rich-textarea .ql-editor[contenteditable='true']",
     "rich-textarea [contenteditable='true']",
+  ],
+
+  sendButton: [
+    'button[aria-label="Send message"]',
+    "button.send-button",
   ],
 
   conversationPath: /^\/(u\/\d+\/)?(app|gem\/[^/]+)\/[^/]+/,

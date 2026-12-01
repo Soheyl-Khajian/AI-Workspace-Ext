@@ -117,6 +117,15 @@ describe("insertIntoEditor", () => {
     expect(editor.textContent).toBe("Existing\n\nThe pack");
   });
 
+  it("a replace into a box that already holds exactly that text succeeds", async () => {
+    // Compare: the first paste landed after verification gave up (a
+    // hidden tab's slow timers); the retry finds the text already there.
+    editor.innerHTML = "<p>The pack</p>";
+    pasteOverSelection();
+    expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(true);
+    expect(editor.textContent).toBe("The pack");
+  });
+
   it("a replace that leaves the old text in place is not success", async () => {
     // This editor ignores the selection and appends anyway.
     editor.addEventListener("paste", (event) => {

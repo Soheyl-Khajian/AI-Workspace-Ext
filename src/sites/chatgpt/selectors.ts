@@ -18,6 +18,8 @@
 // - copy exclusions:   [data-markdown-copy="exclude"] marks UI that
 //                      ChatGPT itself leaves out of "Copy"
 // - prompt box:        form[data-chatgpt-composer] [contenteditable]
+// - send button:       button[aria-label="Send"] (Dec 2026; earlier
+//                      data-testid="send-button")
 // ------------------------------------------------------------
 
 import type { SiteConfig } from "../types";
@@ -79,6 +81,12 @@ export const chatgptConfig: SiteConfig = {
     "form[data-chatgpt-composer] [contenteditable='true']",
     "#prompt-textarea",
     "[contenteditable='true'][role='textbox']",
+  ],
+
+  sendButton: [
+    'button[data-testid="send-button"]',
+    'button[aria-label="Send"]',
+    "#composer-submit-button",
   ],
 
   conversationPath: /^\/(g\/[^/]+\/)?c\/[^/]+/,

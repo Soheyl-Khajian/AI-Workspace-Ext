@@ -29,6 +29,8 @@ import { SHORTCUT_EVENT, WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEve
 import { showToast } from "../ui/shared/showToast";
 import { startFloatingUi } from "../ui/core/mountManager";
 import { installDevReload } from "./devReload";
+import { initCompareJobs } from "./compareJob";
+import { installDevCompareHook } from "./devCompareHook";
 
 // Dev-only: auto-seed sample data on first run. OFF by default.
 // ------------------------------------------------------------
@@ -164,6 +166,10 @@ async function bootstrap(): Promise<void> {
   // waiting context pack in the prompt box. Never throws; never sends.
   void receivePendingPack(adapterForPage());
 
+  // Step 3c (v0.14): if the Compare tab opened this chat, run its job
+  // (put the prompt in, send it, report the reply). Never throws.
+  initCompareJobs(adapterForPage());
+
   // Development builds only (compiled out of releases): Alt+Shift+R
   // reloads the extension and this page, for the live test bench.
   if (__AIW_DEV__) {
@@ -172,6 +178,7 @@ async function bootstrap(): Promise<void> {
       send: (message) => void chrome.runtime.sendMessage(message).catch(() => undefined),
       reloadPage: () => location.reload(),
     });
+    installDevCompareHook(adapterForPage());
   }
 
   // Step 4: optional dev initialization (disabled by default — see flag)

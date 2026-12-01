@@ -24,6 +24,8 @@ const release = process.argv.includes("--release");
 const entryPoints = [
   "src/content/bootstrap.ts",
   "src/background/serviceWorker.ts",
+  // v0.14: the Compare tab, an extension page (dist/compare/main.js).
+  { in: "src/compare/main.tsx", out: "compare/main" },
 ];
 const outdir = "dist";
 
@@ -42,6 +44,7 @@ const ctx = await esbuild.context({
   format: "iife", // Immediately Invoked Function Expression (for the browser environment)
   loader: {
     ".ts": "ts", // Handle TypeScript syntax
+    ".tsx": "tsx",
   },
   jsx: "automatic",
   define: {
@@ -81,6 +84,12 @@ fs.cpSync(path.resolve("src/ui/styles"), path.resolve(uiDestDir), {
   filter: (source) =>
     fs.statSync(source).isDirectory() || source.endsWith(".css"),
 });
+
+// v0.14: the Compare tab's page (its styles come with src/ui/styles).
+fs.copyFileSync(
+  path.resolve("src/compare/compare.html"),
+  path.resolve("dist/compare/compare.html"),
+);
 
 // The bundled UI font (v0.13) and its licence.
 fs.cpSync(path.resolve("src/ui/fonts"), path.resolve(uiDestDir, "fonts"), {

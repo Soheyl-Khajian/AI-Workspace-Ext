@@ -38,6 +38,7 @@ import {
   DB_VERSION,
   IDX_ITEMS_BY_PROJECT,
   IDX_ITEMS_BY_TYPE,
+  STORE_COMPARE,
   STORE_ITEMS,
   STORE_PROJECTS,
 } from "./schema";
@@ -172,6 +173,30 @@ describe("migrations", () => {
     expect(notes).toHaveLength(1);
     expect((notes[0] as { id: string }).id).toBe("i1");
 
+    db.close();
+  });
+
+  it("upgrades a v2 database to v3: Compare sessions added, nothing else touched", async () => {
+    // Forge v2 (v0.13), from literal strings.
+    const v2Db = await openRaw(2, (db) => {
+      db.createObjectStore("projects", { keyPath: "id" });
+      const items = db.createObjectStore("items", { keyPath: "id" });
+      items.createIndex("by_projectId", "projectId", { unique: false });
+      items.createIndex("by_type", "type", { unique: false });
+    });
+    await putRecords(v2Db, "projects", [{ id: "p1", name: "Trip", createdAt: 1 }]);
+    await putRecords(v2Db, "items", [
+      { id: "i1", projectId: "p1", type: "note", title: "n", content: "c", createdAt: 1, meta: { createdFrom: "manual" } },
+    ]);
+    v2Db.close();
+
+    const db = await openDb();
+    expect(db.version).toBe(DB_VERSION);
+    expect(db.objectStoreNames.contains(STORE_COMPARE)).toBe(true);
+    const tx = db.transaction([STORE_PROJECTS, STORE_ITEMS, STORE_COMPARE], "readonly");
+    expect(await requestToPromise(tx.objectStore(STORE_PROJECTS).getAll())).toHaveLength(1);
+    expect(await requestToPromise(tx.objectStore(STORE_ITEMS).getAll())).toHaveLength(1);
+    expect(await requestToPromise(tx.objectStore(STORE_COMPARE).getAll())).toEqual([]);
     db.close();
   });
 

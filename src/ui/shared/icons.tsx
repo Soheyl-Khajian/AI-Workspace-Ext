@@ -27,6 +27,7 @@ export const ICON_PATHS = {
   folder: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   inbox: "M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z",
   window: "M4 5h16v14H4zM4 9h16",
+  compare: "M4 5h4v14H4zM10 5h4v14h-4zM16 5h4v14h-4z",
   pin: "M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3z",
   pinOff: "M12 17v5M8 3h8l-1 6 3 3v2H6v-2l3-3zM3 3l18 18",
   // A gear (8 teeth, centre hole), generated, not copied: the old

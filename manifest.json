@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "AI Workspace",
-  "version": "0.13.0",
+  "version": "0.14.0",
   "description": "Your local AI Workspace",
   "permissions": ["storage", "contextMenus"],
   "host_permissions": [
@@ -54,6 +54,10 @@
     "insert-pack": {
       "suggested_key": { "default": "Alt+Shift+L" },
       "description": "Put your last project's context pack in this chat's prompt box"
+    },
+    "ask-all": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Compare: ask ChatGPT, Claude and Gemini what's in the prompt box"
     }
   },
   "icons": {

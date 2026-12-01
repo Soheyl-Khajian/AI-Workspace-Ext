@@ -42,6 +42,8 @@ import { planWorkspaceMerge } from "./mergePlan";
 
 import type { Project } from "../models/project";
 import type { Item, ItemMeta, ItemType } from "../models/item";
+import { getCompareSessions, putCompareSession } from "./repo/compareRepo";
+import type { StoredCompareSession } from "../models/compare";
 import { recordCommit } from "./commitLog";
 
 /* -------------------------------------------------------
@@ -528,6 +530,43 @@ export async function setItemsPinned(ids: string[], pinned: boolean): Promise<It
 /* -------------------------------------------------------
    BACKUP (export / import)
 ------------------------------------------------------- */
+/* -------------------------------------------------------
+   COMPARE SESSIONS (v0.14)
+------------------------------------------------------- */
+const SITES: readonly string[] = ["chatgpt", "claude", "gemini"];
+
+/**
+ * Save a Compare session (insert or replace by id). Validated here:
+ * the Compare tab is our code, but the record outlives it.
+ */
+export async function saveCompareSession(session: StoredCompareSession): Promise<StoredCompareSession> {
+  if (!session || typeof session.id !== "string" || !session.id.trim()) {
+    throw new Error("A Compare session needs an id");
+  }
+  if (session.projectId !== null && typeof session.projectId !== "string") {
+    throw new Error("A Compare session's project must be an id or null");
+  }
+  if (!Array.isArray(session.rounds)) throw new Error("A Compare session needs its rounds");
+  for (const round of session.rounds) {
+    if (typeof round.prompt !== "string") throw new Error("Each round needs its prompt");
+    if (!Array.isArray(round.sites) || round.sites.some((s) => !SITES.includes(s))) {
+      throw new Error("Each round needs known sites");
+    }
+    if (round.pick !== undefined && !round.sites.includes(round.pick)) {
+      throw new Error("A round's pick must be one of its sites");
+    }
+  }
+  const stored: StoredCompareSession = { ...session, updatedAt: Date.now() };
+  await putCompareSession(stored);
+  recordCommit();
+  return stored;
+}
+
+/** Compare sessions, newest first: one project's, or all of them. */
+export async function listCompareSessions(projectId?: string): Promise<StoredCompareSession[]> {
+  return getCompareSessions(projectId);
+}
+
 /**
  * Read the entire dataset as a raw snapshot (all projects + all items).
  *

@@ -47,6 +47,8 @@ export const STORAGE_OPS = {
   setItemsPinned: facade.setItemsPinned,
   exportAllData: facade.exportAllData,
   replaceAllData: facade.replaceAllData,
+  saveCompareSession: facade.saveCompareSession,
+  listCompareSessions: facade.listCompareSessions,
 } as const;
 
 export type StorageOps = typeof STORAGE_OPS;

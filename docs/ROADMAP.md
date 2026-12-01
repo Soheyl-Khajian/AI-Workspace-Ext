@@ -259,7 +259,7 @@ Agreed as good ideas, parked until there are real users:
 | v0.12 Daily-use polish | on `dev` (0.12.0, 0.12.1) · review R4 pending · not in `main` | #19, #20 |
 | v0.13 UI rework | on `dev`, owner-tested 2026-11-30 · review R5 pending · not in `main` | #21, #22 |
 | B0 Live test bench | not started | — |
-| v0.14 Compare | design agreed 2026-12-01 (`docs/design/v0.14-compare.md`), building | #26 (design) |
+| v0.14 Compare | built 2026-12-01, live-tested by Claude on all three sites · owner test pending · review brief `docs/review/v0.14-compare.md` | #26 (design), #27 |
 | v0.15 The Council | not started | — |
 | v0.16 Hand-offs | not started | — |
 | v0.17 Relays | not started | — |

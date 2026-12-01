@@ -24,6 +24,7 @@ const deps = {
     menuOpen = false;
   }),
   insertLastPack: vi.fn(),
+  openCompare: vi.fn(),
   defaultPanel: () => "projects" as const,
 };
 
@@ -81,6 +82,12 @@ describe("shortcuts", () => {
   it("insert-pack inserts the last pack", () => {
     shortcut("insert-pack");
     expect(deps.insertLastPack).toHaveBeenCalledOnce();
+  });
+
+  it("ask-all opens Compare (v0.14)", () => {
+    shortcut("ask-all");
+    expect(deps.openCompare).toHaveBeenCalledOnce();
+    expect(deps.insertLastPack).not.toHaveBeenCalled();
   });
 });
 
