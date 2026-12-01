@@ -135,6 +135,14 @@ export type RunCommandMessage = {
   command: ShortcutCommand;
 };
 
+/**
+ * Content script -> service worker, DEVELOPMENT BUILDS ONLY (B0 test
+ * bench): "reload the extension" (Alt+Shift+R, content/devReload.ts).
+ */
+export type DevReloadMessage = {
+  type: "DEV_RELOAD";
+};
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
@@ -144,4 +152,5 @@ export type AiwMessage =
   | LegacyMigrateMessage
   | OpenChatWithPackMessage
   | TakePendingPackMessage
-  | RunCommandMessage;
+  | RunCommandMessage
+  | DevReloadMessage;
