@@ -19,6 +19,7 @@
 import type { AiwMessage } from "../background/messages";
 import { DEV_COMPARE_MIRROR_KEY } from "../compare/compareKeys";
 import type { CompareSession } from "../compare/compareSession";
+import { buildMap } from "../compare/disagreement/buildMap";
 import type { SiteAdapter } from "../sites/types";
 import { SITE_IDS, type SiteId } from "../models/site";
 
@@ -26,6 +27,18 @@ export function summarizeSession(session: CompareSession): unknown {
   return session.rounds.map((round, index) => ({
     round: index,
     pick: round.pick ?? null,
+    map: (() => {
+      const done = Object.fromEntries(
+        Object.entries(round.answers)
+          .filter(([, a]) => a!.status === "done")
+          .map(([s, a]) => [s, a!.markdown]),
+      );
+      if (Object.keys(done).length < 2) return null;
+      const m = buildMap(done);
+      const row = (r: (typeof m.differ)[number]) =>
+        `${r.label}: ${Object.entries(r.claims).map(([s, c]) => `${s}=${c!.raw}`).join(" | ")}`;
+      return { comparable: m.comparable, differ: m.differ.slice(0, 6).map(row), agree: m.agree.length, only: m.only.length };
+    })(),
     answers: Object.fromEntries(
       Object.entries(round.answers).map(([site, a]) => [
         site,

@@ -394,3 +394,149 @@ body {
   border: none;
   border-top: 1px solid var(--aiw-separator);
 }
+
+/* ---------- The disagreement map ---------- */
+.aiw-map {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-sm);
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  border-bottom: 1px solid var(--aiw-separator);
+  background: var(--aiw-surface-raised);
+}
+
+.aiw-map-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-md);
+}
+
+.aiw-map-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--aiw-fs-sm);
+  font-weight: 600;
+}
+
+.aiw-map-count::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.aiw-map-count--agree::before {
+  background: var(--aiw-map-agree);
+}
+
+.aiw-map-count--differ::before {
+  background: var(--aiw-map-differ);
+}
+
+.aiw-map-count--only::before {
+  background: var(--aiw-map-only);
+}
+
+.aiw-map-grid {
+  display: grid;
+  align-items: center;
+  column-gap: var(--aiw-space-md);
+  row-gap: 4px;
+  font-size: var(--aiw-fs-md);
+}
+
+/* Rows are laid out by the grid; the row element only groups them. */
+.aiw-map-row {
+  display: contents;
+}
+
+.aiw-map-site {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-map-label {
+  font-weight: 500;
+}
+
+.aiw-map-value--differ {
+  color: var(--aiw-map-differ);
+  font-weight: 600;
+}
+
+.aiw-map-value--agree {
+  color: var(--aiw-map-agree);
+}
+
+.aiw-map-value--only {
+  color: var(--aiw-map-only);
+}
+
+/* Highlights inside the answers: an underline, so the text stays readable. */
+.aiw-map-mark {
+  background: none;
+  color: inherit;
+  text-decoration-line: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+.aiw-map-mark--agree {
+  text-decoration-color: var(--aiw-map-agree);
+}
+
+.aiw-map-mark--differ {
+  text-decoration-color: var(--aiw-map-differ);
+}
+
+.aiw-map-mark--only {
+  text-decoration-color: var(--aiw-map-only);
+}
+
+/* ---------- All differences ---------- */
+.aiw-cmp-sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+
+.aiw-cmp-sheet__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-xl);
+  width: min(1100px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--aiw-space-lg) 0;
+}
+
+.aiw-map-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-sm);
+}
+
+.aiw-map-heading {
+  margin: 0;
+  font-size: var(--aiw-fs-sm);
+  font-weight: 600;
+}
+
+.aiw-map-heading--differ {
+  color: var(--aiw-map-differ);
+}
+
+.aiw-map-heading--only {
+  color: var(--aiw-map-only);
+}
+
+.aiw-map-heading--agree {
+  color: var(--aiw-map-agree);
+}

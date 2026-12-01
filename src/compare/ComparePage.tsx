@@ -14,9 +14,11 @@
 // - answers are shown through MarkdownView (no innerHTML)
 // ------------------------------------------------------------
 
-import { useState, type KeyboardEvent } from "react";
+import { useMemo, useState, type KeyboardEvent } from "react";
 import { SITE_IDS, SITE_LABELS, type SiteId } from "../models/site";
-import { MarkdownView } from "./MarkdownView";
+import { MarkdownView, type Mark } from "./MarkdownView";
+import { buildMap, highlightsFor } from "./disagreement/buildMap";
+import { DifferencesView, MapStrip } from "./DisagreementViews";
 import { currentRound, isFinished, type Answer, type CompareSession } from "./compareSession";
 
 export type PackInfo = { text: string; summary: string };
@@ -209,6 +211,7 @@ function Composer(props: ComparePageProps) {
 function AnswerColumn(props: {
   site: SiteId;
   answer: Answer;
+  marks: Mark[];
   picked: boolean;
   canPick: boolean;
   hasChat: boolean;
@@ -237,7 +240,7 @@ function AnswerColumn(props: {
           </p>
         )}
         {answer.markdown ? (
-          <MarkdownView markdown={answer.markdown} />
+          <MarkdownView markdown={answer.markdown} marks={props.marks} />
         ) : answer.status !== "problem" ? (
           <p className="aiw-cmp-muted">{answer.status === "opening" ? "Opening a new chat…" : "Waiting for the answer…"}</p>
         ) : null}
@@ -306,6 +309,21 @@ function ContinueBar(props: ComparePageProps & { sites: SiteId[] }) {
 
 export function ComparePage(props: ComparePageProps) {
   const round = currentRound(props.session);
+  const [showAll, setShowAll] = useState(false);
+  // The map, once at least two answers are done (design §5).
+  const doneAnswers = round
+    ? Object.fromEntries(
+        round.sites.filter((s) => round.answers[s]?.status === "done").map((s) => [s, round.answers[s]!.markdown]),
+      )
+    : {};
+  const doneKey = JSON.stringify(doneAnswers);
+  const map = useMemo(
+    () => (Object.keys(doneAnswers).length >= 2 ? buildMap(doneAnswers) : null),
+    [doneKey],
+  );
+  if (round && map && showAll) {
+    return <DifferencesView map={map} sites={round.sites} onClose={() => setShowAll(false)} />;
+  }
   return (
     <div className="aiw-cmp">
       <header className="aiw-cmp-head">
@@ -327,12 +345,14 @@ export function ComparePage(props: ComparePageProps) {
         <Composer {...props} />
       ) : (
         <>
+          {map && <MapStrip map={map} sites={round.sites} onShowAll={() => setShowAll(true)} />}
           <div className="aiw-cmp-cols" style={{ gridTemplateColumns: `repeat(${round.sites.length}, minmax(0, 1fr))` }}>
             {round.sites.map((site) => (
               <AnswerColumn
                 key={site}
                 site={site}
                 answer={round.answers[site]!}
+                marks={map ? highlightsFor(map, site) : []}
                 picked={round.pick === site}
                 canPick={round.pick === undefined}
                 hasChat={props.hasChat(site)}

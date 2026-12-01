@@ -20,7 +20,8 @@
 import type { DevReloadMessage } from "../background/messages";
 
 /** How long the extension gets to reload before the page does. */
-export const PAGE_RELOAD_DELAY_MS = 800;
+// 800 ms sometimes beat the extension's restart: the page came back without us.
+export const PAGE_RELOAD_DELAY_MS = 2000;
 
 export function isDevReloadKey(event: KeyboardEvent): boolean {
   return event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && event.code === "KeyR";
