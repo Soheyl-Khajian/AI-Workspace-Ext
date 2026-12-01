@@ -227,12 +227,15 @@ Agreed as good ideas, parked until there are real users:
 | D15 | **The pack is always visible** (v0.13) | A live pack bar at the bottom of the Items window with Insert into chat. Ticked = in the pack. |
 | D17 | **Spikes are short** | Agreed 2026-11-30, refined 2026-12-01. Each spike answers one question, on all three sites, and takes only as long as that needs (one hour at most). |
 | D18 | **Stage A runs alongside Stage B** | Agreed 2026-12-01. New phases keep landing on `dev`; each phase's review brief is written when it lands; Stage A finishes before any outside user gets a build. |
+| D16 | **Ask all three presses Send for you** | Agreed 2026-12-01 (v0.14). Only when you click "Ask all three", with a one-time explanation. Every other feature still never sends. |
+| D23 | **Compare lives in its own tab** | Agreed 2026-12-01 (v0.14). An extension page next to the current tab: room for three columns, and it stays alive while answers stream. Started from the orb menu, the Items window or Alt+Shift+C. |
+| D24 | **Continuing with one AI inserts, never sends** | Agreed 2026-12-01 (v0.14). It switches to that AI's tab with the prompt in the box. |
+| D25 | **Continuing with all three** | Agreed 2026-12-01 (v0.14). Each AI continues its own chat; the ones not picked get the picked answer as context first. |
 
 ### Proposed (need the owner's OK)
 
 | # | Proposal | Claude's recommendation |
 |---|---|---|
-| D16 | **Ask-all presses Send for you** | Yes, only on an explicit "Ask all three" press, with a one-time explanation. Every other feature still never sends. Without this, Compare means pasting three times by hand. |
 | D19 | **The live test bench** (B0) | A dedicated, logged-in test profile on the owner's machine, driven by Claude; Claude in Chrome as the fallback. |
 | D20 | **Early beta once Compare works** | Yes: 5–10 people with an unlisted build, after Stage A has caught up, instead of waiting for v1.0. |
 | D21 | **Sites beyond three** | After v1.0 (Stage C). |
@@ -256,7 +259,7 @@ Agreed as good ideas, parked until there are real users:
 | v0.12 Daily-use polish | on `dev` (0.12.0, 0.12.1) · review R4 pending · not in `main` | #19, #20 |
 | v0.13 UI rework | on `dev`, owner-tested 2026-11-30 · review R5 pending · not in `main` | #21, #22 |
 | B0 Live test bench | not started | — |
-| v0.14 Compare | designed (mockup), not started | — |
+| v0.14 Compare | design agreed 2026-12-01 (`docs/design/v0.14-compare.md`), building | #26 (design) |
 | v0.15 The Council | not started | — |
 | v0.16 Hand-offs | not started | — |
 | v0.17 Relays | not started | — |
