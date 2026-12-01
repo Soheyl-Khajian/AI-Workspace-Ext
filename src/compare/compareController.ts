@@ -36,6 +36,8 @@ export type CompareDeps = {
   /** Open a background tab next to the Compare tab; its id, or undefined. */
   openTab: (url: string) => Promise<number | undefined>;
   sendToTab: (tabId: number, job: CompareJob) => Promise<void>;
+  /** Put text in a chat tab's prompt box without sending (D24); the result. */
+  insertInTab: (tabId: number, text: string) => Promise<string | undefined>;
   focusTab: (tabId: number) => void;
   closeTab: (tabId: number) => void;
   newId: () => string;
@@ -153,6 +155,23 @@ export function createCompareController(deps: CompareDeps, projectId: string | n
     update(setPick(session, session.rounds.length - 1, site));
   }
 
+  /**
+   * D24: continue with one AI as an ordinary chat: its tab, with the
+   * prompt in the box, NOT sent. False when its chat is gone.
+   */
+  async function continueOnly(site: SiteId, prompt: string): Promise<boolean> {
+    const tabId = tabs[site];
+    if (tabId === undefined) return false;
+    let result: string | undefined;
+    try {
+      result = await deps.insertInTab(tabId, prompt);
+    } catch {
+      return false;
+    }
+    deps.focusTab(tabId);
+    return result === "inserted";
+  }
+
   function openChat(site: SiteId): void {
     const tabId = tabs[site];
     if (tabId !== undefined) deps.focusTab(tabId);
@@ -176,6 +195,7 @@ export function createCompareController(deps: CompareDeps, projectId: string | n
     tabClosed,
     retry,
     pick,
+    continueOnly,
     openChat,
     closeChats,
   };

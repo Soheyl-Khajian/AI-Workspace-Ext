@@ -540,3 +540,52 @@ body {
 .aiw-map-heading--agree {
   color: var(--aiw-map-agree);
 }
+
+/* ---------- Rounds, notice ---------- */
+.aiw-cmp-rounds {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--aiw-surface-control);
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+}
+
+.aiw-cmp-round {
+  padding: 4px 10px;
+  border: none;
+  border-radius: var(--aiw-radius-sm);
+  background: none;
+  color: var(--aiw-text-muted);
+  font: inherit;
+  font-size: var(--aiw-fs-sm);
+  cursor: pointer;
+}
+
+.aiw-cmp-round.is-current {
+  background: var(--aiw-accent);
+  color: var(--aiw-on-accent);
+}
+
+.aiw-cmp-prompt {
+  max-width: 40ch;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.aiw-cmp-notice {
+  color: var(--aiw-accent-text);
+  font-size: var(--aiw-fs-sm);
+  font-weight: 500;
+}
+
+.aiw-cmp-unsettled {
+  margin: 0 0 var(--aiw-space-md);
+  padding: 10px 12px;
+  border: 1px solid var(--aiw-accent-border);
+  border-radius: var(--aiw-radius-control);
+  background: var(--aiw-accent-soft);
+  color: var(--aiw-text-muted);
+  line-height: 1.5;
+}

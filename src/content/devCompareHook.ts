@@ -62,8 +62,24 @@ export function installDevCompareHook(adapter: SiteAdapter | null): void {
     (event) => {
       if (!(event.altKey && event.shiftKey && !event.ctrlKey && event.code === "KeyK")) return;
       event.preventDefault();
-      // "@gemini,claude Question" asks only those sites.
       const raw = adapter?.composer()?.innerText.trim() || "Reply with one short sentence: what is 2 + 2?";
+      // "!pick claude", "!again <prompt>", "!only <prompt>", "!retry gemini":
+      // drive the open Compare tab instead of starting a new one.
+      const action = raw.match(/^!(pick|again|only|retry)\s*(\S*)\s*([\s\S]*)$/);
+      if (action) {
+        const [, name, first, rest] = action;
+        const isSite = (SITE_IDS as readonly string[]).includes(first);
+        void chrome.runtime
+          .sendMessage({
+            type: "DEV_COMPARE_ACTION",
+            action: name as "pick",
+            site: isSite ? (first as SiteId) : undefined,
+            prompt: isSite ? rest : `${first} ${rest}`.trim(),
+          } satisfies AiwMessage)
+          .catch(() => undefined);
+        return;
+      }
+      // "@gemini,claude Question" asks only those sites.
       const only = raw.match(/^@([a-z,]+)\s+([\s\S]*)$/);
       const devSites = only ? (only[1].split(",").filter((s) => (SITE_IDS as readonly string[]).includes(s)) as SiteId[]) : undefined;
       const prompt = only ? only[2] : raw;

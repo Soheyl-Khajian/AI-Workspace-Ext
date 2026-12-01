@@ -19,6 +19,7 @@ import type {
   CompareStatus,
 } from "../background/messages";
 import { SITE_LABELS, type SiteId } from "../models/site";
+import type { StoredCompareSession, StoredRound } from "../models/compare";
 
 export type AnswerStatus = "opening" | CompareStatus;
 
@@ -27,6 +28,8 @@ export type Answer = {
   markdown: string;
   chatUrl: string;
   problem?: CompareProblem | "tab-closed";
+  /** Done, but the site still marked it as being written (hidden tab). */
+  unsettled?: boolean;
   /** Development builds only: the chat tab's diagnostics. */
   debug?: string;
   /** How many updates arrived, and how many of them from a hidden tab. */
@@ -72,7 +75,7 @@ export function applyProgress(session: CompareSession, progress: CompareProgress
   // A finished answer stays finished (a late "writing" can't undo it);
   // a "done" with newer text (the site paused, then wrote more) updates it.
   if (answer.status === "problem") return session;
-  if (answer.status === "done" && !(progress.status === "done" && progress.markdown)) return session;
+  if (answer.status === "done" && progress.status !== "done") return session;
   const next: Answer = {
     status: progress.status,
     // "sending" carries no text; keep what we have.
@@ -80,6 +83,7 @@ export function applyProgress(session: CompareSession, progress: CompareProgress
     chatUrl: progress.chatUrl || answer.chatUrl,
     problem: progress.problem,
     debug: progress.debug ?? answer.debug,
+    unsettled: progress.status === "done" ? progress.unsettled === true : undefined,
     updates: answer.updates + 1,
     hiddenUpdates: answer.hiddenUpdates + (progress.hidden ? 1 : 0),
   };
@@ -142,4 +146,37 @@ export function roundText(input: {
   }
   if (pack && pack.trim()) return `${pack.trim()}\n\n${prompt}`;
   return prompt;
+}
+
+/** What is stored of a session: finished answers and picks only. */
+export function toStored(session: CompareSession, now: number): StoredCompareSession {
+  const rounds: StoredRound[] = session.rounds.map((round) => {
+    const answers: StoredRound["answers"] = {};
+    for (const site of round.sites) {
+      const a = round.answers[site];
+      if (a && (a.status === "done" || a.status === "problem")) {
+        answers[site] = { status: a.status, markdown: a.markdown, chatUrl: a.chatUrl };
+      }
+    }
+    return { prompt: round.prompt, sites: round.sites, answers, ...(round.pick ? { pick: round.pick } : {}) };
+  });
+  return { id: session.id, projectId: session.projectId, createdAt: session.createdAt, updatedAt: now, rounds };
+}
+
+/**
+ * Changes worth storing: an answer finishing, a pick, a new round. Not
+ * every streamed word (each save tells every open tab the workspace
+ * changed).
+ */
+export function storeSignature(session: CompareSession): string {
+  return JSON.stringify(
+    session.rounds.map((r) => [r.pick ?? null, r.sites.map((s) => (isFinished(r.answers[s]) ? r.answers[s]!.status : "-"))]),
+  );
+}
+
+/** How often each site's answer was picked, across stored sessions. */
+export function pickCounts(sessions: StoredCompareSession[]): Partial<Record<SiteId, number>> {
+  const counts: Partial<Record<SiteId, number>> = {};
+  for (const s of sessions) for (const r of s.rounds) if (r.pick) counts[r.pick] = (counts[r.pick] ?? 0) + 1;
+  return counts;
 }

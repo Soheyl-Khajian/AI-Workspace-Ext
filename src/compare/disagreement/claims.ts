@@ -148,6 +148,7 @@ const UNIT: Record<string, string> = {
   week: "week", weeks: "week", month: "month", months: "month", year: "year", years: "year",
   people: "person", person: "person", persons: "person",
   million: "million", billion: "billion",
+  "°c": "°C", "ºc": "°C", "°f": "°F", "ºf": "°F", celsius: "°C", fahrenheit: "°F",
 };
 
 const SCALE: Record<string, number> = { k: 1e3, thousand: 1e3, m: 1e6, million: 1e6, bn: 1e9, billion: 1e9 };
@@ -164,7 +165,7 @@ export function parseNumber(text: string): number {
 const NUM = String.raw`\d{1,3}(?:[,. ]\d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?`;
 const MONEY_BEFORE = new RegExp(String.raw`([€$£¥])\s?(${NUM})(?:\s?(k|bn|million|billion|thousand)\b)?`, "gi");
 const MONEY_AFTER = new RegExp(String.raw`\b(${NUM})(?:\s?(k|million|billion|thousand))?\s?(€|eur|euros?|usd|dollars?|gbp|pounds?)\b`, "gi");
-const QUANTITY = new RegExp(String.raw`\b(${NUM})\s?(%|percent|km|kilomet(?:er|re)s?|miles?|kg|gb|mb|minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|months?|years?|people|persons?|million|billion)(?![a-z])`, "gi");
+const QUANTITY = new RegExp(String.raw`\b(${NUM})\s?([°º][CF]\b|degrees?\s+(?:celsius|fahrenheit)|%|percent|km|kilomet(?:er|re)s?|miles?|kg|gb|mb|minutes?|mins?|hours?|hrs?|days?|nights?|weeks?|months?|years?|people|persons?|million|billion)(?![a-z])`, "gi");
 const YEAR = /\b(1[5-9]\d{2}|20\d{2})\b/g;
 const NAME = /(?:^|[\s(“"'])((?:[A-Z][\p{L}’'-]+|[A-Z]{2,})(?:\s(?:(?:de|da|do|dos|das|of|the|von|van|la|le)\s)?(?:[A-Z][\p{L}’'-]+|[A-Z]{2,}|\d{1,3}\b))*)/gu;
 const NAME_SKIP = new Set(
@@ -209,7 +210,8 @@ export function extractClaims(markdown: string): Claim[] {
       add("money", parseNumber(m[1]) * (SCALE[(m[2] ?? "").toLowerCase()] ?? 1), CURRENCY[m[3].toLowerCase()] ?? "?", m[0], m.index ?? 0);
     }
     for (const m of sentence.matchAll(QUANTITY)) {
-      add("quantity", parseNumber(m[1]), UNIT[m[2].toLowerCase()] ?? m[2].toLowerCase(), m[0], m.index ?? 0);
+      const unit = m[2].toLowerCase().replace(/^degrees?\s+/, "");
+      add("quantity", parseNumber(m[1]), UNIT[unit] ?? unit, m[0], m.index ?? 0);
     }
     for (const m of sentence.matchAll(YEAR)) add("year", Number(m[1]), "year", m[0], m.index ?? 0);
     for (const m of sentence.matchAll(NAME)) {

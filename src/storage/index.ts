@@ -27,6 +27,7 @@
 import type { Project } from "../models/project";
 import type { Item, ItemMeta, ItemType } from "../models/item";
 import type { WorkspaceSnapshot } from "./facade";
+import type { StoredCompareSession } from "../models/compare";
 import type { StorageOp, StorageOps } from "./storageServer";
 import { notifyMutation } from "./mutationEvents";
 import { getStorageTransport } from "./storageTransport";
@@ -150,6 +151,17 @@ export function moveItems(ids: string[], targetProjectId: string): Promise<Item[
 
 export function setItemsPinned(ids: string[], pinned: boolean): Promise<Item[]> {
   return call("setItemsPinned", ids, pinned);
+}
+
+/* -------------------------------------------------------
+   COMPARE SESSIONS (v0.14)
+------------------------------------------------------- */
+export function saveCompareSession(session: StoredCompareSession): Promise<StoredCompareSession> {
+  return call("saveCompareSession", session);
+}
+
+export function listCompareSessions(projectId?: string): Promise<StoredCompareSession[]> {
+  return projectId === undefined ? call("listCompareSessions") : call("listCompareSessions", projectId);
 }
 
 /* -------------------------------------------------------

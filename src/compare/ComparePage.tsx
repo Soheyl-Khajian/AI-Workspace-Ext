@@ -37,6 +37,12 @@ export type ComparePageProps = {
   onPick: (site: SiteId) => void;
   onOpenChat: (site: SiteId) => void;
   onCloseChats: () => void;
+  /** D24: continue with one AI only: its chat, prompt in the box, unsent. */
+  onContinueOnly: (site: SiteId, prompt: string) => void;
+  /** A one-line message (saved, continued…), or null. */
+  notice: string | null;
+  /** How often each site was picked in this project. */
+  pickCounts: Partial<Record<SiteId, number>>;
 };
 
 export function problemText(site: SiteId, problem: Answer["problem"]): string {
@@ -239,6 +245,12 @@ function AnswerColumn(props: {
             {problemText(site, answer.problem)}
           </p>
         )}
+        {answer.status === "done" && answer.unsettled && (
+          <p className="aiw-cmp-unsettled" role="status">
+            {SITE_LABELS[site]} may still be finishing this answer in its background tab. Open its chat for a moment
+            to finish it; the text here updates.
+          </p>
+        )}
         {answer.markdown ? (
           <MarkdownView markdown={answer.markdown} marks={props.marks} />
         ) : answer.status !== "problem" ? (
@@ -254,6 +266,10 @@ function AnswerColumn(props: {
         <span className="aiw-cmp-grow" />
         {props.picked ? (
           <span className="aiw-cmp-picked">Picked</span>
+        ) : answer.status === "done" && answer.unsettled && props.hasChat ? (
+          <button type="button" className="aiw-button aiw-button--primary" onClick={props.onOpenChat}>
+            Open chat to finish
+          </button>
         ) : (
           <button
             type="button"
@@ -296,9 +312,22 @@ function ContinueBar(props: ComparePageProps & { sites: SiteId[] }) {
       <div className="aiw-cmp-continue__actions">
         <span className="aiw-cmp-muted aiw-cmp-grow">
           {pick
-            ? `The others get the ${SITE_LABELS[pick]} answer you picked as context.`
-            : "Each AI continues its own chat."}
+            ? `Asking again: the others get the ${SITE_LABELS[pick]} answer you picked as context.`
+            : "Each AI continues its own chat. Pick an answer to share it with the others."}
         </span>
+        {pick && props.hasChat(pick) && (
+          <button
+            type="button"
+            className="aiw-button"
+            disabled={!prompt.trim()}
+            onClick={() => {
+              props.onContinueOnly(pick, prompt.trim());
+              setPrompt("");
+            }}
+          >
+            Only {SITE_LABELS[pick]}
+          </button>
+        )}
         <button type="button" className="aiw-button aiw-button--primary" disabled={!prompt.trim() || !allDone} onClick={ask}>
           {props.sites.length === 3 ? "Ask all three again" : askLabel(props.sites).replace(/^Ask/, "Ask again:")}
         </button>
@@ -307,8 +336,23 @@ function ContinueBar(props: ComparePageProps & { sites: SiteId[] }) {
   );
 }
 
+function PickCounts({ counts }: { counts: Partial<Record<SiteId, number>> }) {
+  const entries = (Object.keys(counts) as SiteId[]).filter((s) => counts[s]).sort((a, b) => counts[b]! - counts[a]!);
+  if (!entries.length) return null;
+  return (
+    <span className="aiw-cmp-muted" title="How often you picked each AI in this project">
+      Your picks here: {entries.map((s) => `${SITE_LABELS[s]} ${counts[s]}`).join(" · ")}
+    </span>
+  );
+}
+
 export function ComparePage(props: ComparePageProps) {
-  const round = currentRound(props.session);
+  const [viewed, setViewed] = useState<number | null>(null);
+  const latest = props.session.rounds.length - 1;
+  // Looking back at an earlier round is read-only; new rounds show themselves.
+  const viewIndex = viewed !== null && viewed < latest ? viewed : latest;
+  const round = props.session.rounds[viewIndex] ?? null;
+  const isLatest = viewIndex === latest;
   const [showAll, setShowAll] = useState(false);
   // The map, once at least two answers are done (design §5).
   const doneAnswers = round
@@ -329,12 +373,31 @@ export function ComparePage(props: ComparePageProps) {
       <header className="aiw-cmp-head">
         <h1 className="aiw-cmp-title">Compare</h1>
         {props.projectName && <span className="aiw-cmp-muted">{props.projectName}</span>}
-        {round && (
-          <span className="aiw-cmp-muted">
-            · Round {props.session.rounds.length}: {round.prompt.slice(0, 80)}
+        {round && props.session.rounds.length > 1 && (
+          <nav className="aiw-cmp-rounds" aria-label="Rounds">
+            {props.session.rounds.map((r, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`aiw-cmp-round${i === viewIndex ? " is-current" : ""}`}
+                aria-current={i === viewIndex ? "true" : undefined}
+                title={r.prompt}
+                onClick={() => setViewed(i === latest ? null : i)}
+              >
+                Round {i + 1}
+                {r.pick ? ` · ${SITE_LABELS[r.pick]}` : ""}
+              </button>
+            ))}
+          </nav>
+        )}
+        {round && <span className="aiw-cmp-muted aiw-cmp-prompt">{round.prompt}</span>}
+        <span className="aiw-cmp-grow" />
+        {props.notice && (
+          <span className="aiw-cmp-notice" role="status">
+            {props.notice}
           </span>
         )}
-        <span className="aiw-cmp-grow" />
+        <PickCounts counts={props.pickCounts} />
         {round && (
           <button type="button" className="aiw-button" onClick={props.onCloseChats}>
             Close the chats
@@ -354,15 +417,15 @@ export function ComparePage(props: ComparePageProps) {
                 answer={round.answers[site]!}
                 marks={map ? highlightsFor(map, site) : []}
                 picked={round.pick === site}
-                canPick={round.pick === undefined}
-                hasChat={props.hasChat(site)}
+                canPick={round.pick === undefined && isLatest}
+                hasChat={isLatest && props.hasChat(site)}
                 onPick={() => props.onPick(site)}
                 onRetry={() => props.onRetry(site)}
                 onOpenChat={() => props.onOpenChat(site)}
               />
             ))}
           </div>
-          <ContinueBar {...props} sites={round.sites} />
+          {isLatest && <ContinueBar {...props} sites={round.sites} />}
         </>
       )}
     </div>

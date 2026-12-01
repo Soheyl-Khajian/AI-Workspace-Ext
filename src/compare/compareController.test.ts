@@ -10,6 +10,7 @@ function setup() {
   const sent: { tabId: number; job: CompareJob }[] = [];
   const closed: number[] = [];
   const focused: number[] = [];
+  const inserted: { tabId: number; text: string }[] = [];
   const controller = createCompareController({
     openTab: async (url) => {
       const tabId = nextTab++;
@@ -18,6 +19,10 @@ function setup() {
     },
     sendToTab: async (tabId, job) => {
       sent.push({ tabId, job });
+    },
+    insertInTab: async (tabId, text) => {
+      inserted.push({ tabId, text });
+      return "inserted";
     },
     focusTab: (tabId) => focused.push(tabId),
     closeTab: (tabId) => closed.push(tabId),
@@ -28,7 +33,7 @@ function setup() {
   const tabOf = (site: SiteId) => opened.find((o) => o.url.includes(site === "chatgpt" ? "chatgpt" : site))!.tabId;
   const progress = (site: SiteId, round: number, status: CompareProgressMessage["status"], markdown = "", hidden = false) =>
     controller.progress({ type: "COMPARE_PROGRESS", sessionId: "s1", round, site, status, markdown, chatUrl: `https://${site}/c/1`, hidden });
-  return { controller, opened, sent, closed, focused, tabOf, progress };
+  return { controller, opened, sent, closed, focused, inserted, tabOf, progress };
 }
 
 const ALL: SiteId[] = ["chatgpt", "claude", "gemini"];
@@ -106,6 +111,15 @@ describe("Compare controller", () => {
     expect(t.controller.takeJob(chatgptTabs[1].tabId)!.text).toBe("PACK\n\nPlan a trip");
   });
 
+  it("continues with one AI by putting the prompt in its chat, unsent (D24)", async () => {
+    const t = setup();
+    await t.controller.ask("Plan a trip", ALL);
+    expect(await t.controller.continueOnly("claude", "Make it cheaper")).toBe(true);
+    expect(t.inserted).toEqual([{ tabId: t.tabOf("claude"), text: "Make it cheaper" }]);
+    expect(t.focused).toEqual([t.tabOf("claude")]);
+    expect(t.sent).toHaveLength(0); // nothing sent
+  });
+
   it("opens and closes the chats", async () => {
     const t = setup();
     await t.controller.ask("Plan a trip", ALL);
@@ -127,5 +141,27 @@ describe("roundText", () => {
     const previousPick = { site: "claude" as const, markdown: "A" };
     expect(roundText({ site: "claude", prompt: "Q", previousPick })).toBe("Q");
     expect(roundText({ site: "claude", prompt: "Q", previousPick, hasOwnChat: false })).toContain("Here is the answer I chose, from Claude");
+  });
+});
+
+describe("stored sessions", () => {
+  it("keep finished answers and picks only, and change signature only when that changes", async () => {
+    const { toStored, storeSignature, pickCounts } = await import("./compareSession");
+    const t = setup();
+    await t.controller.ask("Plan a trip", ALL);
+    const sig0 = storeSignature(t.controller.session());
+    t.progress("claude", 0, "writing", "Day 1");
+    expect(storeSignature(t.controller.session())).toBe(sig0);
+    t.progress("claude", 0, "done", "Day 1. Day 2.");
+    expect(storeSignature(t.controller.session())).not.toBe(sig0);
+    t.controller.pick("claude");
+    const stored = toStored(t.controller.session(), 5);
+    expect(stored.rounds[0]).toEqual({
+      prompt: "Plan a trip",
+      sites: ALL,
+      answers: { claude: { status: "done", markdown: "Day 1. Day 2.", chatUrl: "https://claude/c/1" } },
+      pick: "claude",
+    });
+    expect(pickCounts([stored, stored])).toEqual({ claude: 2 });
   });
 });

@@ -36,6 +36,9 @@ function props(overrides: Partial<ComparePageProps> = {}): ComparePageProps {
     onPick: vi.fn(),
     onOpenChat: vi.fn(),
     onCloseChats: vi.fn(),
+    onContinueOnly: vi.fn(),
+    notice: null,
+    pickCounts: {},
     ...overrides,
   };
 }
@@ -140,5 +143,45 @@ describe("Compare: answers", () => {
     expect(picks[1].disabled).toBe(true);
     click(picks[0]);
     expect(p.onPick).toHaveBeenCalledWith("chatgpt");
+  });
+});
+
+describe("Compare: continuing", () => {
+  it("offers to continue with only the picked AI (D24), or all again", () => {
+    let session = withAnswers({ chatgpt: { markdown: "A" }, claude: { markdown: "B" } });
+    session = { ...session, rounds: [{ ...session.rounds[0], pick: "claude" }] };
+    const p = props({ session });
+    render(p);
+    const areas = container.querySelectorAll("textarea");
+    act(() => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!;
+      setter.call(areas[areas.length - 1], "Make it cheaper");
+      areas[areas.length - 1].dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    click(button("Only Claude"));
+    expect(p.onContinueOnly).toHaveBeenCalledWith("claude", "Make it cheaper");
+    expect(container.textContent).toContain("the others get the Claude answer you picked");
+  });
+
+  it("shows earlier rounds read-only", () => {
+    let session = withAnswers({ chatgpt: { markdown: "Round one answer" }, claude: { markdown: "B" } });
+    session = addRound({ ...session, rounds: [{ ...session.rounds[0], pick: "chatgpt" }] }, "Next", ["chatgpt", "claude"]);
+    render(props({ session, pickCounts: { chatgpt: 2, claude: 1 } }));
+    expect(container.textContent).toContain("Your picks here: ChatGPT 2 · Claude 1");
+    click(button("Round 1"));
+    expect(container.textContent).toContain("Round one answer");
+    expect(container.querySelector(".aiw-cmp-continue")).toBeNull();
+    expect(Array.from(container.querySelectorAll("button")).some((b) => b.textContent === "Pick this answer" && !b.disabled)).toBe(false);
+  });
+});
+
+describe("Compare: an answer still finishing in a hidden tab", () => {
+  it("can't be picked until its chat has finished it", () => {
+    const p = props({ session: withAnswers({ gemini: { markdown: "The train from to", unsettled: true } }) });
+    render(p);
+    expect(container.textContent).toContain("Gemini may still be finishing this answer");
+    expect(Array.from(container.querySelectorAll("button")).some((b) => b.textContent === "Pick this answer")).toBe(false);
+    click(button("Open chat to finish"));
+    expect(p.onOpenChat).toHaveBeenCalledWith("gemini");
   });
 });

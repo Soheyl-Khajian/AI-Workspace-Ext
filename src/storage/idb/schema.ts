@@ -6,7 +6,7 @@
 // Database identity
 //
 export const DB_NAME = "aiw_db";
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 //
 // Object store names
@@ -14,6 +14,8 @@ export const DB_VERSION = 2;
 //
 export const STORE_PROJECTS = "projects";
 export const STORE_ITEMS = "items";
+/** v3 (v0.14): Compare sessions (models/compare.ts). */
+export const STORE_COMPARE = "compareSessions";
 
 //
 // Primary key paths (keyPath) for object stores
@@ -28,6 +30,7 @@ export const KEY_ITEMS = "id";
 //
 export const IDX_ITEMS_BY_PROJECT = "by_projectId";
 export const IDX_ITEMS_BY_TYPE = "by_type";
+export const IDX_COMPARE_BY_PROJECT = "by_projectId";
 
 //
 // Schema specification types
@@ -86,6 +89,13 @@ export const IDB_SCHEMA: SchemaSpec = {
           options: { unique: false },
         },
       ],
+    },
+    {
+      // v3 (v0.14): one record per Compare session. Added by the
+      // additive reconcile pass; nothing existing is touched.
+      name: STORE_COMPARE,
+      keyPath: "id",
+      indexes: [{ name: IDX_COMPARE_BY_PROJECT, keyPath: "projectId", options: { unique: false } }],
     },
   ],
 };

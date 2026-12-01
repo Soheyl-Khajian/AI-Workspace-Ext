@@ -179,6 +179,15 @@ export type CompareRunMessage = {
   job: CompareJob;
 };
 
+/**
+ * Compare tab -> a chat tab (D24, "Continue with only …"): put this in
+ * the prompt box, replacing what's there. NEVER sends.
+ */
+export type CompareInsertMessage = {
+  type: "COMPARE_INSERT";
+  text: string;
+};
+
 /** Chat tab -> Compare tab: how this site's answer is going. */
 export type CompareProgressMessage = {
   type: "COMPARE_PROGRESS";
@@ -192,6 +201,12 @@ export type CompareProgressMessage = {
   problem?: CompareProblem;
   /** Was the chat tab hidden when this was sent? (measures throttling) */
   hidden: boolean;
+  /**
+   * "done", but the site still marks the reply as being written: only
+   * seen in hidden tabs (Gemini finishes rendering when shown, live Dec
+   * 2026). The text may still change; opening the chat settles it.
+   */
+  unsettled?: boolean;
   /** Development builds only: what the tab saw, for the test bench. */
   debug?: string;
 };
@@ -217,6 +232,17 @@ export type DevReloadMessage = {
   type: "DEV_RELOAD";
 };
 
+/**
+ * DEVELOPMENT BUILDS ONLY (test bench): drive an open Compare tab from
+ * a chat tab, since Claude in Chrome can't click in extension pages.
+ */
+export type DevCompareActionMessage = {
+  type: "DEV_COMPARE_ACTION";
+  action: "pick" | "again" | "only" | "retry";
+  site?: SiteId;
+  prompt?: string;
+};
+
 export type AiwMessage =
   | CaptureSelectionMessage
   | CaptureLinkMessage
@@ -230,5 +256,7 @@ export type AiwMessage =
   | DevReloadMessage
   | CompareTakeJobMessage
   | CompareRunMessage
+  | CompareInsertMessage
   | CompareProgressMessage
-  | OpenCompareMessage;
+  | OpenCompareMessage
+  | DevCompareActionMessage;

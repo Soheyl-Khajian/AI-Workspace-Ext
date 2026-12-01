@@ -20,14 +20,23 @@
 import { createRoot } from "react-dom/client";
 import { createElement } from "react";
 import type { AiwMessage, CompareJob } from "../background/messages";
-import type { SiteId } from "../models/site";
-import { listItemsByProject, listProjects } from "../storage/index";
+import { SITE_LABELS, type SiteId } from "../models/site";
+import {
+  createItem,
+  getOrCreateProjectByName,
+  listCompareSessions,
+  listItemsByProject,
+  listProjects,
+  saveCompareSession,
+} from "../storage/index";
+import { INBOX_PROJECT_NAME } from "../storage/mergePlan";
+import { titleFrom } from "../sites/text";
 import { buildPack, estimateTokens } from "../ui/features/pack/buildPack";
 import { parseSettings } from "../ui/features/settings/settings";
 import { loadUiFont, UI_FONT_PATH } from "../content/loadFont";
 import { createCompareController } from "./compareController";
 import { ComparePage, type PackInfo } from "./ComparePage";
-import type { CompareSession } from "./compareSession";
+import { pickCounts, storeSignature, toStored, type CompareSession } from "./compareSession";
 import { COMPARE_PROMPT_KEY, COMPARE_SEND_OK_KEY as SEND_OK_KEY, DEV_COMPARE_MIRROR_KEY } from "./compareKeys";
 
 const CURRENT_PROJECT_KEY = "aiw_current_project";
@@ -67,6 +76,44 @@ async function main(): Promise<void> {
   const { name: projectName, pack } = await loadPack(projectId).catch(() => ({ name: null, pack: null }));
   const self = await chrome.tabs.getCurrent();
   let opened = 0;
+  // Your picks in this project so far (the start of the leaderboard).
+  const picks = pickCounts(projectId ? await listCompareSessions(projectId).catch(() => []) : []);
+  let notice: string | null = null;
+  let lastSaved = "";
+
+  /** Store the session when something worth keeping changed (not every word). */
+  function persist(session: CompareSession): void {
+    if (!session.rounds.length) return;
+    const signature = storeSignature(session);
+    if (signature === lastSaved) return;
+    lastSaved = signature;
+    void saveCompareSession(toStored(session, Date.now())).catch(() => {
+      lastSaved = ""; // try again on the next change
+    });
+  }
+
+  /** A pick is also an ordinary item in the project (else the Inbox). */
+  async function savePick(session: CompareSession, site: SiteId): Promise<void> {
+    const round = session.rounds[session.rounds.length - 1];
+    const answer = round?.answers[site];
+    if (!round || !answer?.markdown) return;
+    try {
+      const project =
+        (projectId ? (await listProjects()).find((p) => p.id === projectId) : undefined) ??
+        (await getOrCreateProjectByName(INBOX_PROJECT_NAME));
+      await createItem(project.id, "snippet", titleFrom(`${SITE_LABELS[site]}: ${round.prompt}`), answer.markdown, {
+        createdFrom: "message",
+        site,
+        sourceUrl: answer.chatUrl || undefined,
+        sourceTitle: `Compare: ${titleFrom(round.prompt)}`,
+      });
+      picks[site] = (picks[site] ?? 0) + 1;
+      notice = `Saved ${SITE_LABELS[site]}'s answer to ${project.name}`;
+    } catch {
+      notice = "Couldn't save the answer. Your pick is still recorded here.";
+    }
+    render(controller.session());
+  }
 
   const controller = createCompareController(
     {
@@ -82,6 +129,10 @@ async function main(): Promise<void> {
       sendToTab: async (tabId, job: CompareJob) => {
         await chrome.tabs.sendMessage(tabId, { type: "COMPARE_RUN", job } satisfies AiwMessage);
       },
+      insertInTab: (tabId, text) =>
+        chrome.tabs.sendMessage(tabId, { type: "COMPARE_INSERT", text } satisfies AiwMessage) as Promise<
+          string | undefined
+        >,
       focusTab: (tabId) => {
         void chrome.tabs.update(tabId, { active: true });
       },
@@ -90,7 +141,10 @@ async function main(): Promise<void> {
       },
       newId: () => crypto.randomUUID(),
       now: Date.now,
-      onChange: (session) => render(session),
+      onChange: (session) => {
+        persist(session);
+        render(session);
+      },
     },
     projectId,
   );
@@ -104,6 +158,21 @@ async function main(): Promise<void> {
       return undefined;
     }
     if (message.type === "COMPARE_PROGRESS") controller.progress(message);
+    // Development builds only: the test bench drives this tab.
+    if (__AIW_DEV__ && message.type === "DEV_COMPARE_ACTION") {
+      const session = controller.session();
+      const round = session.rounds[session.rounds.length - 1];
+      if (message.action === "pick" && message.site) {
+        controller.pick(message.site);
+        void savePick(controller.session(), message.site);
+      } else if (message.action === "again" && message.prompt && round) {
+        void controller.ask(message.prompt, round.sites);
+      } else if (message.action === "only" && message.prompt && round?.pick) {
+        void controller.continueOnly(round.pick, message.prompt);
+      } else if (message.action === "retry" && message.site) {
+        void controller.retry(message.site);
+      }
+    }
     return undefined;
   });
   chrome.tabs.onRemoved.addListener((tabId) => controller.tabClosed(tabId));
@@ -127,7 +196,20 @@ async function main(): Promise<void> {
           void controller.ask(prompt, sites, includePack ? pack?.text : undefined);
         },
         onRetry: (site: SiteId) => void controller.retry(site),
-        onPick: (site: SiteId) => controller.pick(site),
+        onPick: (site: SiteId) => {
+          controller.pick(site);
+          void savePick(controller.session(), site);
+        },
+        onContinueOnly: (site: SiteId, prompt: string) => {
+          void controller.continueOnly(site, prompt).then((ok) => {
+            notice = ok
+              ? `Your prompt is in ${SITE_LABELS[site]}'s box: continue there.`
+              : `${SITE_LABELS[site]}'s chat is closed. Ask all again, or open it from your history.`;
+            render(controller.session());
+          });
+        },
+        notice,
+        pickCounts: picks,
         onOpenChat: (site: SiteId) => controller.openChat(site),
         onCloseChats: () => {
           controller.closeChats();

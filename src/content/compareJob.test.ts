@@ -119,8 +119,28 @@ describe("runCompareJob", () => {
         script: (t) => ({ text: t < 20_000 ? "First part" : "First part, then more", streaming: t < 25_000 }),
       });
       await runCompareJob(JOB, site.deps);
-      const dones = site.posts.filter((p) => p.status === "done").map((p) => p.markdown);
-      expect(dones).toEqual(["First part", "First part, then more"]);
+      const dones = site.posts.filter((p) => p.status === "done");
+      expect([...new Set(dones.map((p) => p.markdown))]).toEqual(["First part", "First part, then more"]);
+      // Done while the site still said "writing": unsettled, until it stopped.
+      expect(dones[0].unsettled).toBe(true);
+      expect(dones[dones.length - 1].unsettled).toBeUndefined();
+    } finally {
+      delete (document as unknown as Record<string, unknown>).visibilityState;
+    }
+  });
+
+  it("stops following late text as soon as a newer job is waiting", async () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    try {
+      const site = fakeSite({ script: () => ({ text: "Done text", streaming: true }) });
+      let newer = false;
+      const started = Date.now();
+      const run = runCompareJob(JOB, { ...site.deps, superseded: () => newer });
+      newer = true;
+      expect(await run).toBe("done");
+      // Without `superseded` it would follow for afterDoneMs (60 s of virtual time).
+      expect(site.times[site.times.length - 1]).toBeLessThan(15_000);
+      expect(Date.now() - started).toBeLessThan(1000);
     } finally {
       delete (document as unknown as Record<string, unknown>).visibilityState;
     }

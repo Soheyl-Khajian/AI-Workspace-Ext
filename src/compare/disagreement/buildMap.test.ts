@@ -42,6 +42,17 @@ describe("claims", () => {
     expect(claims.some((c) => c.kind === "name" && c.value === "belém")).toBe(true);
   });
 
+  it("reads temperatures", () => {
+    const map = buildMap({
+      chatgpt: "September is best, with an average high of 25°C.",
+      claude: "Visit in September: average highs around 24 °C.",
+      gemini: "September, when the average temperature is 21 degrees Celsius.",
+    });
+    const temp = [...map.agree, ...map.differ].find((r) => r.claims.chatgpt?.unit === "°C");
+    expect(temp?.claims.claude?.value).toBe(24);
+    expect(map.differ.some((r) => r.claims.gemini?.value === 21)).toBe(true);
+  });
+
   it("gives each fact in a sentence its own nearby words", () => {
     const [hotel, food] = extractClaims("Hotel about €95 per night, food around €60 per day.");
     // "hotel", "stay", "room"… are one topic: lodging.

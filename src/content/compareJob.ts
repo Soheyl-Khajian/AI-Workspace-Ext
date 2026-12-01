@@ -52,8 +52,10 @@ export type CompareTimings = {
    * when the tab is shown (live, Dec 2026).
    */
   hiddenDoneMs: number;
-  /** After "done", keep watching this long for text that still arrives. */
+  /** After a settled "done", keep watching this long for late text. */
   afterDoneMs: number;
+  /** After an UNSETTLED "done" (hidden tab), keep watching this long. */
+  unsettledFollowMs: number;
   /** No reply at all this long after sending = a problem. */
   noReplyMs: number;
   /** A reply that stops growing this long, still "streaming" = stalled. */
@@ -68,6 +70,7 @@ export const COMPARE_TIMINGS: CompareTimings = {
   doneStableMs: 1_500,
   hiddenDoneMs: 10_000,
   afterDoneMs: 60_000,
+  unsettledFollowMs: 30 * 60_000,
   noReplyMs: 90_000,
   stalledMs: 60_000,
 };
@@ -79,6 +82,8 @@ export type CompareJobDeps = {
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
   timings?: Partial<CompareTimings>;
+  /** True once a newer job is waiting: stop following late text. */
+  superseded?: () => boolean;
 };
 
 /** A page that is not a usable chat, judged from what any site shows. */
@@ -101,8 +106,9 @@ export async function runCompareJob(job: CompareJob, deps: CompareJobDeps): Prom
   const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)));
   const { adapter } = deps;
 
-  const report = (status: CompareStatus, markdown = "", problem?: CompareProblem) =>
+  const report = (status: CompareStatus, markdown = "", problem?: CompareProblem, unsettled = false) =>
     deps.post({
+      ...(unsettled ? { unsettled: true } : {}),
       type: "COMPARE_PROGRESS",
       sessionId: job.sessionId,
       round: job.round,
@@ -121,7 +127,12 @@ export async function runCompareJob(job: CompareJob, deps: CompareJobDeps): Prom
     if (!__AIW_DEV__) return undefined;
     const box = adapter.composer();
     const text = box?.textContent ?? "";
+    const all = adapter.listMessages();
     return JSON.stringify({
+      users: all.filter((m) => m.role === "user").length,
+      assistants: all.filter((m) => m.role === "assistant").length,
+      lastStreaming: all[all.length - 1]?.isStreaming ?? null,
+      visibility: doc.visibilityState,
       box: !!box,
       boxChars: text.length,
       boxStart: text.slice(0, 30),
@@ -174,8 +185,17 @@ export async function runCompareJob(job: CompareJob, deps: CompareJobDeps): Prom
   let last = "";
   let changedAt = now();
   report("writing");
+  let beatAt = now();
   for (;;) {
     await sleep(t.watchEveryMs);
+    if (__AIW_DEV__ && now() - beatAt >= 10_000) {
+      beatAt = now();
+      deps.post({
+        type: "COMPARE_PROGRESS", sessionId: job.sessionId, round: job.round, site: job.site,
+        status: "writing", markdown: last, chatUrl: doc.location?.href ?? "",
+        hidden: doc.visibilityState === "hidden", debug: devDebug(),
+      });
+    }
     const list = assistants(adapter);
     const reply = list.length > before ? list[list.length - 1] : null;
     const markdown = reply?.toMarkdown().trim() ?? "";
@@ -193,19 +213,25 @@ export async function runCompareJob(job: CompareJob, deps: CompareJobDeps): Prom
       reply &&
       ((!reply.isStreaming && quietFor >= t.doneStableMs) || (hidden && quietFor >= t.hiddenDoneMs))
     ) {
-      report("done", markdown);
-      // A site that was still writing after all (a long pause) sends
-      // more: follow it a while, reporting it as done with the new text.
-      const until = now() + t.afterDoneMs;
-      while (now() < until) {
+      // The site may still say it's writing (a hidden tab): unsettled.
+      let unsettled = reply.isStreaming;
+      report("done", markdown, undefined, unsettled);
+      // Follow it: a site that was still writing after all (a long
+      // pause), or that finishes rendering once its tab is shown, sends
+      // more. An unsettled answer is followed until the site settles.
+      const until = now() + (unsettled ? t.unsettledFollowMs : t.afterDoneMs);
+      while (now() < until && !deps.superseded?.()) {
         await sleep(t.watchEveryMs);
         const later = assistants(adapter);
-        const text = later.length > before ? (later[later.length - 1].toMarkdown().trim()) : "";
-        if (text && text !== last) {
-          last = text;
-          report("done", text);
+        const latest = later.length > before ? later[later.length - 1] : null;
+        const text = latest?.toMarkdown().trim() ?? "";
+        const settledNow = unsettled && latest !== null && !latest.isStreaming;
+        if ((text && text !== last) || settledNow) {
+          last = text || last;
+          if (settledNow) unsettled = false;
+          report("done", last, undefined, unsettled);
         }
-        if (!later[later.length - 1]?.isStreaming && doc.visibilityState !== "hidden") break;
+        if (latest && !latest.isStreaming && doc.visibilityState !== "hidden") break;
       }
       return "done";
     }
@@ -222,14 +248,27 @@ export async function runCompareJob(job: CompareJob, deps: CompareJobDeps): Prom
 export function initCompareJobs(adapter: SiteAdapter | null): void {
   if (!adapter || typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return;
   let queue: Promise<unknown> = Promise.resolve();
+  let waiting = 0;
   const post = (progress: CompareProgressMessage) =>
     void chrome.runtime.sendMessage(progress).catch(() => undefined);
   const run = (job: CompareJob) => {
-    queue = queue.then(() => runCompareJob(job, { adapter, post })).catch(() => undefined);
+    waiting += 1;
+    queue = queue
+      .then(() => {
+        waiting -= 1;
+        // A newer job ends the previous one's after-done watching.
+        return runCompareJob(job, { adapter, post, superseded: () => waiting > 0 });
+      })
+      .catch(() => undefined);
   };
 
-  chrome.runtime.onMessage.addListener((message: AiwMessage) => {
+  chrome.runtime.onMessage.addListener((message: AiwMessage, _sender, sendResponse) => {
     if (message.type === "COMPARE_RUN") run(message.job);
+    // D24: continuing with one AI only puts the prompt in; never sends.
+    if (message.type === "COMPARE_INSERT") {
+      void adapter.insertIntoComposer(message.text, "replace").then(sendResponse, () => sendResponse("failed"));
+      return true;
+    }
     return undefined;
   });
 
