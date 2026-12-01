@@ -8,6 +8,39 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-01
+
+### Added
+
+- **Compare: ask ChatGPT, Claude and Gemini at once.** "Ask all three"
+  (orb menu, or **Alt+Shift+C** to take what's in the prompt box) opens
+  a Compare tab. Choose the sites and whether to include the current
+  project's context, and click **Ask all three**: each site gets a new
+  chat in your own account, in a background tab, with your prompt sent
+  for you (explained the first time). The answers stream in side by
+  side, each with its status; a problem (not logged in, no Send
+  button, no answer…) is explained in its column, with **Retry** in a
+  new chat.
+- **The disagreement map.** Once two answers are done, a strip shows
+  how many points they agree on, differ on, or only one of them said,
+  and the top differences side by side ("Hotel per night: €120 · €130 ·
+  €140"); the answers are underlined in the same colours. **All
+  differences** lists every point. It's worked out on your computer
+  from the answers' amounts, numbers, years and names (no AI call),
+  and says so when there is little to compare.
+- **Pick the best answer.** It's saved to the current project (or the
+  Inbox) as an item with a link to its chat; the header counts your
+  picks per AI in this project.
+- **Continue.** Ask all three again (the ones you didn't pick get your
+  pick as context first), or continue with only the AI you picked: its
+  chat opens with your prompt in the box, not sent. Earlier rounds stay
+  viewable.
+
+### Changed
+
+- The extension database is version 3: a new store keeps Compare
+  sessions. Nothing existing changes.
+
 ### Fixed
 - Inserting into a prompt box that already has text now starts on a new paragraph, after a blank line. Before, the text was glued to the end of your draft ("…draftHere is context…") on all three sites.
 - A toast no longer covers the window: when the window is under its usual spot, it moves to the window's left (or above or below it).

@@ -144,6 +144,16 @@ Import and restore must first `await beforeImport()`, which takes an emergency s
 - **Switching:** `items/ProjectSwitcher.tsx` sits in the window header (`FloatingPanelShell`'s `leading` slot; the title stays as the accessible heading). The hover Save button's ▾ (`saveOverlay` deps `targets` / `onChooseTarget`) makes the picked project current, then saves. Both go through `projectsController` (`selectProject` / `restoreProject`).
 - **Current project:** stored as `aiw_current_project` in `chrome.storage.local`. `floatingController` restores it after projects load (`projectsController.restoreProject`, which doesn't open the window), persists it from `renderUi` when the selection changes, and follows other tabs through `chrome.storage.onChanged`.
 
+### Compare (v0.14, `docs/design/v0.14-compare.md`)
+
+- **The Compare tab is an extension page** (`dist/compare/compare.html`, entry `src/compare/main.tsx`, D23): it stays alive while answers stream, opens one chat tab per site **in the background** (`chrome.tabs.create({ active: false })`, next to itself), and talks to them directly. The service worker only opens it (`OPEN_COMPARE`, prompt handed over in `chrome.storage.session`, never the URL).
+- **Messages:** a chat tab asks once on load (`COMPARE_TAKE_JOB`; only the Compare tab that opened it answers, and each job is handed out once); later rounds go to the same tab (`COMPARE_RUN`); progress comes back as `COMPARE_PROGRESS`; `COMPARE_INSERT` puts text in without sending ("Only <AI>", D24).
+- **The chat-tab side** is `content/compareJob.ts`: wait for the prompt box, settle, insert in **replace** mode (retried: replace can't duplicate), `adapter.send()` **once** (verified, never retried, D16), then follow the reply. Hidden tabs (live, Dec 2026): Chrome runs their timers about once a second, Gemini applies a paste late and keeps its "writing" marker until shown. So: a longer insert check when hidden, a reply unchanged for 10 s in a hidden tab is **done but unsettled** (followed until the site settles; can't be picked until then; "Open chat to finish"), and a newer job ends the previous job's after-done watching.
+- **`send()`** is a per-site `sendButton` selector list in each `selectors.ts` (the only thing in the extension that presses Send).
+- **Pure parts:** `compareSession.ts` (session model, `roundText` for D25: the others get the pick as context), `compareController.ts` (tabs, jobs, retry in a NEW chat, continue), `disagreement/` (claims → best-first alignment → agree / differ / only one, no AI call). Views: `ComparePage.tsx`, `DisagreementViews.tsx`, `MarkdownView.tsx` (React elements only, never `innerHTML`: answers are untrusted).
+- **Storage:** DB v3 adds the `compareSessions` store; `saveCompareSession` / `listCompareSessions` (saved only when an answer finishes or a pick changes). A pick is also an ordinary item (current project, else Inbox). Sessions are **not in backups yet** (v0.19, with the leaderboard).
+- **Test bench (dev builds only, `content/devCompareHook.ts`):** Claude in Chrome can't open extension pages, so **Alt+Shift+K** in a chat tab starts Compare with the prompt box's text and asks at once (`@gemini,claude …` limits the sites; `!pick claude`, `!again …`, `!only …`, `!retry gemini` drive the open session), and every tab mirrors a summary of the session in `<html data-aiw-dev-compare>`. Compiled out of releases, like Alt+Shift+R and Alt+Shift+A.
+
 ### Styles and performance
 
 Our UI floats over pages that change constantly. Many users run Chrome with **software-only compositing** (VMs, older laptops, blocklisted GPUs); the owner measured the extension as sluggish there until v0.10.2. The rules (roadmap D9):
@@ -153,6 +163,7 @@ Our UI floats over pages that change constantly. Many users run Chrome with **so
 - **Reduced motion is respected** (rule at the end of `floatingShell.css`).
 - `src/ui/styles/styles.test.ts` enforces the first two. It reads the CSS from disk (types in `src/test/node-fs.d.ts`), because Vitest gives tests CSS imports as empty strings.
 - `build.mjs` always defines `process.env.NODE_ENV` as `"production"`, so React's dev build is never shipped.
+- The Compare tab's styles are `src/ui/styles/compare/compare.css` (so `styles.test.ts` guards them too); site and map colours are tokens in `root.css`.
 - **Brand identity:** the window and menus are neutral (v0.13); what marks them as ours is the orb, the brand-blue Save button and toast bar, and one accent primary action per view. The hover Save button sits **beneath** the window (z-index), so it never draws over it.
 
 ## Conventions

@@ -4,7 +4,7 @@
 > ChatGPT, Claude and Gemini — organize captured information into projects and
 > items without leaving the chat, and take it with you between assistants.
 
-**Status:** `v0.12.1` · source-available (all rights reserved — see [License](#license))
+**Status:** `v0.14.0` · source-available (all rights reserved — see [License](#license))
 
 AI Workspace injects a lightweight floating UI onto `chatgpt.com`, `claude.ai`
 and `gemini.google.com` where you can keep project notes and snippets right next
@@ -49,9 +49,17 @@ machine.
   when it's large), then **inserts it into the chat**, copies it, or opens a
   **new chat on ChatGPT, Claude or Gemini** with the pack already in the prompt
   box. Nothing is ever sent for you.
+- **Compare: ask all three at once** — **Ask all three** (orb menu, or
+  **Alt+Shift+C** with your question in the prompt box) opens a Compare tab:
+  your prompt goes to ChatGPT, Claude and Gemini in new chats in your own
+  accounts, and the answers stream in side by side. A **disagreement map**
+  shows where they agree, where they differ (amounts, numbers, years, names)
+  and what only one of them said. **Pick** the best answer to save it to your
+  project, then ask all three again (the others get your pick as context) or
+  carry on with just that one.
 - **Keyboard shortcuts** — **Alt+Shift+O** opens or closes the window,
   **Alt+Shift+S** saves the selected text, **Alt+Shift+L** puts the current
-  project's pack in the chat. Change them at `chrome://extensions/shortcuts`.
+  project's pack in the chat, **Alt+Shift+C** asks all three. Change them at `chrome://extensions/shortcuts`.
   Escape closes a menu, then the window.
 - **Search with filters** — by site (or "not from a chat") and by item type;
   pick a filter to browse without typing.
@@ -75,8 +83,14 @@ machine.
 
 All data is stored locally in the **extension's own IndexedDB** (since v0.9),
 shared by every supported site. There is no backend, no telemetry, and no
-external network calls — nothing ever leaves your browser. Since your only copy
-is local, use **Export** to keep backups.
+external network calls of its own. Since your only copy is local, use
+**Export** to keep backups.
+
+**What is ever sent:** only Compare's **Ask all three** sends anything, and
+only when you click it: your prompt (and your project's context, if you tick
+it) goes to the chat sites you chose, in new chats in your own accounts,
+exactly as if you had typed it there. Nothing else in the extension presses
+Send.
 
 > **Uninstalling the extension erases your workspace** (and its automatic
 > snapshots), because the data belongs to the extension. Export a backup first.
