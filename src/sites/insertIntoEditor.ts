@@ -116,7 +116,9 @@ async function landed(
 }
 
 /**
- * "append" (default) adds at the end of what's there. "replace"
+ * "append" (default) adds at the end of what's there, after a blank
+ * line when the box already has text (smoke test 2026-12-01: without
+ * it the text started on the draft's own line on every site). "replace"
  * (v0.13) selects everything first, so the same paste replaces it:
  * the editor treats it as an ordinary paste over a selection, so
  * Ctrl+Z in the box brings the old text back.
@@ -132,17 +134,20 @@ export async function insertIntoEditor(
   const before = normalize(editor.textContent ?? "");
   const replacing = mode === "replace";
   const place = replacing ? selectAll : placeCaretAtEnd;
+  // Appending to a draft: start on a new paragraph. Whitespace is
+  // ignored by `landed`, so verification is unchanged.
+  const payload = !replacing && before !== "" ? `\n\n${text}` : text;
 
   place(editor);
   if (replacing) await selectionSettled(editor.ownerDocument);
 
-  const paste = makePasteEvent(text);
+  const paste = makePasteEvent(payload);
   editor.dispatchEvent(paste);
   if (await landed(editor, before, text, replacing)) return true;
   if (paste.defaultPrevented) return false;
 
   place(editor);
   if (replacing) await selectionSettled(editor.ownerDocument);
-  editor.ownerDocument.execCommand("insertText", false, text);
+  editor.ownerDocument.execCommand("insertText", false, payload);
   return landed(editor, before, text, replacing);
 }

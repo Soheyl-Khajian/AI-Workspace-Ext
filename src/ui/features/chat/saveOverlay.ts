@@ -36,6 +36,7 @@
 import type { EventBinding } from "../../core/eventBindings";
 import { asListener } from "../../core/eventBindings";
 import type { ChatCodeBlock, ChatMessage, SiteAdapter } from "../../../sites/types";
+import { createIconElement } from "../../shared/icons";
 
 const HIDE_DELAY_MS = 350;
 const STREAMING_RECHECK_MS = 500;
@@ -219,7 +220,7 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
   button.hidden = true;
   deps.rootEl.append(button);
 
-  // v0.13: "▾" beside the pill: save into another project in one go.
+  // v0.13: a chevron beside the pill: save into another project in one go.
   const hasPicker = deps.targets !== undefined && deps.onChooseTarget !== undefined;
   const doc = deps.rootEl.ownerDocument;
   const more = doc.createElement("button");
@@ -227,7 +228,8 @@ export function createSaveOverlay(deps: SaveOverlayDependencies): {
   more.className = "aiw-save-overlay aiw-save-overlay-more";
   more.setAttribute("aria-label", "Save to another project");
   more.title = "Save to another project";
-  more.textContent = "▾";
+  // Our line icon, not a text glyph (icon rule, v0.13).
+  more.append(createIconElement("chevronDown", 14));
   more.hidden = true;
   const picker = doc.createElement("div");
   picker.className = "aiw-save-picker";

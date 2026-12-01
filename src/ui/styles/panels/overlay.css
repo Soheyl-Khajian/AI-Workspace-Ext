@@ -132,9 +132,11 @@
   font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-/* v0.13: "▾" beside the pill, and the project picker under it. */
+/* v0.13: the chevron beside the pill, and the project picker under it. */
 .aiw-save-overlay-more {
-  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  padding: 5px 6px;
   border-left-color: color-mix(in srgb, var(--aiw-on-accent) 35%, var(--aiw-accent));
 }
 
