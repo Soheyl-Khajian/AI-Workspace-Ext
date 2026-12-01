@@ -143,9 +143,13 @@ describe("insertIntoEditor", () => {
     // Like the browser: selectionchange arrives a moment later.
     const selection = document.getSelection()!;
     const addRange = selection.addRange.bind(selection);
-    vi.spyOn(selection, "addRange").mockImplementation((range: Range) => {
+    // Timers are tracked and the spy restored at the end: left behind,
+    // later tests kept scheduling these, and one could fire after jsdom
+    // was torn down ("document is not defined", flaky in CI).
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const spy = vi.spyOn(selection, "addRange").mockImplementation((range: Range) => {
       addRange(range);
-      setTimeout(() => document.dispatchEvent(new Event("selectionchange")), 10);
+      timers.push(setTimeout(() => document.dispatchEvent(new Event("selectionchange")), 10));
     });
     editor.addEventListener("paste", (event) => {
       event.preventDefault();
@@ -157,8 +161,13 @@ describe("insertIntoEditor", () => {
       range.deleteContents();
       range.insertNode(document.createTextNode(pastedText(event)));
     });
-    expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(true);
-    expect(editor.textContent).toBe("The pack");
-    document.removeEventListener("selectionchange", onChange);
+    try {
+      expect(await insertIntoEditor(editor, "The pack", "replace")).toBe(true);
+      expect(editor.textContent).toBe("The pack");
+    } finally {
+      timers.forEach(clearTimeout);
+      spy.mockRestore();
+      document.removeEventListener("selectionchange", onChange);
+    }
   });
 });
