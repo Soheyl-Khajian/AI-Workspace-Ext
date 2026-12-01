@@ -69,7 +69,8 @@ describe("insertIntoEditor", () => {
     });
 
     expect(await insertIntoEditor(editor, "Typed text")).toBe(true);
-    expect(execCommand).toHaveBeenCalledWith("insertText", false, "Typed text");
+    // The box already held "Existing": appended on a new paragraph.
+    expect(execCommand).toHaveBeenCalledWith("insertText", false, "\n\nTyped text");
   });
 
   it("never inserts twice when the paste was handled but nothing appeared", async () => {
@@ -108,10 +109,12 @@ describe("insertIntoEditor", () => {
     expect(editor.textContent).toBe("The pack");
   });
 
-  it("append still adds after what's there", async () => {
+  it("append adds after what's there, on a new paragraph", async () => {
     pasteOverSelection();
     expect(await insertIntoEditor(editor, "The pack")).toBe(true);
-    expect(editor.textContent).toBe("ExistingThe pack");
+    // Smoke test on all three sites: without the blank line the text
+    // started on the draft's own line ("ExistingThe pack").
+    expect(editor.textContent).toBe("Existing\n\nThe pack");
   });
 
   it("a replace that leaves the old text in place is not success", async () => {

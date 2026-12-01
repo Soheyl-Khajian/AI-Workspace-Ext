@@ -8,6 +8,11 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- Inserting into a prompt box that already has text now starts on a new paragraph, after a blank line. Before, the text was glued to the end of your draft ("…draftHere is context…") on all three sites.
+- A toast no longer covers the window: when the window is under its usual spot, it moves to the window's left (or above or below it).
+- The ▾ on the hover Save button is now one of our line icons instead of a text character.
+
 ## [0.13.0] - 2026-11-30
 
 ### Added

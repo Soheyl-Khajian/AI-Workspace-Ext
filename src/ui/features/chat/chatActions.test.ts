@@ -153,7 +153,7 @@ describe("insertIntoChat", () => {
     });
     toasts.length = 0;
     expect(await insertIntoChat(adapter, "Pack")).toBe("inserted");
-    expect(composer.textContent).toBe("half-written questionPack");
+    expect(composer.textContent).toBe("half-written question\n\nPack");
     expect(toasts.at(-1)?.message).toBe("Added to your message");
     expect(toasts.at(-1)?.action?.label).toBe("Replace instead");
 
