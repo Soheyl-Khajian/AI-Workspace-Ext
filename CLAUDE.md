@@ -98,7 +98,7 @@ Everything that reads or touches a chat page goes through a **`SiteAdapter`** (`
   - `adapterHealth.ts` provides the orb's degraded dot.
   - `devAdapterCheck.ts` is the Alt+Shift+A report, compiled in only when `__AIW_DEV__` is true.
 - **Getting chat actions to panels:** panels receive them as a `ChatBridge` prop from `floatingController`. They never import the chat feature.
-- **Live verification:** logged-out Gemini is reachable from headless Chrome (CDP `Extensions.loadUnpacked`), but it allows only one prompt per session and shows a cookie dialog in EU profiles. ChatGPT and Claude show headless Chrome a Cloudflare check, so they need the owner's manual test.
+- **Live verification (test bench, roadmap B0):** `scripts/test-browser.sh` opens Chrome with a separate test profile (`~/.aiw-test-profile`, outside the repo) that the owner has logged into all three sites, with Claude in Chrome installed and our unpacked extension loaded. Claude drives it through Claude in Chrome (Claude Code started with `--chrome`); a CDP-driven Chrome is stopped by Cloudflare on ChatGPT and Claude, even headed and logged in, so don't use CDP there. After a development build, **Alt+Shift+R** on a supported site reloads the extension and the page (dev builds only, `content/devReload.ts`). Results are read on screen only (D7); test prompts are short ones Claude writes, never the owner's chats.
 
 ### Context pack (v0.11)
 

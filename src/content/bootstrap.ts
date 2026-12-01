@@ -28,6 +28,7 @@ import { adapterForPage } from "../sites/registry";
 import { SHORTCUT_EVENT, WORKSPACE_CHANGED_EVENT } from "../ui/core/workspaceEvents";
 import { showToast } from "../ui/shared/showToast";
 import { startFloatingUi } from "../ui/core/mountManager";
+import { installDevReload } from "./devReload";
 
 // Dev-only: auto-seed sample data on first run. OFF by default.
 // ------------------------------------------------------------
@@ -162,6 +163,16 @@ async function bootstrap(): Promise<void> {
   // Step 3b: if this tab was opened by "New chat in …" (v0.11), put the
   // waiting context pack in the prompt box. Never throws; never sends.
   void receivePendingPack(adapterForPage());
+
+  // Development builds only (compiled out of releases): Alt+Shift+R
+  // reloads the extension and this page, for the live test bench.
+  if (__AIW_DEV__) {
+    installDevReload({
+      doc: document,
+      send: (message) => void chrome.runtime.sendMessage(message).catch(() => undefined),
+      reloadPage: () => location.reload(),
+    });
+  }
 
   // Step 4: optional dev initialization (disabled by default — see flag)
   if (ENABLE_DEV_SEED) {

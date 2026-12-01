@@ -266,6 +266,17 @@ chrome.runtime.onMessage.addListener(
 );
 
 // ------------------------------------------------------------
+// DEV-ONLY RELOAD (B0 test bench; content/devReload.ts)
+// ------------------------------------------------------------
+// Release builds define __AIW_DEV__ as false, so this is compiled out.
+if (__AIW_DEV__) {
+  chrome.runtime.onMessage.addListener((message: AiwMessage) => {
+    if (message.type === "DEV_RELOAD") chrome.runtime.reload();
+    return undefined;
+  });
+}
+
+// ------------------------------------------------------------
 // KEYBOARD SHORTCUTS (v0.12; rules in commands.ts)
 // ------------------------------------------------------------
 chrome.commands.onCommand.addListener((command, tab) => {
