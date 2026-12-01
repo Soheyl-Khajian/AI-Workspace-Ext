@@ -37,6 +37,7 @@
 //   -> sendResponse(AutoBackupAck) back to the sender
 // ------------------------------------------------------------
 
+import { COMPARE_PAGE_PATH, COMPARE_PROMPT_KEY } from "../compare/compareKeys";
 import type {
   AiwMessage,
   AutoBackupAck,
@@ -254,6 +255,29 @@ chrome.runtime.onMessage.addListener(
         }))
         .then(sendResponse);
       return true;
+    }
+    if (message.type === "OPEN_COMPARE") {
+      // v0.14 (D23): the Compare tab opens next to the tab that asked,
+      // with its prompt handed over through session storage (never in
+      // the URL). Nothing is sent here: the user asks from that tab.
+      void chrome.storage.session
+        .set({
+          [COMPARE_PROMPT_KEY]: {
+            prompt: message.prompt,
+            devAutostart: __AIW_DEV__ && message.devAutostart === true,
+            devSites: __AIW_DEV__ ? message.devSites : undefined,
+          },
+        })
+        .then(() =>
+          chrome.tabs.create({
+            url: chrome.runtime.getURL(COMPARE_PAGE_PATH),
+            active: true,
+            openerTabId: sender.tab?.id,
+            index: sender.tab ? sender.tab.index + 1 : undefined,
+          }),
+        )
+        .catch(() => undefined);
+      return undefined;
     }
     if (message.type === "TAKE_PENDING_PACK") {
       void takePendingPack(sender.tab?.id, { store: sessionStore, now: Date.now })

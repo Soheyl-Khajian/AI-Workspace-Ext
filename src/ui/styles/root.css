@@ -45,6 +45,16 @@
   --aiw-warning-border: #a87316;
   --aiw-warning-text: #f0b44c;
 
+  /* ---------- COMPARE (v0.14) ---------- */
+  /* One mark per site, the same in both themes. */
+  --aiw-site-chatgpt: #3fb68b;
+  --aiw-site-claude: #e0915a;
+  --aiw-site-gemini: #7ea6f2;
+  /* The disagreement map: agree, differ, only one said. */
+  --aiw-map-agree: #3fb68b;
+  --aiw-map-differ: #e0a13a;
+  --aiw-map-only: #a78bfa;
+
   /* ---------- SURFACES ---------- */
   --aiw-surface-panel: #17191e; /* the window */
   --aiw-surface-float: #1f2228; /* menus, toast, orb actions */

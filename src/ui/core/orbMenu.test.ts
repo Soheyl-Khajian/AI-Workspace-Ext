@@ -29,6 +29,7 @@ describe("orb menu", () => {
     expect(labels()).toEqual([
       "Website redesign",
       "Open workspace",
+      "Ask all three",
       "Search",
       "Insert context pack",
       "Backup and restore",
@@ -49,6 +50,7 @@ describe("orb menu", () => {
     expect(onAction.mock.calls.map((call) => call[0])).toEqual([
       "project",
       "workspace",
+      "compare",
       "search",
       "pack",
       "backup",

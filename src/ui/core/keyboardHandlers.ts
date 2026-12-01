@@ -58,6 +58,8 @@ export type KeyboardDependencies = {
   hasOpenRowMenu: () => boolean;
   closeAllRowMenus: () => void;
   insertLastPack: () => void;
+  /** Alt+Shift+C (v0.14): open Compare with the prompt box's text. */
+  openCompare: () => void;
   /** The view Alt+Shift+O opens when the window hasn't been open yet. */
   defaultPanel: () => OrbPanelId;
 };
@@ -72,6 +74,8 @@ export function createKeyboardHandlers(deps: KeyboardDependencies): EventBinding
       deps.requestRender();
     } else if (command === "insert-pack") {
       deps.insertLastPack();
+    } else if (command === "ask-all") {
+      deps.openCompare();
     }
   }
 

@@ -1,0 +1,396 @@
+/* src/ui/styles/compare/compare.css */
+/* ------------------------------------------------------------
+   THE COMPARE TAB (v0.14, D23)
+------------------------------------------------------------ */
+/*
+  An extension page of its own, so it is laid out as a page: the root
+  (which is a fixed, click-through overlay on the chat sites) becomes a
+  normal full-height document here. Tokens come from root.css; the
+  performance rules (D9) apply as everywhere.
+*/
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+#aiw-floating-root.aiw-compare-page {
+  position: static;
+  pointer-events: auto;
+  z-index: auto;
+  min-height: 100%;
+  background: var(--aiw-surface-panel);
+}
+
+.aiw-cmp {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+}
+
+.aiw-cmp-grow {
+  flex: 1;
+}
+
+.aiw-cmp-muted {
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-sm);
+}
+
+.aiw-cmp-label {
+  color: var(--aiw-text-faint);
+  font-size: var(--aiw-fs-xs);
+  font-weight: 600;
+}
+
+/* ---------- Header ---------- */
+.aiw-cmp-head {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
+  height: 52px;
+  flex-shrink: 0;
+  padding: 0 var(--aiw-space-lg);
+  border-bottom: 1px solid var(--aiw-separator);
+}
+
+.aiw-cmp-title {
+  margin: 0;
+  font-size: var(--aiw-fs-lg);
+  font-weight: 600;
+}
+
+/* ---------- Composer ---------- */
+.aiw-cmp-composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-md);
+  width: min(760px, calc(100% - 32px));
+  margin: 48px auto 0;
+  padding: var(--aiw-space-lg);
+  background: var(--aiw-surface-raised);
+  border: 1px solid var(--aiw-edge);
+  border-radius: var(--aiw-radius-panel);
+  box-shadow: var(--aiw-shadow-panel);
+}
+
+.aiw-cmp-textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 132px;
+  resize: vertical;
+  padding: 10px 12px;
+  background: var(--aiw-surface-control);
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+  color: var(--aiw-text);
+  font: inherit;
+  font-size: var(--aiw-fs-lg);
+  line-height: 1.5;
+}
+
+.aiw-cmp-textarea--short {
+  min-height: 64px;
+}
+
+.aiw-cmp-textarea:focus {
+  outline: none;
+  border-color: var(--aiw-accent);
+  box-shadow: var(--aiw-accent-glow);
+}
+
+.aiw-cmp-sites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--aiw-space-sm);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.aiw-cmp-sites legend {
+  width: 100%;
+  margin-bottom: var(--aiw-space-sm);
+  padding: 0;
+}
+
+.aiw-cmp-site {
+  flex: 1;
+  min-width: 140px;
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--aiw-border-strong);
+  border-radius: var(--aiw-radius-control);
+  cursor: pointer;
+}
+
+.aiw-cmp-site.is-on {
+  border-color: var(--aiw-accent-border);
+  background: var(--aiw-accent-soft);
+}
+
+.aiw-cmp-site input,
+.aiw-cmp-pack input {
+  accent-color: var(--aiw-accent);
+  margin: 0;
+}
+
+.aiw-cmp-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  border-radius: 50%;
+}
+
+.aiw-cmp-dot--chatgpt {
+  background: var(--aiw-site-chatgpt);
+}
+
+.aiw-cmp-dot--claude {
+  background: var(--aiw-site-claude);
+}
+
+.aiw-cmp-dot--gemini {
+  background: var(--aiw-site-gemini);
+}
+
+.aiw-cmp-pack {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--aiw-surface-panel);
+  border: 1px solid var(--aiw-edge);
+  border-radius: var(--aiw-radius-control);
+}
+
+.aiw-cmp-pack > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.aiw-cmp-pack.is-disabled {
+  opacity: 0.6;
+}
+
+.aiw-cmp-composer__footer,
+.aiw-cmp-continue__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-md);
+}
+
+.aiw-cmp-kbd {
+  margin-left: var(--aiw-space-sm);
+  font: inherit;
+  font-size: var(--aiw-fs-xs);
+  opacity: 0.75;
+}
+
+/* The one-time "this presses Send" explanation (D16). */
+.aiw-cmp-explain {
+  flex: 1;
+  padding: var(--aiw-space-md);
+  border: 1px solid var(--aiw-accent-border);
+  border-radius: var(--aiw-radius-control);
+  background: var(--aiw-accent-soft);
+}
+
+.aiw-cmp-explain__title {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+.aiw-cmp-explain__text {
+  margin: 0;
+  color: var(--aiw-text-muted);
+  line-height: 1.5;
+}
+
+.aiw-cmp-explain__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--aiw-space-sm);
+  margin-top: var(--aiw-space-md);
+}
+
+/* ---------- Answer columns ---------- */
+.aiw-cmp-cols {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 0;
+}
+
+.aiw-cmp-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--aiw-separator);
+}
+
+.aiw-cmp-col:last-child {
+  border-right: none;
+}
+
+.aiw-cmp-col.is-picked {
+  background: var(--aiw-accent-soft);
+}
+
+.aiw-cmp-col__head,
+.aiw-cmp-col__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--aiw-space-sm);
+  flex-shrink: 0;
+  padding: 10px var(--aiw-space-lg);
+}
+
+.aiw-cmp-col__head {
+  border-bottom: 1px solid var(--aiw-separator);
+}
+
+.aiw-cmp-col__foot {
+  border-top: 1px solid var(--aiw-separator);
+}
+
+.aiw-cmp-col__name {
+  font-weight: 600;
+}
+
+.aiw-cmp-col__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+}
+
+.aiw-cmp-status {
+  padding: 2px 8px;
+  border-radius: var(--aiw-radius-pill);
+  background: var(--aiw-surface-chip);
+  color: var(--aiw-text-muted);
+  font-size: var(--aiw-fs-xs);
+  font-weight: 600;
+}
+
+.aiw-cmp-status--writing {
+  color: var(--aiw-accent-text);
+}
+
+.aiw-cmp-status--done {
+  color: var(--aiw-map-agree);
+}
+
+.aiw-cmp-status--problem {
+  color: var(--aiw-warning-text);
+}
+
+.aiw-cmp-problem {
+  margin: 0 0 var(--aiw-space-md);
+  padding: 10px 12px;
+  border: 1px solid var(--aiw-warning-border);
+  border-radius: var(--aiw-radius-control);
+  color: var(--aiw-warning-text);
+  line-height: 1.5;
+}
+
+.aiw-cmp-picked {
+  color: var(--aiw-accent-text);
+  font-weight: 600;
+}
+
+/* ---------- Continue ---------- */
+.aiw-cmp-continue {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--aiw-space-sm);
+  padding: var(--aiw-space-md) var(--aiw-space-lg);
+  border-top: 1px solid var(--aiw-separator);
+  background: var(--aiw-surface-raised);
+}
+
+/* ---------- Answers as Markdown ---------- */
+.aiw-md {
+  font-size: var(--aiw-fs-lg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.aiw-md > :first-child {
+  margin-top: 0;
+}
+
+.aiw-md h3,
+.aiw-md h4,
+.aiw-md h5,
+.aiw-md h6 {
+  margin: 1.1em 0 0.4em;
+  font-size: var(--aiw-fs-lg);
+  font-weight: 600;
+}
+
+.aiw-md h3 {
+  font-size: 16px;
+}
+
+.aiw-md p,
+.aiw-md ul,
+.aiw-md ol {
+  margin: 0 0 0.75em;
+}
+
+.aiw-md ul,
+.aiw-md ol {
+  padding-left: 1.4em;
+}
+
+.aiw-md code {
+  padding: 1px 4px;
+  border-radius: var(--aiw-radius-sm);
+  background: var(--aiw-surface-chip);
+  font-family: var(--aiw-font-mono);
+  font-size: 0.9em;
+}
+
+.aiw-md pre {
+  margin: 0 0 0.75em;
+  padding: 10px 12px;
+  overflow-x: auto;
+  border-radius: var(--aiw-radius-control);
+  background: var(--aiw-surface-control);
+}
+
+.aiw-md pre code {
+  padding: 0;
+  background: none;
+}
+
+.aiw-md__table {
+  overflow-x: auto;
+  margin: 0 0 0.75em;
+}
+
+.aiw-md table {
+  border-collapse: collapse;
+  font-size: var(--aiw-fs-md);
+}
+
+.aiw-md th,
+.aiw-md td {
+  padding: 4px 10px;
+  border: 1px solid var(--aiw-separator);
+  text-align: left;
+}
+
+.aiw-md hr {
+  border: none;
+  border-top: 1px solid var(--aiw-separator);
+}

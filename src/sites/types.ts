@@ -62,9 +62,27 @@ export type SiteAdapter = {
   insertIntoComposer(text: string, mode?: InsertMode): Promise<InsertResult>;
   /** Does the prompt box have text in it now? (v0.13) */
   composerHasText(): boolean;
+  /**
+   * v0.14 (Compare, D16): press the site's Send button for what is in
+   * the prompt box. Only Compare calls this, and only after the user
+   * clicked "Ask all three". Verified (a new user message appeared or
+   * the box emptied) and NEVER retried: "not-sent" may still mean the
+   * site is sending, and a second click could send twice.
+   */
+  send(options?: SendOptions): Promise<SendResult>;
 };
 
 export type InsertResult = "inserted" | "no-composer" | "failed";
+
+/** "no-button": no enabled Send button appeared; nothing was clicked. */
+export type SendResult = "sent" | "no-button" | "not-sent";
+
+export type SendOptions = {
+  /** How long to wait for the Send button to be enabled (ms). */
+  buttonWaitMs?: number;
+  /** How long to wait for proof that it sent (ms). */
+  verifyMs?: number;
+};
 
 /**
  * Everything site-specific. Selectors are CSS selector strings; when a
@@ -93,6 +111,8 @@ export type SiteConfig = {
   exclude: string[];
   /** Candidate selectors for the prompt box, best first. */
   composer: string[];
+  /** Candidate selectors for the Send button, best first (v0.14). */
+  sendButton: string[];
   /** Matches location.pathname of a conversation page. */
   conversationPath: RegExp;
   /** Conversation title from the page, or "" if the page has none. */

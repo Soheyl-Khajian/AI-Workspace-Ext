@@ -23,6 +23,7 @@ import { createIconElement, type IconName } from "../shared/icons";
 export type OrbMenuActionId =
   | "project"
   | "workspace"
+  | "compare"
   | "search"
   | "pack"
   | "backup"
@@ -37,6 +38,7 @@ type OrbMenuEntry = {
 
 export const ORB_MENU_ENTRIES: readonly OrbMenuEntry[] = [
   { id: "workspace", label: "Open workspace", icon: "window", shortcut: "Alt+Shift+O" },
+  { id: "compare", label: "Ask all three", icon: "compare", shortcut: "Alt+Shift+C" },
   { id: "search", label: "Search", icon: "search" },
   { id: "pack", label: "Insert context pack", icon: "pack", shortcut: "Alt+Shift+L" },
   { id: "backup", label: "Backup and restore", icon: "backup" },

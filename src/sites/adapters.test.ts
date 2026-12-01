@@ -189,6 +189,41 @@ describe.each(CASES)("$name adapter", (site) => {
       expect(composer.textContent).toContain("Context pack");
     });
 
+    // v0.14 (Compare): the Send button, as observed live in Dec 2026.
+    // Listeners go on <html>, which load() replaces per test.
+    it("presses Send and confirms the prompt went", async () => {
+      const adapter = createAdapter(site.config);
+      const composer = adapter.composer()!;
+      composer.textContent = "Ask all three";
+      let clicks = 0;
+      document.documentElement.addEventListener("click", () => {
+        clicks += 1;
+        composer.textContent = ""; // like the site: the box empties
+      });
+      expect(await adapter.send({ verifyMs: 300 })).toBe("sent");
+      expect(clicks).toBe(1);
+    });
+
+    it("never clicks a disabled Send button", async () => {
+      const adapter = createAdapter(site.config);
+      for (const selector of site.config.sendButton) {
+        document.querySelectorAll<HTMLButtonElement>(selector).forEach((b) => (b.disabled = true));
+      }
+      let clicks = 0;
+      document.documentElement.addEventListener("click", () => (clicks += 1));
+      expect(await adapter.send({ buttonWaitMs: 100 })).toBe("no-button");
+      expect(clicks).toBe(0);
+    });
+
+    it("reports not-sent, without a second click, when nothing happens", async () => {
+      const adapter = createAdapter(site.config);
+      adapter.composer()!.textContent = "Ask all three";
+      let clicks = 0;
+      document.documentElement.addEventListener("click", () => (clicks += 1));
+      expect(await adapter.send({ verifyMs: 200 })).toBe("not-sent");
+      expect(clicks).toBe(1);
+    });
+
     it("knows the conversation title and URL", () => {
       const { title, url } = createAdapter(site.config).conversation();
       expect(title).toBe(site.title);

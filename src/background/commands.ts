@@ -21,6 +21,7 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommand[] = [
   "toggle-orb",
   "save-selection",
   "insert-pack",
+  "ask-all",
 ];
 
 export function isShortcutCommand(name: string): name is ShortcutCommand {

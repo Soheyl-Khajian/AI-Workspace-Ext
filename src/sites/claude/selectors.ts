@@ -13,6 +13,7 @@
 //                      ("false" when done)
 // - code block:        an element with aria-label="<language> code"
 // - prompt box:        [data-cds="ChatComposerEditor"] [contenteditable]
+// - send button:       button[data-testid="chat-input-send"] (Dec 2026)
 //
 // Not observed (known gap): how the "thinking" summary is marked.
 // The generic patterns below are a guess; the dev adapter check
@@ -75,6 +76,11 @@ export const claudeConfig: SiteConfig = {
     "[data-composer-editor] [contenteditable='true']",
     ".ProseMirror[contenteditable='true']",
     "[contenteditable='true'][role='textbox']",
+  ],
+
+  sendButton: [
+    'button[data-testid="chat-input-send"]',
+    'button[aria-label="Send message"]',
   ],
 
   conversationPath: /^\/chat\/[^/]+/,

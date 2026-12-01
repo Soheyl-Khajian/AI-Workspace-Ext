@@ -20,6 +20,8 @@ import type {
   ChatCodeBlock,
   ChatMessage,
   InsertResult,
+  SendOptions,
+  SendResult,
   SiteAdapter,
   SiteConfig,
 } from "./types";
@@ -146,6 +148,31 @@ export function createAdapter(
     return (composer()?.textContent ?? "").trim().length > 0;
   }
 
+  /** The first ENABLED Send button, or null. */
+  function sendButton(): HTMLElement | null {
+    for (const selector of config.sendButton) {
+      const el = Array.from(doc.querySelectorAll<HTMLElement>(selector)).find(
+        (b) => !(b as HTMLButtonElement).disabled && b.getAttribute("aria-disabled") !== "true",
+      );
+      if (el) return el;
+    }
+    return null;
+  }
+
+  const userMessageCount = () => listMessages().filter((m) => m.role === "user").length;
+
+  async function send(options: SendOptions = {}): Promise<SendResult> {
+    const button = await waitFor(sendButton, options.buttonWaitMs ?? SEND_BUTTON_WAIT_MS);
+    if (!button) return "no-button";
+    const before = userMessageCount();
+    button.click();
+    const proof = await waitFor(
+      () => (userMessageCount() > before || !composerHasText() ? true : null),
+      options.verifyMs ?? SEND_VERIFY_MS,
+    );
+    return proof ? "sent" : "not-sent";
+  }
+
   return {
     site: config.site,
     messageAt,
@@ -157,5 +184,23 @@ export function createAdapter(
     composer,
     insertIntoComposer,
     composerHasText,
+    send,
   };
+}
+
+// Sites enable Send a moment after text arrives; proof of sending (a
+// new user message, or the box emptied) takes a round of rendering.
+const SEND_BUTTON_WAIT_MS = 2000;
+const SEND_VERIFY_MS = 4000;
+const POLL_MS = 50;
+
+/** Poll `probe` until it returns something, or give up with null. */
+async function waitFor<T>(probe: () => T | null, timeoutMs: number): Promise<T | null> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const value = probe();
+    if (value !== null) return value;
+    if (Date.now() >= deadline) return null;
+    await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+  }
 }

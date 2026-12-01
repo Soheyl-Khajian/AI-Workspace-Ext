@@ -24,6 +24,10 @@
 // ------------------------------------------------------------
 
 const VERIFY_TIMEOUT_MS = 500;
+// v0.14 (Compare): in a hidden tab Chrome runs timers about once a
+// second, and some editors (Gemini's Quill) apply a paste on a timer;
+// 500 ms ended before the text landed. Hidden tabs get longer.
+const HIDDEN_VERIFY_TIMEOUT_MS = 4000;
 const VERIFY_INTERVAL_MS = 25;
 
 // Compare with ALL whitespace removed: editors render each line as its
@@ -102,14 +106,19 @@ async function landed(
   // A long text may be shown abbreviated or wrapped; its opening is
   // enough to prove it went in.
   const probe = normalize(text).slice(0, 80);
-  const deadline = Date.now() + VERIFY_TIMEOUT_MS;
+  const hidden = editor.ownerDocument.visibilityState === "hidden";
+  const deadline = Date.now() + (hidden ? HIDDEN_VERIFY_TIMEOUT_MS : VERIFY_TIMEOUT_MS);
   for (;;) {
     const now = normalize(editor.textContent ?? "");
     // Replacing: the old text must be gone too (unless the new text
     // itself contains it).
     const oldGone =
       !replacing || before === "" || normalize(text).includes(before) || !now.includes(before);
-    if (now !== before && now.includes(probe) && oldGone) return true;
+    // Already exactly the text (a Compare retry after a paste that
+    // landed late in a hidden tab, live Dec 2026): done, though
+    // nothing changed.
+    const changed = now !== before || (replacing && now === normalize(text));
+    if (changed && now.includes(probe) && oldGone) return true;
     if (Date.now() >= deadline) return false;
     await new Promise((resolve) => setTimeout(resolve, VERIFY_INTERVAL_MS));
   }

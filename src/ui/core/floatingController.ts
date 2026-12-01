@@ -42,6 +42,7 @@ import { ReactPanelHost } from "./ReactPanelHost";
 import { createFloatingDom } from "./floatingDom";
 import { createOrbMenu, type OrbMenuActionId } from "./orbMenu";
 import { createIconElement } from "../shared/icons";
+import type { AiwMessage } from "../../background/messages";
 
 import {
   closePanel,
@@ -312,6 +313,7 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
     hasOpenRowMenu,
     closeAllRowMenus,
     insertLastPack: () => void packController.insertLastPack(),
+    openCompare: () => openCompare(),
     defaultPanel: () => homePanel(),
   });
 
@@ -480,8 +482,24 @@ export function initFloatingController(rootEl: HTMLElement): () => void {
         collapseOrb();
         void packController.insertLastPack();
         break;
+      case "compare":
+        collapseOrb();
+        openCompare();
+        break;
     }
     renderUi();
+  }
+
+  /**
+   * v0.14: open the Compare tab next to this one, with what is in this
+   * chat's prompt box (if anything) as the prompt. Nothing is sent
+   * here; the user asks from the Compare tab (D16).
+   */
+  function openCompare(): void {
+    const prompt = adapter?.composer()?.innerText.trim() ?? "";
+    void chrome.runtime
+      .sendMessage({ type: "OPEN_COMPARE", prompt: prompt || undefined } satisfies AiwMessage)
+      .catch(() => showToast("Couldn't open Compare. If the extension was just updated, reload this page."));
   }
 
   // ----------------------------------------------------------
