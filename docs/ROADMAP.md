@@ -133,7 +133,7 @@ Sizes: S ≈ a day or two of work, M ≈ several days, L ≈ a week or more, cou
 - **Limit detection:** a new adapter hook recognises a site's "message limit reached" state. The column says so and offers to continue on another site. This is the first part of "never stuck at a limit".
 - **Storage:** a new IndexedDB store for compare sessions (prompt, answers, pick, time). An additive schema change; existing data is untouched.
 
-**New decision needed (D16):** Ask-all **presses Send for you**, only when you press "Ask all three", with a one-time explanation. Everywhere else, nothing is ever sent.
+**Decision D16 (agreed):** Ask-all **presses Send for you**, only when you press "Ask all three", with a one-time explanation. Everywhere else, nothing is ever sent.
 
 **Spike (1 hour, on all three sites):** in a background tab, insert, press Send, and read the reply back until it finishes. Does streaming slow down or stop while the tab is hidden?
 
